@@ -1,0 +1,62 @@
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import * as repo from "./repository";
+import { getActivePlanSlugs } from "@/lib/subscriptions/plans";
+
+const slugSchema = z
+  .string()
+  .min(1)
+  .max(50)
+  .regex(/^[a-z][a-z0-9-]*$/, "Slug must be lowercase letters, numbers, and hyphens");
+
+const createPlanSchema = z.object({
+  slug: slugSchema,
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).optional(),
+  level: z.number().int().min(0).max(100),
+  priceCents: z.number().int().min(0).nullable().optional(),
+  billingInterval: z.enum(["month", "year"]).nullable().optional(),
+  stripeProductId: z.string().max(200).nullable().optional(),
+  stripePriceId: z.string().max(200).nullable().optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
+
+const updatePlanSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).nullable().optional(),
+  level: z.number().int().min(0).max(100).optional(),
+  priceCents: z.number().int().min(0).nullable().optional(),
+  billingInterval: z.enum(["month", "year"]).nullable().optional(),
+  stripeProductId: z.string().max(200).nullable().optional(),
+  stripePriceId: z.string().max(200).nullable().optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
+
+export const listPlansWithCounts = repo.listPlansWithCounts;
+
+export async function createPlan(raw: unknown) {
+  const data = createPlanSchema.parse(raw);
+  const existing = await repo.getPlanBySlug(data.slug);
+  if (existing) throw new Error("A plan with this slug already exists");
+  return repo.createPlan(data);
+}
+
+export async function updatePlan(id: string, raw: unknown) {
+  const data = updatePlanSchema.parse(raw);
+  const plan = await prisma.subscriptionPlan.findUniqueOrThrow({ where: { id } });
+  if (plan.isDefault && data.isActive === false) {
+    throw new Error("The default plan must stay active");
+  }
+  return repo.updatePlan(id, data);
+}
+
+export const setDefaultPlan = repo.setDefaultPlan;
+export const deletePlan = repo.deletePlan;
+
+export async function validatePlanSlug(slug: string) {
+  const slugs = await getActivePlanSlugs();
+  if (!slugs.includes(slug)) throw new Error("Invalid subscription plan");
+  return slug;
+}

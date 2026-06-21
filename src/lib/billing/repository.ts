@@ -1,0 +1,69 @@
+import { prisma } from "@/lib/db";
+
+export function getUserWithBilling(userId: string) {
+  return prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    include: { billingSubscription: true },
+  });
+}
+
+export function setStripeCustomerId(userId: string, stripeCustomerId: string) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { stripeCustomerId },
+  });
+}
+
+export function upsertBillingSubscription(data: {
+  userId: string;
+  planSlug: string;
+  stripeSubscriptionId: string;
+  status: string;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+}) {
+  return prisma.billingSubscription.upsert({
+    where: { userId: data.userId },
+    create: data,
+    update: {
+      planSlug: data.planSlug,
+      stripeSubscriptionId: data.stripeSubscriptionId,
+      status: data.status,
+      currentPeriodEnd: data.currentPeriodEnd,
+      cancelAtPeriodEnd: data.cancelAtPeriodEnd,
+    },
+  });
+}
+
+export function updateUserSubscriptionTier(userId: string, planSlug: string) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { subscriptionTier: planSlug },
+  });
+}
+
+export function getPlanByStripePriceId(stripePriceId: string) {
+  return prisma.subscriptionPlan.findUnique({ where: { stripePriceId } });
+}
+
+export async function markEventProcessed(eventId: string, type: string): Promise<boolean> {
+  const existing = await prisma.processedStripeEvent.findUnique({ where: { id: eventId } });
+  if (existing) return false;
+
+  await prisma.processedStripeEvent.create({ data: { id: eventId, type } });
+  return true;
+}
+
+export function getBillingSubscriptionByStripeId(stripeSubscriptionId: string) {
+  return prisma.billingSubscription.findUnique({
+    where: { stripeSubscriptionId },
+    include: { user: true },
+  });
+}
+
+export function getUserByStripeCustomerId(stripeCustomerId: string) {
+  return prisma.user.findUnique({
+    where: { stripeCustomerId },
+    include: { billingSubscription: true },
+  });
+}

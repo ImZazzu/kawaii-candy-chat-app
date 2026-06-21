@@ -1,0 +1,47 @@
+import OpenAI from "openai";
+import { InferenceRequest, InferenceResult } from "./types";
+import { getCostPerToken } from "./model-router";
+import { getDecryptedApiKey } from "@/lib/admin/provider-config/service";
+
+async function getClient(): Promise<OpenAI> {
+  let apiKey = await getDecryptedApiKey("openrouter");
+  if (!apiKey) {
+    apiKey = process.env.OPENROUTER_API_KEY ?? null;
+  }
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not configured");
+  }
+
+  return new OpenAI({
+    baseURL: "https://openrouter.ai/api/v1",
+    apiKey,
+  });
+}
+
+export async function* streamCompletion(
+  modelId: string,
+  request: InferenceRequest
+): AsyncGenerator<string, InferenceResult> {
+  const client = await getClient();
+
+  const stream = await client.chat.completions.create({
+    model: modelId,
+    messages: request.messages,
+    stream: true,
+  });
+
+  let content = "";
+  let tokensUsed = 0;
+
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta?.content ?? "";
+    if (delta) {
+      content += delta;
+      tokensUsed += 1;
+      yield delta;
+    }
+  }
+
+  const costCents = Math.ceil(tokensUsed * getCostPerToken(modelId) * 100);
+  return { content, modelUsed: modelId, tokensUsed, costCents };
+}

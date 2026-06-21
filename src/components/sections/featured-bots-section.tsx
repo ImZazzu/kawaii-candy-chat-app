@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { listFeaturedPublicBots } from "@/lib/bot/service";
+import { BotCard } from "@/components/bots/bot-card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
+import { Sparkles } from "lucide-react";
+
+export async function FeaturedBotsSection() {
+  const bots = await listFeaturedPublicBots(6);
+
+  return (
+    <section className="relative px-4 py-24">
+      <div className="container mx-auto max-w-6xl">
+        <div className="mb-12 text-center">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Meet the Characters</h2>
+          <p className="mt-4 text-muted-foreground">
+            Trending bots created by the community. Start a conversation in one click.
+          </p>
+        </div>
+
+        {bots.length === 0 ? (
+          <EmptyState
+            icon={Sparkles}
+            title="No public characters yet"
+            description="Be the first to create a character and share it with the community."
+            actionLabel="Create a Bot"
+            actionHref="/bots/create"
+          />
+        ) : (
+          <>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {bots.map((bot) => (
+                <BotCard key={bot.id} bot={bot} />
+              ))}
+            </div>
+            <div className="mt-10 text-center">
+              <Button variant="outline" size="lg" asChild>
+                <Link href="/bots">Browse all characters</Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

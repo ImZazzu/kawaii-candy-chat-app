@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+export const idParamSchema = z.string().cuid();
+
+export function parseRequestBody<T>(schema: z.ZodSchema<T>, raw: unknown): T {
+  return schema.parse(raw);
+}
+
+export function handleServiceError(err: unknown): { error: string; status: number } {
+  if (err instanceof z.ZodError) {
+    return { error: err.issues.map((issue: z.ZodIssue) => issue.message).join(", "), status: 400 };
+  }
+
+  const message = err instanceof Error ? err.message : "Internal server error";
+  if (message.includes("Forbidden")) return { error: message, status: 403 };
+  if (message.includes("Unauthorized") || message.includes("not found")) {
+    return { error: message, status: 401 };
+  }
+  if (message.includes("subscription") || message.includes("not available")) {
+    return { error: message, status: 403 };
+  }
+  return { error: message, status: 500 };
+}

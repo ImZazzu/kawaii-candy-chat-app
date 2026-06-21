@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  name             String?
+  role             String    @default("user")
+  subscriptionTier String    @default("free")
+  stripeCustomerId String?   @unique
+  credits          Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  bots                Bot[]
+  conversations       Conversation[]
+  likes               BotLike[]
+  comments            BotComment[]
+  tipsSent            BotTip[]             @relation("TipsSent")
+  tipsReceived        BotTip[]             @relation("TipsReceived")
+  billingSubscription BillingSubscription?
+
+  @@map("users")
+}
+
+model Bot {
+  id               String   @id @default(cuid())
+  name             String
+  description      String?
+  imageUrl         String?
+  systemPrompt     String
+  rules            String   @default("")
+  exampleDialogues String   @default("")
+  visibility       String   @default("private")
+  tags             String[] @default([])
+  creatorId        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  creator       User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  likes         BotLike[]
+  comments      BotComment[]
+  tips          BotTip[]
+
+  @@map("bots")
+}
+
+model Conversation {
+  id              String   @id @default(cuid())
+  userId          String
+  botId           String
+  selectedModelId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bot      Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  modelUsed      String?
+  tokensUsed     Int?
+  costCents      Int?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+model BotLike {
+  id        String   @id @default(cuid())
+  userId    String
+  botId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bot  Bot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, botId])
+  @@map("bot_likes")
+}
+
+model BotComment {
+  id        String   @id @default(cuid())
+  botId     String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bot  Bot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@map("bot_comments")
+}
+
+model BotTip {
+  id         String   @id @default(cuid())
+  botId      String
+  fromUserId String
+  toUserId   String
+  amount     Int
+  createdAt  DateTime @default(now())
+
+  bot      Bot  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  fromUser User @relation("TipsSent", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("TipsReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@map("bot_tips")
+}
+
+model AiProviderConfig {
+  id        String   @id @default(cuid())
+  provider  String   @unique
+  apiKey    String
+  baseUrl   String   @default("https://openrouter.ai/api/v1")
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_provider_configs")
+}
+
+model AiModel {
+  id           String   @id @default(cuid())
+  openRouterId String   @unique
+  name         String
+  requiredTier String   @default("free")
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_models")
+}
+
+model SubscriptionPlan {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String?
+  level           Int      @default(0)
+  priceCents      Int?
+  billingInterval String?
+  stripeProductId String?
+  stripePriceId   String?  @unique
+  isDefault       Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("subscription_plans")
+}
+
+model BillingSubscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  planSlug             String
+  stripeSubscriptionId String    @unique
+  status               String
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("billing_subscriptions")
+}
+
+model ProcessedStripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
+
+  @@map("processed_stripe_events")
+}
+
+model PlatformPromptConfig {
+  id         String   @id @default("default")
+  corePrompt String
+  updatedAt  DateTime @updatedAt
+
+  @@map("platform_prompt_config")
+}

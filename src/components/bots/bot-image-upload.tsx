@@ -1,0 +1,75 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { BotCoverImage } from "@/components/bots/bot-cover-image";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+
+interface BotImageUploadProps {
+  botName: string;
+  currentImageUrl?: string | null;
+  onFileChange: (file: File | null) => void;
+}
+
+export function BotImageUpload({ botName, currentImageUrl, onFileChange }: BotImageUploadProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  function handleFileChange(file: File | null) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (file) {
+      setPreviewUrl(URL.createObjectURL(file));
+      onFileChange(file);
+    } else {
+      setPreviewUrl(null);
+      onFileChange(null);
+    }
+  }
+
+  const displayUrl = previewUrl ?? currentImageUrl;
+
+  return (
+    <div className="space-y-3">
+      <Label>Cover image</Label>
+      <BotCoverImage name={botName || "Bot"} imageUrl={displayUrl} aspectClass="aspect-[4/5] max-h-64" />
+      <div className="flex gap-2">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+        />
+        <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+          {displayUrl ? "Change image" : "Upload image"}
+        </Button>
+        {displayUrl && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (inputRef.current) inputRef.current.value = "";
+              handleFileChange(null);
+            }}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP. Max 2MB.</p>
+    </div>
+  );
+}
+
+async function uploadBotImage(botId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`/api/bots/${botId}/image`, { method: "POST", body: formData });
+  if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.error || "Failed to upload image");
+  }
+}
+
+export { uploadBotImage };

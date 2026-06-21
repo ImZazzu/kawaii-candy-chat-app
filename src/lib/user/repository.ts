@@ -1,0 +1,44 @@
+import { prisma } from "@/lib/db";
+
+export function getUserById(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      subscriptionTier: true,
+      credits: true,
+      createdAt: true,
+      _count: {
+        select: {
+          bots: true,
+          conversations: true,
+        },
+      },
+    },
+  });
+}
+
+export function getUserPasswordHash(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: { passwordHash: true },
+  });
+}
+
+export function updateUserProfile(id: string, data: { name: string }) {
+  return prisma.user.update({
+    where: { id },
+    select: { id: true, name: true, email: true },
+    data,
+  });
+}
+
+export function updateUserPassword(id: string, passwordHash: string) {
+  return prisma.user.update({
+    where: { id },
+    data: { passwordHash },
+    select: { id: true },
+  });
+}

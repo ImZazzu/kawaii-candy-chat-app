@@ -1,0 +1,80 @@
+import { test, expect } from "vitest";
+import { DEFAULT_PLATFORM_CORE_PROMPT } from "@/lib/chat/platform-prompt";
+import { buildChatMessages } from "@/lib/chat/prompt-builder";
+
+const baseBot = {
+  name: "Luna",
+  description: "A rogue mage",
+  systemPrompt: "You are Luna, witty and mysterious.",
+  rules: "Never break the fourth wall.",
+  exampleDialogues: "User: Hi\nAssistant: Greetings, traveler.",
+};
+
+test("platform core appears before bot systemPrompt", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: "PLATFORM RULES HERE",
+  });
+
+  expect(messages[0].role).toBe("system");
+  const system = messages[0].content;
+  expect(system.indexOf("PLATFORM RULES HERE")).toBeLessThan(system.indexOf(baseBot.systemPrompt));
+});
+
+test("includes name, description, and rules in system message", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+  });
+
+  const system = messages[0].content;
+  expect(system).toContain("Name: Luna");
+  expect(system).toContain("Description: A rogue mage");
+  expect(system).toContain("[Behavior Rules]");
+  expect(system).toContain("Never break the fourth wall.");
+});
+
+test("omits behavior rules section when empty", () => {
+  const messages = buildChatMessages({
+    bot: { ...baseBot, rules: "" },
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+  });
+
+  expect(messages[0].content).not.toContain("[Behavior Rules]");
+});
+
+test("uses em dash for missing description", () => {
+  const messages = buildChatMessages({
+    bot: { ...baseBot, description: null },
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+  });
+
+  expect(messages[0].content).toContain("Description: —");
+});
+
+test("message order is system, examples, history, current user", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [
+      { role: "user", content: "Previous question" },
+      { role: "assistant", content: "Previous answer" },
+    ],
+    userMessage: "New message",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+  });
+
+  expect(messages[0].role).toBe("system");
+  expect(messages[1]).toEqual({ role: "user", content: "Hi" });
+  expect(messages[2]).toEqual({ role: "assistant", content: "Greetings, traveler." });
+  expect(messages[3]).toEqual({ role: "user", content: "Previous question" });
+  expect(messages[4]).toEqual({ role: "assistant", content: "Previous answer" });
+  expect(messages[5]).toEqual({ role: "user", content: "New message" });
+});

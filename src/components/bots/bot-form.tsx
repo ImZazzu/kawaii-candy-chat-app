@@ -1,0 +1,265 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { GlowCard } from "@/components/glow-card";
+import { Separator } from "@/components/ui/separator";
+import { BotImageUpload, uploadBotImage } from "@/components/bots/bot-image-upload";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const VISIBILITY_OPTIONS = ["private", "unlisted", "public"] as const;
+
+export interface BotFormValues {
+  name: string;
+  description: string;
+  systemPrompt: string;
+  rules: string;
+  exampleDialogues: string;
+  visibility: string;
+  tags: string[];
+  imageUrl?: string | null;
+}
+
+interface BotFormProps {
+  mode?: "create" | "edit";
+  botId?: string;
+  initialValues?: BotFormValues;
+}
+
+export function BotForm({ mode = "create", botId, initialValues }: BotFormProps) {
+  const router = useRouter();
+  const isEdit = mode === "edit";
+
+  const [name, setName] = useState(initialValues?.name ?? "");
+  const [description, setDescription] = useState(initialValues?.description ?? "");
+  const [systemPrompt, setSystemPrompt] = useState(initialValues?.systemPrompt ?? "");
+  const [rules, setRules] = useState(initialValues?.rules ?? "");
+  const [exampleDialogues, setExampleDialogues] = useState(initialValues?.exampleDialogues ?? "");
+  const [visibility, setVisibility] = useState(initialValues?.visibility ?? "private");
+  const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  function addTag() {
+    const value = tagInput.trim().toLowerCase();
+    if (!value) return;
+    if (tags.includes(value)) return;
+    if (tags.length >= 10) return;
+    setTags([...tags, value]);
+    setTagInput("");
+  }
+
+  function removeTag(tag: string) {
+    setTags(tags.filter((t) => t !== tag));
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    const body = {
+      name,
+      description,
+      systemPrompt,
+      rules,
+      exampleDialogues,
+      visibility,
+      tags,
+    };
+
+    const url = isEdit && botId ? `/api/bots/${botId}` : "/api/bots";
+    const method = isEdit ? "PATCH" : "POST";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || (isEdit ? "Failed to update bot" : "Failed to create bot"));
+      }
+
+      const bot = await res.json();
+
+      if (imageFile) {
+        await uploadBotImage(bot.id, imageFile);
+      }
+
+      router.push(`/bots/${bot.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
+    }
+  }
+
+  return (
+    <GlowCard className="w-full max-w-2xl p-6">
+      <CardHeader className="px-0 pt-0">
+        <CardTitle className="text-xl">{isEdit ? "Edit Bot" : "Create Bot"}</CardTitle>
+        <CardDescription>
+          {isEdit
+            ? "Update your character's personality, rules, and visibility."
+            : "Define your character's personality and share it with the community."}
+        </CardDescription>
+      </CardHeader>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="space-y-4">
+          <BotImageUpload
+            botName={name}
+            currentImageUrl={initialValues?.imageUrl}
+            onFileChange={setImageFile}
+          />
+
+          <Separator />
+
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              name="name"
+              required
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              name="description"
+              maxLength={1000}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="space-y-2">
+            <Label htmlFor="systemPrompt">System Prompt</Label>
+            <p className="text-sm text-muted-foreground">
+              Defines personality and backstory. Combined with your bot&apos;s name, description, and
+              rules when chatting.
+            </p>
+            <Textarea
+              id="systemPrompt"
+              name="systemPrompt"
+              required
+              maxLength={8000}
+              rows={6}
+              value={systemPrompt}
+              onChange={(e) => setSystemPrompt(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="rules">Behavior Rules</Label>
+            <p className="text-sm text-muted-foreground">
+              Do/don&apos;t constraints for your character. Injected into the system message at chat
+              time—not just shown on the detail page.
+            </p>
+            <Textarea
+              id="rules"
+              name="rules"
+              maxLength={4000}
+              rows={4}
+              value={rules}
+              onChange={(e) => setRules(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="exampleDialogues">Example Dialogues</Label>
+            <p className="text-sm text-muted-foreground">
+              Few-shot examples prepended to each chat request. Use{" "}
+              <code className="text-xs">User:</code> and <code className="text-xs">Assistant:</code>{" "}
+              prefixes on each line.
+            </p>
+            <Textarea
+              id="exampleDialogues"
+              name="exampleDialogues"
+              maxLength={4000}
+              rows={6}
+              placeholder={`User: Hey, who are you?\nAssistant: I'm Luna, a rogue mage from the northern wastes.\nUser: Tell me about your magic.\nAssistant: *leans in* Fire and shadow—nothing subtle.`}
+              value={exampleDialogues}
+              onChange={(e) => setExampleDialogues(e.target.value)}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="space-y-2">
+            <Label htmlFor="visibility">Visibility</Label>
+            <Select value={visibility} onValueChange={(v) => v && setVisibility(v)}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select visibility" />
+              </SelectTrigger>
+              <SelectContent>
+                {VISIBILITY_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option} className="capitalize">
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tags">Tags</Label>
+            <div className="flex gap-2">
+              <Input
+                id="tags"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
+                maxLength={30}
+                placeholder="Add a tag and press Enter"
+              />
+              <Button type="button" variant="secondary" onClick={addTag}>
+                Add
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {tags.map((tag) => (
+                <Badge key={tag} variant="secondary" className="cursor-pointer" onClick={() => removeTag(tag)}>
+                  {tag} x
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="text-sm text-red-500">{error}</p>}
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save Changes" : "Create Bot"}
+          </Button>
+        </div>
+      </form>
+    </GlowCard>
+  );
+}
