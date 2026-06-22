@@ -9,21 +9,6 @@ export function MarketingNavbar() {
           AIGOONER
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          <Link
-            href="/bots"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Discover
-          </Link>
-          <Link
-            href="/bots/create"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Create
-          </Link>
-        </nav>
-
         <div className="flex items-center gap-3">
           <Button variant="ghost" asChild>
             <Link href="/login">Sign In</Link>
