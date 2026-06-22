@@ -33,8 +33,12 @@ export function RegisterForm() {
     setLoading(false);
 
     if (!res.ok) {
-      const data = await res.json();
-      setError(data.error || "Registration failed");
+      const data = await res.json().catch(() => ({}));
+      setError(
+        typeof data === "object" && data && "error" in data && typeof data.error === "string"
+          ? data.error
+          : "Registration failed"
+      );
       return;
     }
 

@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { z } from "zod";
 import { getDefaultPlanSlug, listActivePlans } from "@/lib/subscriptions/plans";
+import { ensurePlanStripePrice, isValidStripePriceId } from "./stripe-catalog";
 import { getStripe } from "./stripe";
 import { getInvoiceSubscriptionId, getSubscriptionPeriodEnd } from "./stripe-helpers";
 import * as repo from "./repository";
@@ -48,7 +49,7 @@ export async function getBillingOverview(userId: string) {
       isCurrent: plan.slug === user.subscriptionTier,
       purchasable:
         plan.isActive &&
-        Boolean(plan.priceCents && plan.priceCents > 0 && plan.stripePriceId),
+        Boolean(plan.priceCents && plan.priceCents > 0 && plan.billingInterval),
     })),
   };
 }
@@ -78,7 +79,7 @@ async function validateUpgradeTarget(userId: string, planSlug: string) {
   if (!targetPlan || !targetPlan.isActive) {
     throw new Error("Invalid subscription plan");
   }
-  if (!targetPlan.stripePriceId) {
+  if (!targetPlan.priceCents || targetPlan.priceCents <= 0 || !targetPlan.billingInterval) {
     throw new Error("This plan is not available for purchase yet");
   }
 
@@ -123,13 +124,18 @@ function getConfirmationSecret(
 export async function createSubscriptionIntent(userId: string, raw: unknown) {
   const { planSlug } = planSlugSchema.parse(raw);
   const { targetPlan } = await validateUpgradeTarget(userId, planSlug);
+  const syncedPlan = await ensurePlanStripePrice(targetPlan);
+
+  if (!isValidStripePriceId(syncedPlan.stripePriceId)) {
+    throw new Error("This plan is not available for purchase yet");
+  }
 
   const stripe = getStripe();
   const customerId = await getOrCreateStripeCustomer(userId);
 
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
-    items: [{ price: targetPlan.stripePriceId! }],
+    items: [{ price: syncedPlan.stripePriceId }],
     payment_behavior: "default_incomplete",
     payment_settings: { save_default_payment_method: "on_subscription" },
     metadata: { userId, planSlug },

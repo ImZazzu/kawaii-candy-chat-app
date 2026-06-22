@@ -27,6 +27,7 @@ describe("getStripeSyncStatus", () => {
     expect(getStripeSyncStatus({ priceCents: null, stripePriceId: null })).toBe("free");
     expect(getStripeSyncStatus({ priceCents: 0, stripePriceId: null })).toBe("free");
     expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: "price_123" })).toBe("synced");
+    expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: "999" })).toBe("pending");
     expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: null })).toBe("pending");
   });
 });

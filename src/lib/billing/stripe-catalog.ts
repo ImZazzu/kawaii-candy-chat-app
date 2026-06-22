@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
+import { isValidStripePriceId } from "./stripe-price-id";
 import { getStripe } from "./stripe";
 
 type PlanRecord = {
@@ -35,6 +36,26 @@ async function priceMatchesExisting(
   }
 }
 
+export async function ensurePlanStripePrice(plan: PlanRecord): Promise<PlanRecord> {
+  if (!isPaidPlan(plan)) return plan;
+
+  if (isValidStripePriceId(plan.stripePriceId)) {
+    const stripe = getStripe();
+    const matches = await priceMatchesExisting(
+      stripe,
+      plan.stripePriceId,
+      plan.priceCents!,
+      plan.billingInterval!
+    );
+    if (matches) return plan;
+  }
+
+  return syncPlanToStripe({
+    ...plan,
+    stripePriceId: isValidStripePriceId(plan.stripePriceId) ? plan.stripePriceId : null,
+  });
+}
+
 export async function syncPlanToStripe(plan: PlanRecord): Promise<PlanRecord> {
   if (!isPaidPlan(plan)) {
     return plan;
@@ -60,7 +81,7 @@ export async function syncPlanToStripe(plan: PlanRecord): Promise<PlanRecord> {
     });
   }
 
-  let priceId = plan.stripePriceId;
+  let priceId = isValidStripePriceId(plan.stripePriceId) ? plan.stripePriceId : null;
   if (
     priceId &&
     (await priceMatchesExisting(stripe, priceId, priceCents, billingInterval))
@@ -90,3 +111,4 @@ export async function syncPlanToStripe(plan: PlanRecord): Promise<PlanRecord> {
 }
 
 export { getStripeSyncStatus } from "./stripe-sync-status";
+export { isValidStripePriceId } from "./stripe-price-id";

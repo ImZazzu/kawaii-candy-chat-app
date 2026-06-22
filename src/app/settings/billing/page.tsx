@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getBillingOverview } from "@/lib/billing/service";
 import { BillingClient } from "@/components/billing/billing-client";
-import { StripeProvider } from "@/components/billing/stripe-provider";
 import { GradientText } from "@/components/gradient-text";
 
 export default async function SettingsBillingPage() {
@@ -33,9 +32,7 @@ export default async function SettingsBillingPage() {
           Manage your subscription and upgrade to unlock more AI models.
         </p>
       </div>
-      <StripeProvider>
-        <BillingClient initialData={serialized} />
-      </StripeProvider>
+      <BillingClient initialData={serialized} />
     </div>
   );
 }

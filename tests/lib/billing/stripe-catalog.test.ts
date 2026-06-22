@@ -112,4 +112,16 @@ describe("syncPlanToStripe", () => {
     expect(mockProductsCreate).toHaveBeenCalled();
     expect(mockPricesCreate).toHaveBeenCalled();
   });
+
+  it("replaces a numeric stripePriceId with a real Stripe price", async () => {
+    const { syncPlanToStripe } = await import("@/lib/billing/stripe-catalog");
+
+    await syncPlanToStripe({
+      ...basePlan,
+      stripePriceId: "999",
+    });
+
+    expect(mockPricesCreate).toHaveBeenCalled();
+    expect(mockPricesUpdate).not.toHaveBeenCalled();
+  });
 });
