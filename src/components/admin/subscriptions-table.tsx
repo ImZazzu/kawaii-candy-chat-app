@@ -7,6 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { getStripeSyncStatus } from "@/lib/billing/stripe-sync-status";
+
+function stripeSyncLabel(plan: AdminSubscriptionPlan): string {
+  const status = getStripeSyncStatus(plan);
+  if (status === "free") return "Free plan";
+  if (status === "synced") return "Stripe synced";
+  return "Sync pending";
+}
 
 export interface AdminSubscriptionPlan {
   id: string;
@@ -139,7 +147,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       <GlowCard className="p-6">
         <h2 className="mb-4 text-lg font-semibold">Add Subscription Plan</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Higher access levels unlock models locked to that plan and all lower plans. Chat memory sets how many prior messages are sent to the AI per conversation (1–500). New users are assigned the default plan (currently{" "}
+          Higher access levels unlock models locked to that plan and all lower plans. Set price in cents and billing interval — Stripe products and prices are created automatically. Chat memory sets how many prior messages are sent to the AI per conversation (1–500). New users are assigned the default plan (currently{" "}
           {plans.find((p) => p.isDefault)?.name ?? "Free"}). Paid plans need a Stripe Price ID from your Stripe Dashboard.
         </p>
         <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-2">
@@ -222,7 +230,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               <th className="px-4 py-3 text-left">Level</th>
               <th className="px-4 py-3 text-left">Chat memory</th>
               <th className="px-4 py-3 text-left">Price</th>
-              <th className="px-4 py-3 text-left">Stripe Price</th>
+              <th className="px-4 py-3 text-left">Stripe</th>
               <th className="px-4 py-3 text-left">Users</th>
               <th className="px-4 py-3 text-left">Models</th>
               <th className="px-4 py-3 text-left">Status</th>
@@ -319,18 +327,17 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <Input
-                    value={plan.stripePriceId ?? ""}
-                    placeholder="price_..."
-                    className="w-36 font-mono text-xs"
-                    onChange={(e) =>
-                      patchPlanLocal(plan.id, { stripePriceId: e.target.value || null })
+                  <Badge
+                    variant={
+                      getStripeSyncStatus(plan) === "synced"
+                        ? "default"
+                        : getStripeSyncStatus(plan) === "pending"
+                          ? "secondary"
+                          : "outline"
                     }
-                    onBlur={(e) => {
-                      const val = e.target.value.trim() || null;
-                      saveFieldIfChanged(plan, "stripePriceId", val);
-                    }}
-                  />
+                  >
+                    {stripeSyncLabel(plan)}
+                  </Badge>
                 </td>
                 <td className="px-4 py-3">{plan.userCount}</td>
                 <td className="px-4 py-3">{plan.modelCount}</td>

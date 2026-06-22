@@ -1,4 +1,7 @@
 import Stripe from "stripe";
+import { getAppUrl } from "./app-url";
+
+export { getAppUrl, getStripePublishableKey, normalizeAppUrl } from "./app-url";
 
 let stripeClient: Stripe | null = null;
 
@@ -11,8 +14,4 @@ export function getStripe(): Stripe {
     stripeClient = new Stripe(key);
   }
   return stripeClient;
-}
-
-export function getAppUrl(): string {
-  return process.env.NEXTAUTH_URL ?? "http://localhost:3000";
 }

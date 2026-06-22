@@ -3,6 +3,7 @@
 import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CancelSubscriptionButton } from "@/components/billing/cancel-subscription-button";
 
 interface CurrentPlanProps {
   planName: string;
@@ -12,20 +13,25 @@ interface CurrentPlanProps {
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
   } | null;
-  onManage: () => void;
-  managing: boolean;
+  onUpdatePaymentMethod: () => void;
+  onSubscriptionCanceled: () => void;
 }
 
 export function CurrentPlan({
   planName,
   planSlug,
   subscription,
-  onManage,
-  managing,
+  onUpdatePaymentMethod,
+  onSubscriptionCanceled,
 }: CurrentPlanProps) {
   const renewalDate = subscription?.currentPeriodEnd
     ? new Date(subscription.currentPeriodEnd).toLocaleDateString()
     : null;
+
+  const canManage =
+    subscription &&
+    ["active", "trialing", "past_due"].includes(subscription.status) &&
+    !subscription.cancelAtPeriodEnd;
 
   return (
     <GlowCard className="p-6">
@@ -51,9 +57,14 @@ export function CurrentPlan({
           )}
         </div>
         {subscription && (
-          <Button variant="outline" onClick={onManage} disabled={managing}>
-            {managing ? "Opening..." : "Manage Subscription"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={onUpdatePaymentMethod}>
+              Update payment method
+            </Button>
+            {canManage && (
+              <CancelSubscriptionButton onCanceled={onSubscriptionCanceled} />
+            )}
+          </div>
         )}
       </div>
     </GlowCard>

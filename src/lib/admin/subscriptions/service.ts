@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { syncPlanToStripe } from "@/lib/billing/stripe-catalog";
 import * as repo from "./repository";
 import { getActivePlanSlugs } from "@/lib/subscriptions/plans";
 
@@ -42,7 +43,8 @@ export async function createPlan(raw: unknown) {
   const data = createPlanSchema.parse(raw);
   const existing = await repo.getPlanBySlug(data.slug);
   if (existing) throw new Error("A plan with this slug already exists");
-  return repo.createPlan(data);
+  const plan = await repo.createPlan(data);
+  return syncPlanToStripe(plan);
 }
 
 export async function updatePlan(id: string, raw: unknown) {
@@ -51,7 +53,8 @@ export async function updatePlan(id: string, raw: unknown) {
   if (plan.isDefault && data.isActive === false) {
     throw new Error("The default plan must stay active");
   }
-  return repo.updatePlan(id, data);
+  const updated = await repo.updatePlan(id, data);
+  return syncPlanToStripe(updated);
 }
 
 export const setDefaultPlan = repo.setDefaultPlan;

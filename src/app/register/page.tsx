@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RegisterForm } from "@/components/auth/register-form";
 import { GradientText } from "@/components/gradient-text";
+import { BRAND_LOGO } from "@/lib/brand";
 
 export default function RegisterPage() {
   return (
@@ -10,7 +11,7 @@ export default function RegisterPage() {
       <div className="relative z-10 w-full max-w-5xl gap-12 lg:grid lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
           <h1 className="text-5xl font-extrabold tracking-tight">
-            Join <GradientText as="span">AIGOONER</GradientText>
+            Join <GradientText as="span">{BRAND_LOGO}</GradientText>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground">
             Create AI characters, explore a growing community, and have conversations that feel alive.

@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 
 export async function FeaturedBotsSection() {
-  const bots = await listFeaturedPublicBots(6);
+  let bots: Awaited<ReturnType<typeof listFeaturedPublicBots>> = [];
+  try {
+    bots = await listFeaturedPublicBots(6);
+  } catch {
+    // Database unavailable — show empty state instead of crashing the homepage.
+  }
 
   return (
     <section className="relative px-4 py-24">

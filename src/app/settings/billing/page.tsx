@@ -2,19 +2,15 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getBillingOverview } from "@/lib/billing/service";
 import { BillingClient } from "@/components/billing/billing-client";
+import { StripeProvider } from "@/components/billing/stripe-provider";
 import { GradientText } from "@/components/gradient-text";
 
-interface SettingsBillingPageProps {
-  searchParams: Promise<{ success?: string; canceled?: string }>;
-}
-
-export default async function SettingsBillingPage({ searchParams }: SettingsBillingPageProps) {
+export default async function SettingsBillingPage() {
   const session = await auth();
   if (!session?.user?.id) {
     redirect("/login");
   }
 
-  const params = await searchParams;
   const overview = await getBillingOverview(session.user.id);
 
   const serialized = {
@@ -37,11 +33,9 @@ export default async function SettingsBillingPage({ searchParams }: SettingsBill
           Manage your subscription and upgrade to unlock more AI models.
         </p>
       </div>
-      <BillingClient
-        initialData={serialized}
-        success={params.success === "1"}
-        canceled={params.canceled === "1"}
-      />
+      <StripeProvider>
+        <BillingClient initialData={serialized} />
+      </StripeProvider>
     </div>
   );
 }

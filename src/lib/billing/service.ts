@@ -1,12 +1,16 @@
 import type Stripe from "stripe";
 import { z } from "zod";
 import { getDefaultPlanSlug, listActivePlans } from "@/lib/subscriptions/plans";
-import { getAppUrl, getStripe } from "./stripe";
+import { getStripe } from "./stripe";
 import { getInvoiceSubscriptionId, getSubscriptionPeriodEnd } from "./stripe-helpers";
 import * as repo from "./repository";
 
-const checkoutSchema = z.object({
+const planSlugSchema = z.object({
   planSlug: z.string().min(1),
+});
+
+const paymentMethodSchema = z.object({
+  paymentMethodId: z.string().min(1),
 });
 
 export async function getBillingOverview(userId: string) {
@@ -42,7 +46,9 @@ export async function getBillingOverview(userId: string) {
       billingInterval: plan.billingInterval,
       maxContextMessages: plan.maxContextMessages,
       isCurrent: plan.slug === user.subscriptionTier,
-      purchasable: Boolean(plan.stripePriceId) && plan.isActive,
+      purchasable:
+        plan.isActive &&
+        Boolean(plan.priceCents && plan.priceCents > 0 && plan.stripePriceId),
     })),
   };
 }
@@ -62,8 +68,7 @@ export async function getOrCreateStripeCustomer(userId: string): Promise<string>
   return customer.id;
 }
 
-export async function createCheckoutSession(userId: string, raw: unknown) {
-  const { planSlug } = checkoutSchema.parse(raw);
+async function validateUpgradeTarget(userId: string, planSlug: string) {
   const [user, plans] = await Promise.all([
     repo.getUserWithBilling(userId),
     listActivePlans(),
@@ -82,51 +87,119 @@ export async function createCheckoutSession(userId: string, raw: unknown) {
     throw new Error("You are already on this plan");
   }
   if (currentPlan && targetPlan.level <= currentPlan.level) {
-    throw new Error("Use Manage Subscription to change or cancel your plan");
+    throw new Error("Use billing settings to change or cancel your plan");
   }
   if (
     user.billingSubscription &&
     ["active", "trialing", "past_due"].includes(user.billingSubscription.status)
   ) {
-    throw new Error("You already have an active subscription. Use Manage Subscription.");
+    throw new Error("You already have an active subscription. Cancel it before upgrading.");
   }
+
+  return { user, targetPlan };
+}
+
+function getConfirmationSecret(
+  subscription: Stripe.Subscription
+): string | null {
+  const invoice = subscription.latest_invoice;
+  if (!invoice || typeof invoice === "string") return null;
+
+  const secret = invoice.confirmation_secret?.client_secret;
+  if (secret) return secret;
+
+  const paymentIntent = (
+    invoice as Stripe.Invoice & {
+      payment_intent?: string | Stripe.PaymentIntent | null;
+    }
+  ).payment_intent;
+  if (paymentIntent && typeof paymentIntent !== "string") {
+    return paymentIntent.client_secret ?? null;
+  }
+
+  return null;
+}
+
+export async function createSubscriptionIntent(userId: string, raw: unknown) {
+  const { planSlug } = planSlugSchema.parse(raw);
+  const { targetPlan } = await validateUpgradeTarget(userId, planSlug);
 
   const stripe = getStripe();
   const customerId = await getOrCreateStripeCustomer(userId);
-  const appUrl = getAppUrl();
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
+  const subscription = await stripe.subscriptions.create({
     customer: customerId,
-    line_items: [{ price: targetPlan.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}/settings/billing?success=1`,
-    cancel_url: `${appUrl}/settings/billing?canceled=1`,
+    items: [{ price: targetPlan.stripePriceId! }],
+    payment_behavior: "default_incomplete",
+    payment_settings: { save_default_payment_method: "on_subscription" },
     metadata: { userId, planSlug },
-    subscription_data: {
-      metadata: { userId, planSlug },
-    },
+    expand: ["latest_invoice.confirmation_secret", "latest_invoice.payment_intent"],
   });
 
-  if (!session.url) {
-    throw new Error("Failed to create checkout session");
+  const clientSecret = getConfirmationSecret(subscription);
+  if (!clientSecret) {
+    throw new Error("Failed to create payment confirmation");
   }
 
-  return { url: session.url };
+  return { clientSecret, subscriptionId: subscription.id };
 }
 
-export async function createPortalSession(userId: string) {
+export async function cancelSubscription(userId: string) {
+  const user = await repo.getUserWithBilling(userId);
+  const subscriptionId = user.billingSubscription?.stripeSubscriptionId;
+  if (!subscriptionId) {
+    throw new Error("No active subscription found");
+  }
+
+  const stripe = getStripe();
+  await stripe.subscriptions.update(subscriptionId, {
+    cancel_at_period_end: true,
+  });
+
+  return { canceled: true };
+}
+
+export async function createPaymentMethodSetup(userId: string) {
+  const customerId = await getOrCreateStripeCustomer(userId);
+  const stripe = getStripe();
+
+  const setupIntent = await stripe.setupIntents.create({
+    customer: customerId,
+    payment_method_types: ["card"],
+    usage: "off_session",
+  });
+
+  if (!setupIntent.client_secret) {
+    throw new Error("Failed to create setup intent");
+  }
+
+  return { clientSecret: setupIntent.client_secret };
+}
+
+export async function setDefaultPaymentMethod(userId: string, raw: unknown) {
+  const { paymentMethodId } = paymentMethodSchema.parse(raw);
   const user = await repo.getUserWithBilling(userId);
   if (!user.stripeCustomerId) {
     throw new Error("No billing account found");
   }
 
   const stripe = getStripe();
-  const session = await stripe.billingPortal.sessions.create({
+  await stripe.paymentMethods.attach(paymentMethodId, {
     customer: user.stripeCustomerId,
-    return_url: `${getAppUrl()}/settings/billing`,
   });
 
-  return { url: session.url };
+  await stripe.customers.update(user.stripeCustomerId, {
+    invoice_settings: { default_payment_method: paymentMethodId },
+  });
+
+  const subscriptionId = user.billingSubscription?.stripeSubscriptionId;
+  if (subscriptionId) {
+    await stripe.subscriptions.update(subscriptionId, {
+      default_payment_method: paymentMethodId,
+    });
+  }
+
+  return { success: true };
 }
 
 async function resolvePlanSlugFromSubscription(
@@ -175,22 +248,6 @@ async function syncSubscription(subscription: Stripe.Subscription, userId?: stri
   );
 }
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
-  const userId = session.metadata?.userId;
-  const subscriptionId =
-    typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
-
-  if (!userId || !subscriptionId) return;
-
-  const stripe = getStripe();
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  await syncSubscription(subscription, userId);
-}
-
-async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
-  await syncSubscription(subscription);
-}
-
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   const billing = await repo.getBillingSubscriptionByStripeId(subscription.id);
   if (!billing) return;
@@ -229,11 +286,9 @@ export async function handleWebhookEvent(event: Stripe.Event) {
   if (!shouldProcess) return;
 
   switch (event.type) {
-    case "checkout.session.completed":
-      await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
-      break;
+    case "customer.subscription.created":
     case "customer.subscription.updated":
-      await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
+      await syncSubscription(event.data.object as Stripe.Subscription);
       break;
     case "customer.subscription.deleted":
       await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);

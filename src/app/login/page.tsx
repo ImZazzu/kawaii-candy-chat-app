@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 import { GradientText } from "@/components/gradient-text";
+import { BRAND_LOGO } from "@/lib/brand";
 
 export default function LoginPage() {
   return (
@@ -10,7 +11,7 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-5xl gap-12 lg:grid lg:grid-cols-2 lg:items-center">
         <div className="hidden lg:block">
           <h1 className="text-5xl font-extrabold tracking-tight">
-            Welcome back to <GradientText as="span">AIGOONER</GradientText>
+            Welcome back to <GradientText as="span">{BRAND_LOGO}</GradientText>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground">
             Reconnect with your favorite characters and continue the stories you started.

@@ -8,12 +8,22 @@ const PRISMA_CLIENT_REVISION = 8;
 const globalForPrisma = global as unknown as {
   prisma?: PrismaClient;
   prismaRevision?: number;
+  pool?: Pool;
 };
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
+function getPool(): Pool {
+  if (!globalForPrisma.pool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("DATABASE_URL is not set");
+    }
+    globalForPrisma.pool = new Pool({ connectionString });
+  }
+  return globalForPrisma.pool;
+}
 
 function createPrismaClient() {
+  const adapter = new PrismaPg(getPool());
   return new PrismaClient({ adapter });
 }
 

@@ -75,7 +75,7 @@ export function PlanComparison({
                   onClick={() => onUpgrade(plan.slug)}
                   disabled={loadingSlug !== null}
                 >
-                  {loadingSlug === plan.slug ? "Redirecting..." : `Upgrade to ${plan.name}`}
+                  {loadingSlug === plan.slug ? "Opening..." : `Upgrade to ${plan.name}`}
                 </Button>
               ) : isDowngrade ? (
                 <Button className="w-full" variant="outline" disabled>

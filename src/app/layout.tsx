@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { SiteChrome } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
+import { BRAND_NAME } from "@/lib/brand";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -17,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Character Roleplay",
-  description: "Create, share, and chat with AI characters",
+  title: BRAND_NAME,
+  description: "Create, share, and chat with AI characters on Kawaii Candy",
 };
 
 export default function RootLayout({
