@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getBotAvatarGradient, getBotInitials } from "@/lib/bot/avatar-utils";
 
@@ -19,6 +22,13 @@ export function BotCoverImage({
 }: BotCoverImageProps) {
   const gradient = getBotAvatarGradient(name);
   const initials = getBotInitials(name);
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [imageUrl]);
+
+  const showImage = Boolean(imageUrl) && !imageError;
 
   return (
     <div
@@ -28,14 +38,15 @@ export function BotCoverImage({
         className
       )}
     >
-      {imageUrl ? (
+      {showImage ? (
         <Image
-          src={imageUrl}
+          src={imageUrl!}
           alt={name}
           fill
           priority={priority}
           sizes="(max-width: 768px) 100vw, 33vw"
           className="object-cover transition-base group-hover:scale-[1.02]"
+          onError={() => setImageError(true)}
         />
       ) : (
         <div
