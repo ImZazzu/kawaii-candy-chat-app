@@ -37,6 +37,7 @@ export function createPlan(data: {
   stripePriceId?: string | null;
   isActive?: boolean;
   sortOrder?: number;
+  maxContextMessages?: number;
 }) {
   return prisma.subscriptionPlan.create({
     data: { ...data, isDefault: false },
@@ -55,6 +56,7 @@ export function updatePlan(
     stripePriceId: string | null;
     isActive: boolean;
     sortOrder: number;
+    maxContextMessages: number;
   }>
 ) {
   return prisma.subscriptionPlan.update({ where: { id }, data });

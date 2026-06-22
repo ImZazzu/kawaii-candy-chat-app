@@ -2,6 +2,8 @@ import { generateBotResponse } from "@/lib/ai-gateway/gateway";
 import { InferenceResult, StreamEvent } from "@/lib/ai-gateway/types";
 import { prisma } from "@/lib/db";
 import { normalizeUserTier } from "@/lib/subscriptions/plans";
+import { getMaxContextMessagesForTier } from "@/lib/subscriptions/plan-limits";
+import { trimHistoryForPlan } from "./history-window";
 import { getPlatformCorePrompt } from "./platform-prompt";
 import { buildChatMessages } from "./prompt-builder";
 import * as repo from "./repository";
@@ -32,15 +34,18 @@ export async function* sendMessageStream(
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
 
+  const tier = await normalizeUserTier(user.subscriptionTier);
+  const maxContextMessages = await getMaxContextMessagesForTier(tier);
+  const history = trimHistoryForPlan(conversation.messages, maxContextMessages);
+
   const corePrompt = await getPlatformCorePrompt();
   const messages = buildChatMessages({
     bot: conversation.bot,
-    history: conversation.messages,
+    history,
     userMessage: parsed.content,
     corePrompt,
   });
 
-  const tier = await normalizeUserTier(user.subscriptionTier);
   const stream = await generateBotResponse({ messages, tier, modelId });
   let fullResponse = "";
   let metadata = { tokensUsed: 0, costCents: 0, modelUsed: "" };

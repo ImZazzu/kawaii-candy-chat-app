@@ -21,6 +21,7 @@ export interface AdminSubscriptionPlan {
   isDefault: boolean;
   isActive: boolean;
   sortOrder: number;
+  maxContextMessages: number;
   userCount: number;
   modelCount: number;
 }
@@ -35,6 +36,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     description: "",
     level: 0,
     sortOrder: 0,
+    maxContextMessages: 40,
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,7 +68,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       const newPlan = { ...data, userCount: 0, modelCount: 0 };
       setPlans((prev) => [...prev, newPlan]);
       setSavedPlans((prev) => [...prev, newPlan]);
-      setForm({ slug: "", name: "", description: "", level: 0, sortOrder: 0 });
+      setForm({ slug: "", name: "", description: "", level: 0, sortOrder: 0, maxContextMessages: 40 });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -137,7 +139,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       <GlowCard className="p-6">
         <h2 className="mb-4 text-lg font-semibold">Add Subscription Plan</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Higher access levels unlock models locked to that plan and all lower plans. New users are assigned the default plan (currently{" "}
+          Higher access levels unlock models locked to that plan and all lower plans. Chat memory sets how many prior messages are sent to the AI per conversation (1–500). New users are assigned the default plan (currently{" "}
           {plans.find((p) => p.isDefault)?.name ?? "Free"}). Paid plans need a Stripe Price ID from your Stripe Dashboard.
         </p>
         <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-2">
@@ -189,6 +191,19 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               onChange={(e) => setForm({ ...form, sortOrder: parseInt(e.target.value, 10) || 0 })}
             />
           </div>
+          <div>
+            <Label htmlFor="maxContextMessages">Chat Memory (messages)</Label>
+            <Input
+              id="maxContextMessages"
+              type="number"
+              min={1}
+              max={500}
+              value={form.maxContextMessages}
+              onChange={(e) =>
+                setForm({ ...form, maxContextMessages: parseInt(e.target.value, 10) || 40 })
+              }
+            />
+          </div>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={loading}>
               {loading ? "Adding..." : "Add Plan"}
@@ -205,6 +220,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               <th className="px-4 py-3 text-left">Plan</th>
               <th className="px-4 py-3 text-left">Slug</th>
               <th className="px-4 py-3 text-left">Level</th>
+              <th className="px-4 py-3 text-left">Chat memory</th>
               <th className="px-4 py-3 text-left">Price</th>
               <th className="px-4 py-3 text-left">Stripe Price</th>
               <th className="px-4 py-3 text-left">Users</th>
@@ -243,6 +259,26 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                     onBlur={(e) => {
                       const level = parseInt(e.target.value, 10);
                       if (!Number.isNaN(level)) saveFieldIfChanged(plan, "level", level);
+                    }}
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={plan.maxContextMessages}
+                    className="w-20"
+                    onChange={(e) =>
+                      patchPlanLocal(plan.id, {
+                        maxContextMessages: parseInt(e.target.value, 10) || 40,
+                      })
+                    }
+                    onBlur={(e) => {
+                      const maxContextMessages = parseInt(e.target.value, 10);
+                      if (!Number.isNaN(maxContextMessages)) {
+                        saveFieldIfChanged(plan, "maxContextMessages", maxContextMessages);
+                      }
                     }}
                   />
                 </td>

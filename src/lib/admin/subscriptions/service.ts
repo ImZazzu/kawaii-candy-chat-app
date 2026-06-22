@@ -20,6 +20,7 @@ const createPlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
+  maxContextMessages: z.number().int().min(1).max(500).optional(),
 });
 
 const updatePlanSchema = z.object({
@@ -32,6 +33,7 @@ const updatePlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
+  maxContextMessages: z.number().int().min(1).max(500).optional(),
 });
 
 export const listPlansWithCounts = repo.listPlansWithCounts;

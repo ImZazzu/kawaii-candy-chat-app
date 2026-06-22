@@ -160,6 +160,7 @@ model SubscriptionPlan {
   isDefault       Boolean  @default(false)
   isActive        Boolean  @default(true)
   sortOrder       Int      @default(0)
+  maxContextMessages Int   @default(40)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

@@ -12,6 +12,7 @@ export interface BillingPlan {
   level: number;
   priceCents: number | null;
   billingInterval: string | null;
+  maxContextMessages: number;
   isCurrent: boolean;
   purchasable: boolean;
 }
@@ -60,6 +61,9 @@ export function PlanComparison({
               <p className="mt-2 flex-1 text-sm text-muted-foreground">{plan.description}</p>
             )}
             <p className="mt-2 text-xs text-muted-foreground">Access level {plan.level}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Up to {plan.maxContextMessages} messages of chat memory
+            </p>
             <div className="mt-6">
               {plan.isCurrent ? (
                 <Button className="w-full" variant="outline" disabled>

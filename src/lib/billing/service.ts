@@ -40,6 +40,7 @@ export async function getBillingOverview(userId: string) {
       level: plan.level,
       priceCents: plan.priceCents,
       billingInterval: plan.billingInterval,
+      maxContextMessages: plan.maxContextMessages,
       isCurrent: plan.slug === user.subscriptionTier,
       purchasable: Boolean(plan.stripePriceId) && plan.isActive,
     })),

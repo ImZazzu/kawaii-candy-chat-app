@@ -8,6 +8,7 @@ const DEFAULT_PLANS = [
     level: 0,
     isDefault: true,
     sortOrder: 0,
+    maxContextMessages: 20,
   },
   {
     slug: "pro",
@@ -16,6 +17,7 @@ const DEFAULT_PLANS = [
     level: 1,
     isDefault: false,
     sortOrder: 1,
+    maxContextMessages: 80,
   },
   {
     slug: "premium",
@@ -24,6 +26,7 @@ const DEFAULT_PLANS = [
     level: 2,
     isDefault: false,
     sortOrder: 2,
+    maxContextMessages: 200,
   },
 ] as const;
 

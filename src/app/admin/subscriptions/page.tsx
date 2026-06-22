@@ -11,7 +11,7 @@ export default async function AdminSubscriptionsPage() {
         <GradientText as="span">Subscriptions</GradientText>
       </h1>
         <p className="mb-8 text-muted-foreground">
-        Manage subscription plans, Stripe pricing, and which model tiers each plan can access. New users start on the default plan (free).
+        Manage subscription plans, Stripe pricing, model tier access, and per-plan chat memory limits. New users start on the default plan (free).
       </p>
       <SubscriptionsTable plans={plans} />
     </div>
