@@ -12,6 +12,9 @@ export function MarketingNavbar() {
 
         <div className="flex items-center gap-3">
           <Button variant="ghost" asChild>
+            <Link href="/bots">Discover</Link>
+          </Button>
+          <Button variant="ghost" asChild>
             <Link href="/login">Sign In</Link>
           </Button>
           <Button asChild>

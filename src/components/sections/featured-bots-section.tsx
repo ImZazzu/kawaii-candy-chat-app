@@ -14,10 +14,12 @@ export async function FeaturedBotsSection() {
   }
 
   return (
-    <section className="relative px-4 py-24">
+    <section aria-labelledby="featured-heading" className="relative bg-muted/20 px-4 py-24">
       <div className="container mx-auto max-w-6xl">
         <div className="mb-12 text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Meet the Characters</h2>
+          <h2 id="featured-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            Popular Characters
+          </h2>
           <p className="mt-4 text-muted-foreground">
             Trending bots created by the community. Start a conversation in one click.
           </p>

@@ -1,10 +1,21 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { HeroSection } from "@/components/sections/hero-section";
+import { SocialProofSection } from "@/components/sections/social-proof-section";
+import { FeaturesSection } from "@/components/sections/features-section";
+import { CreatorProgramSection } from "@/components/sections/creator-program-section";
+import { ChatPreviewSection } from "@/components/sections/chat-preview-section";
 import { FeaturedBotsSection } from "@/components/sections/featured-bots-section";
 import { HowItWorksSection } from "@/components/sections/how-it-works-section";
+import { UseCasesSection } from "@/components/sections/use-cases-section";
+import { PricingTeaserSection } from "@/components/sections/pricing-teaser-section";
+import { FaqSection } from "@/components/sections/faq-section";
 import { FinalCtaSection } from "@/components/sections/final-cta-section";
-import { BRAND_LOGO } from "@/lib/brand";
+import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { buildHomeStructuredData } from "@/lib/marketing/structured-data";
+import { homeMetadata } from "@/lib/seo";
+
+export const metadata = homeMetadata;
 
 export default async function HomePage() {
   const session = await auth();
@@ -12,17 +23,28 @@ export default async function HomePage() {
     redirect("/dashboard");
   }
 
+  const structuredData = buildHomeStructuredData();
+
   return (
     <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <main>
         <HeroSection />
+        <SocialProofSection />
+        <FeaturesSection />
+        <CreatorProgramSection />
+        <ChatPreviewSection />
         <FeaturedBotsSection />
         <HowItWorksSection />
+        <UseCasesSection />
+        <PricingTeaserSection />
+        <FaqSection />
         <FinalCtaSection />
       </main>
-      <footer className="border-t border-border/50 py-8 text-center text-sm text-muted-foreground">
-        <p>© {new Date().getFullYear()} {BRAND_LOGO}. Built for character roleplay.</p>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

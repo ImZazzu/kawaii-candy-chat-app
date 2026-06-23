@@ -5,7 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { SiteChrome } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
-import { BRAND_NAME } from "@/lib/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -17,10 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: BRAND_NAME,
-  description: "Create, share, and chat with AI characters on Kawaii Candy",
-};
+export const metadata: Metadata = buildPageMetadata();
 
 export default function RootLayout({
   children,

@@ -4,15 +4,15 @@ import { GradientText } from "@/components/gradient-text";
 
 export function FinalCtaSection() {
   return (
-    <section className="relative px-4 py-24">
+    <section aria-labelledby="final-cta-heading" className="relative px-4 py-24">
       <div className="container mx-auto max-w-4xl">
         <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-950/40 to-fuchsia-950/30 p-10 text-center glow-violet">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Start Your First <GradientText as="span">Conversation</GradientText>
+          <h2 id="final-cta-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            Your next character is <GradientText as="span">one minute away</GradientText>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Join the community and bring your favorite characters to life. Registration takes less
-            than a minute.
+            Join thousands of creators and roleplayers on Kawaii Candy. Sign up free, create your
+            first character, and start chatting today.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button

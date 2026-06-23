@@ -117,3 +117,15 @@ export function updateBot(id: string, creatorId: string, data: UpdateBotInput) {
 export function deleteBot(id: string, creatorId: string) {
   return prisma.bot.deleteMany({ where: { id, creatorId } });
 }
+
+export async function getPublicMarketingStats() {
+  const [publicCharacterCount, conversationAggregate] = await Promise.all([
+    prisma.bot.count({ where: { visibility: "public" } }),
+    prisma.conversation.count(),
+  ]);
+
+  return {
+    publicCharacterCount,
+    totalConversations: conversationAggregate,
+  };
+}

@@ -1,4 +1,4 @@
-import { MessageCircle, Share2, Sparkles } from "lucide-react";
+import { Coins, MessageCircle, Share2, Sparkles } from "lucide-react";
 import { GlowCard } from "@/components/glow-card";
 
 const steps = [
@@ -20,20 +20,28 @@ const steps = [
     description:
       "Publish your bot to the community or keep it unlisted for personal roleplay.",
   },
+  {
+    icon: Coins,
+    title: "Earn from Fans",
+    description:
+      "Grow an audience and earn credits from tips — with cash payouts for established creators.",
+  },
 ];
 
 export function HowItWorksSection() {
   return (
-    <section className="relative px-4 py-24">
+    <section aria-labelledby="how-it-works-heading" className="px-4 py-24">
       <div className="container mx-auto max-w-6xl">
         <div className="mb-12 text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">How It Works</h2>
+          <h2 id="how-it-works-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            How It Works
+          </h2>
           <p className="mt-4 text-muted-foreground">
-            From idea to conversation in three simple steps.
+            From idea to audience in four simple steps.
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
             <GlowCard key={step.title} className="p-6 text-center">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-violet-600/20 text-violet-300">
