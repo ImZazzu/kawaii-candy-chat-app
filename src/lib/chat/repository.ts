@@ -29,10 +29,65 @@ export function createMessage(
   });
 }
 
+export async function appendToMessage(
+  messageId: string,
+  conversationId: string,
+  additionalContent: string,
+  extras?: {
+    modelUsed?: string;
+    tokensUsed?: number;
+    costCents?: number;
+  }
+) {
+  const existing = await prisma.message.findFirst({
+    where: { id: messageId, conversationId },
+  });
+  if (!existing) {
+    throw new Error("Message not found");
+  }
+
+  return prisma.message.update({
+    where: { id: messageId },
+    data: {
+      content: existing.content + additionalContent,
+      modelUsed: extras?.modelUsed ?? existing.modelUsed,
+      tokensUsed: (existing.tokensUsed ?? 0) + (extras?.tokensUsed ?? 0),
+      costCents: (existing.costCents ?? 0) + (extras?.costCents ?? 0),
+    },
+  });
+}
+
 export function updateConversationModel(conversationId: string, selectedModelId: string) {
   return prisma.conversation.update({
     where: { id: conversationId },
     data: { selectedModelId },
+  });
+}
+
+export function updateConversationSettings(
+  conversationId: string,
+  data: {
+    title?: string | null;
+    customMemory?: string | null;
+    customPrompt?: string | null;
+    temperature?: number | null;
+    maxTokens?: number | null;
+    topP?: number | null;
+  }
+) {
+  return prisma.conversation.update({
+    where: { id: conversationId },
+    data,
+    select: {
+      id: true,
+      title: true,
+      customMemory: true,
+      customPrompt: true,
+      temperature: true,
+      maxTokens: true,
+      topP: true,
+      selectedModelId: true,
+    },
   });
 }
 

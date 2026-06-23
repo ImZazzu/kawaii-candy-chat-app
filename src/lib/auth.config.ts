@@ -10,10 +10,13 @@ export const authConfig = {
         token.role = user.role;
         token.name = user.name;
         token.isEmailVerified = user.isEmailVerified ?? false;
+        token.canEnableNsfw = user.canEnableNsfw ?? false;
+        token.nsfwEnabled = user.nsfwEnabled ?? false;
       }
       if (trigger === "update") {
         if (session?.name) token.name = session.name;
         if (session?.isEmailVerified === true) token.isEmailVerified = true;
+        if (typeof session?.nsfwEnabled === "boolean") token.nsfwEnabled = session.nsfwEnabled;
       }
       return token;
     },
@@ -22,6 +25,8 @@ export const authConfig = {
       if (token.role) session.user.role = token.role as string;
       if (token.name) session.user.name = token.name as string;
       session.user.isEmailVerified = Boolean(token.isEmailVerified);
+      session.user.canEnableNsfw = Boolean(token.canEnableNsfw);
+      session.user.nsfwEnabled = Boolean(token.nsfwEnabled);
       return session;
     },
   },

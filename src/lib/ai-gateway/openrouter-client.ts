@@ -28,6 +28,9 @@ export async function* streamCompletion(
     model: modelId,
     messages: request.messages,
     stream: true,
+    temperature: request.temperature,
+    max_tokens: request.max_tokens,
+    top_p: request.top_p,
   });
 
   let content = "";

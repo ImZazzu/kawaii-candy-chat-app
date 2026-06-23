@@ -60,6 +60,38 @@ test("uses em dash for missing description", () => {
   expect(messages[0].content).toContain("Description: —");
 });
 
+test("injects sfw guardrail after platform core prompt", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: "PLATFORM RULES HERE",
+    sfwGuardrail: "Keep responses strictly SFW.",
+  });
+
+  const system = messages[0].content;
+  expect(system.indexOf("PLATFORM RULES HERE")).toBeLessThan(system.indexOf("[SFW CONTENT POLICY]"));
+  expect(system).toContain("Keep responses strictly SFW.");
+  expect(system.indexOf("[SFW CONTENT POLICY]")).toBeLessThan(system.indexOf("[CHARACTER]"));
+});
+
+test("injects custom memory and prompt into system message", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+    customMemory: "User's name is Alex.",
+    customPrompt: "Speak formally.",
+  });
+
+  const system = messages[0].content;
+  expect(system).toContain("[Conversation Memory]");
+  expect(system).toContain("User's name is Alex.");
+  expect(system).toContain("[Conversation Instructions]");
+  expect(system).toContain("Speak formally.");
+});
+
 test("message order is system, examples, history, current user", () => {
   const messages = buildChatMessages({
     bot: baseBot,

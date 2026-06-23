@@ -21,8 +21,10 @@ export async function PATCH(req: Request) {
     const config = await platformPromptService.updateConfig(body);
     return NextResponse.json({
       corePrompt: config.corePrompt,
+      sfwGuardrailPrompt: config.sfwGuardrailPrompt,
       updatedAt: config.updatedAt,
       isDefault: false,
+      isSfwDefault: false,
     });
   } catch (err) {
     const { error, status } = handleServiceError(err);

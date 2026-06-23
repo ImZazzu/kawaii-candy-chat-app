@@ -2,6 +2,9 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getConversationById } from "@/lib/chat/repository";
 import { ChatInterface } from "@/components/chat/chat-interface";
+import { prisma } from "@/lib/db";
+import { normalizeUserTier } from "@/lib/subscriptions/plans";
+import { getMaxContextMessagesForTier } from "@/lib/subscriptions/plan-limits";
 
 export default async function ChatPage({ params }: { params: Promise<{ conversationId: string }> }) {
   const session = await auth();
@@ -17,6 +20,10 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
     redirect("/bots");
   }
 
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
+  const tier = await normalizeUserTier(user.subscriptionTier);
+  const maxContextMessages = await getMaxContextMessagesForTier(tier);
+
   const initialMessages = conversation.messages.map((m: { id: string; role: string; content: string }) => ({
     id: m.id,
     role: m.role as "user" | "assistant",
@@ -24,15 +31,24 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
   }));
 
   return (
-    <main className="min-h-screen bg-app-subtle">
-      <div className="container mx-auto max-w-4xl px-4 py-6">
+    <main className="bg-app-subtle">
+      <div className="container mx-auto flex h-[calc(100dvh-3.5rem)] max-w-4xl flex-col px-4 py-4">
         <ChatInterface
-        conversationId={conversation.id}
-        botId={conversation.bot.id}
-        botName={conversation.bot.name}
-        initialMessages={initialMessages}
-        initialModelId={conversation.selectedModelId}
-      />
+          conversationId={conversation.id}
+          botId={conversation.bot.id}
+          botName={conversation.bot.name}
+          initialMessages={initialMessages}
+          initialModelId={conversation.selectedModelId}
+          initialSettings={{
+            title: conversation.title,
+            customMemory: conversation.customMemory,
+            customPrompt: conversation.customPrompt,
+            temperature: conversation.temperature,
+            maxTokens: conversation.maxTokens,
+            topP: conversation.topP,
+          }}
+          maxContextMessages={maxContextMessages}
+        />
       </div>
     </main>
   );

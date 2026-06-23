@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { getUser } from "@/lib/user/service";
 import { getBillingOverview } from "@/lib/billing/service";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { ContentPreferencesForm } from "@/components/settings/content-preferences-form";
 import { PasswordForm } from "@/components/settings/password-form";
 import { SubscriptionSummary } from "@/components/settings/subscription-summary";
 import { GradientText } from "@/components/gradient-text";
@@ -40,6 +41,7 @@ export default async function SettingsProfilePage() {
           canUpgrade={billing.canUpgrade}
         />
         <ProfileForm initialName={user.name} email={user.email} />
+        <ContentPreferencesForm age={user.age} initialNsfwEnabled={user.nsfwEnabled} />
         <PasswordForm />
       </div>
     </div>

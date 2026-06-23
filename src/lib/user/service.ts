@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { sendPasswordChangedEmail } from "@/lib/email/auth-emails";
+import { canEnableNsfw } from "@/lib/user/content-preferences";
 import * as repo from "./repository";
 
 const updateProfileSchema = z.object({
@@ -18,11 +19,31 @@ const changePasswordSchema = z
     path: ["confirmPassword"],
   });
 
+const updateContentPreferencesSchema = z.object({
+  nsfwEnabled: z.boolean(),
+});
+
 export const getUser = repo.getUserById;
 
 export async function updateProfile(userId: string, raw: unknown) {
   const { name } = updateProfileSchema.parse(raw);
   return repo.updateUserProfile(userId, { name });
+}
+
+export async function updateContentPreferences(userId: string, raw: unknown) {
+  const { nsfwEnabled } = updateContentPreferencesSchema.parse(raw);
+  const user = await repo.getUserById(userId);
+  if (!user) throw new Error("User not found");
+
+  if (nsfwEnabled && !canEnableNsfw(user.age)) {
+    throw new Error("You must be 18 or older to enable NSFW content");
+  }
+
+  const updated = await repo.updateUserContentPreferences(userId, nsfwEnabled);
+  return {
+    nsfwEnabled: updated.nsfwEnabled,
+    canEnableNsfw: canEnableNsfw(updated.age),
+  };
 }
 
 export async function changePassword(userId: string, raw: unknown) {

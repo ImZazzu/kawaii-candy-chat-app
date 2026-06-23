@@ -1,0 +1,277 @@
+"use client";
+
+import { useState } from "react";
+import { Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  DEFAULT_CONVERSATION_AI_SETTINGS,
+  MAX_CUSTOM_MEMORY_CHARS,
+  type ConversationSettingsState,
+} from "@/lib/chat/conversation-settings";
+
+interface ChatSettingsSheetProps {
+  conversationId: string;
+  initialSettings: ConversationSettingsState;
+  maxContextMessages: number;
+  messageCount: number;
+  onSaved: (settings: ConversationSettingsState) => void;
+  disabled?: boolean;
+}
+
+function RangeField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  displayValue,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  displayValue: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label>{label}</Label>
+        <span className="text-xs text-muted-foreground">{displayValue}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-violet-500"
+      />
+    </div>
+  );
+}
+
+export function ChatSettingsSheet({
+  conversationId,
+  initialSettings,
+  maxContextMessages,
+  messageCount,
+  onSaved,
+  disabled,
+}: ChatSettingsSheetProps) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [title, setTitle] = useState(initialSettings.title ?? "");
+  const [customMemory, setCustomMemory] = useState(initialSettings.customMemory ?? "");
+  const [customPrompt, setCustomPrompt] = useState(initialSettings.customPrompt ?? "");
+  const [temperature, setTemperature] = useState(
+    initialSettings.temperature ?? DEFAULT_CONVERSATION_AI_SETTINGS.temperature
+  );
+  const [maxTokens, setMaxTokens] = useState(
+    initialSettings.maxTokens ?? DEFAULT_CONVERSATION_AI_SETTINGS.maxTokens
+  );
+  const [topP, setTopP] = useState(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
+
+  function resetForm() {
+    setTitle(initialSettings.title ?? "");
+    setCustomMemory(initialSettings.customMemory ?? "");
+    setCustomPrompt(initialSettings.customPrompt ?? "");
+    setTemperature(initialSettings.temperature ?? DEFAULT_CONVERSATION_AI_SETTINGS.temperature);
+    setMaxTokens(initialSettings.maxTokens ?? DEFAULT_CONVERSATION_AI_SETTINGS.maxTokens);
+    setTopP(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
+    setError(null);
+  }
+
+  async function handleSave() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/chats/${conversationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim() || null,
+          customMemory: customMemory.trim() || null,
+          customPrompt: customPrompt.trim() || null,
+          temperature,
+          maxTokens,
+          topP,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Failed to save settings");
+        return;
+      }
+
+      const saved: ConversationSettingsState = {
+        title: data.title ?? null,
+        customMemory: data.customMemory ?? null,
+        customPrompt: data.customPrompt ?? null,
+        temperature: data.temperature ?? null,
+        maxTokens: data.maxTokens ?? null,
+        topP: data.topP ?? null,
+      };
+      onSaved(saved);
+      setOpen(false);
+    } catch {
+      setError("Failed to save settings");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) resetForm();
+      }}
+    >
+      <DialogTrigger
+        render={
+          <Button variant="outline" size="icon" disabled={disabled} aria-label="Chat settings">
+            <Settings className="h-4 w-4" />
+          </Button>
+        }
+      />
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden px-5 py-3 sm:max-w-lg">
+        <DialogHeader className="shrink-0 space-y-1.5 pb-1.5">
+          <DialogTitle>Chat settings</DialogTitle>
+          <DialogDescription>
+            Tune this conversation&apos;s AI behavior and add memory the character should remember.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="chat" className="flex min-h-0 flex-1 flex-col gap-3">
+          <TabsList variant="line" className="h-7 w-fit shrink-0 gap-0.5">
+            <TabsTrigger value="chat" className="h-7 flex-none px-2.5 text-xs">
+              Chat
+            </TabsTrigger>
+            <TabsTrigger value="ai" className="h-7 flex-none px-2.5 text-xs">
+              AI
+            </TabsTrigger>
+            <TabsTrigger value="context" className="h-7 flex-none px-2.5 text-xs">
+              Context
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="mb-3 min-h-0 flex-1 overflow-y-auto pb-4">
+            <TabsContent value="chat" className="mt-0 space-y-4 pb-2">
+              <div className="space-y-2">
+                <Label htmlFor="chat-title">Title (optional)</Label>
+                <Input
+                  id="chat-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Late night chat"
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="ai" className="mt-0 space-y-4 pb-2">
+              <RangeField
+                label="Temperature"
+                value={temperature}
+                min={0}
+                max={2}
+                step={0.1}
+                displayValue={temperature.toFixed(1)}
+                onChange={setTemperature}
+              />
+              <RangeField
+                label="Max tokens"
+                value={maxTokens}
+                min={256}
+                max={4096}
+                step={64}
+                displayValue={String(maxTokens)}
+                onChange={setMaxTokens}
+              />
+              <RangeField
+                label="Top P"
+                value={topP}
+                min={0}
+                max={1}
+                step={0.05}
+                displayValue={topP.toFixed(2)}
+                onChange={setTopP}
+              />
+              <div className="space-y-2">
+                <Label htmlFor="custom-prompt">Custom instructions (this chat only)</Label>
+                <Textarea
+                  id="custom-prompt"
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  placeholder="e.g. Stay in character as a fantasy innkeeper..."
+                  rows={4}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="context" className="mt-0 space-y-4 pb-2">
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Your plan allows up to <strong>{maxContextMessages}</strong> messages in the active
+                  context window. This conversation has <strong>{messageCount}</strong> total messages.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Older messages may be trimmed automatically when you chat. Use custom memory below to
+                  keep important facts persistent.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="custom-memory">Custom memory</Label>
+                  <span className="text-xs text-muted-foreground">
+                    {customMemory.length}/{MAX_CUSTOM_MEMORY_CHARS}
+                  </span>
+                </div>
+                <Textarea
+                  id="custom-memory"
+                  value={customMemory}
+                  onChange={(e) => setCustomMemory(e.target.value.slice(0, MAX_CUSTOM_MEMORY_CHARS))}
+                  placeholder="Things the AI should remember in this conversation..."
+                  rows={5}
+                  maxLength={MAX_CUSTOM_MEMORY_CHARS}
+                />
+              </div>
+            </TabsContent>
+          </div>
+        </Tabs>
+
+        {error ? <p className="shrink-0 pb-1 text-sm text-red-400">{error}</p> : null}
+
+        <DialogFooter className="!-mx-0 !-mb-0 shrink-0 gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
+            Cancel
+          </Button>
+          <Button type="button" variant="outline" onClick={handleSave} disabled={loading}>
+            {loading ? "Saving..." : "Save settings"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -4,9 +4,10 @@ import { Card } from "@/components/ui/card";
 interface GlowCardProps {
   children: React.ReactNode;
   className?: string;
+  innerClassName?: string;
 }
 
-export function GlowCard({ children, className }: GlowCardProps) {
+export function GlowCard({ children, className, innerClassName }: GlowCardProps) {
   return (
     <Card
       className={cn(
@@ -15,7 +16,7 @@ export function GlowCard({ children, className }: GlowCardProps) {
       )}
     >
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-500/5 via-transparent to-fuchsia-500/5" />
-      <div className="relative z-10">{children}</div>
+      <div className={cn("relative z-10", innerClassName)}>{children}</div>
     </Card>
   );
 }

@@ -7,6 +7,8 @@ export function getUserById(id: string) {
       id: true,
       name: true,
       email: true,
+      age: true,
+      nsfwEnabled: true,
       subscriptionTier: true,
       credits: true,
       createdAt: true,
@@ -40,5 +42,13 @@ export function updateUserPassword(id: string, passwordHash: string) {
     where: { id },
     data: { passwordHash },
     select: { id: true },
+  });
+}
+
+export function updateUserContentPreferences(id: string, nsfwEnabled: boolean) {
+  return prisma.user.update({
+    where: { id },
+    data: { nsfwEnabled },
+    select: { id: true, age: true, nsfwEnabled: true },
   });
 }

@@ -15,6 +15,9 @@ export interface InferenceRequest {
   messages: InferenceMessage[];
   tier: SubscriptionTier;
   modelId?: string;
+  temperature?: number;
+  max_tokens?: number;
+  top_p?: number;
 }
 
 export interface InferenceResult {
@@ -35,6 +38,7 @@ export interface StreamDone {
     modelUsed: string;
     tokensUsed: number;
     costCents: number;
+    messageId: string;
   };
 }
 
@@ -43,4 +47,9 @@ export interface StreamError {
   message: string;
 }
 
-export type StreamEvent = StreamDelta | StreamDone | StreamError;
+export interface StreamNsfwDetected {
+  type: "nsfw_detected";
+  source: "user" | "assistant";
+}
+
+export type StreamEvent = StreamDelta | StreamDone | StreamError | StreamNsfwDetected;

@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 
 export function PlatformPromptForm() {
   const [corePrompt, setCorePrompt] = useState("");
+  const [sfwGuardrailPrompt, setSfwGuardrailPrompt] = useState("");
   const [isDefault, setIsDefault] = useState(true);
+  const [isSfwDefault, setIsSfwDefault] = useState(true);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -19,7 +21,9 @@ export function PlatformPromptForm() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to load");
         setCorePrompt(data.corePrompt);
+        setSfwGuardrailPrompt(data.sfwGuardrailPrompt);
         setIsDefault(data.isDefault);
+        setIsSfwDefault(data.isSfwDefault);
       } catch (err) {
         setStatus("error");
         setMessage(err instanceof Error ? err.message : "Failed to load prompt");
@@ -37,14 +41,16 @@ export function PlatformPromptForm() {
       const res = await fetch("/api/admin/platform-prompt", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ corePrompt }),
+        body: JSON.stringify({ corePrompt, sfwGuardrailPrompt }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
       setCorePrompt(data.corePrompt);
+      setSfwGuardrailPrompt(data.sfwGuardrailPrompt);
       setIsDefault(false);
+      setIsSfwDefault(false);
       setStatus("success");
-      setMessage("Platform core prompt saved.");
+      setMessage("Platform prompts saved.");
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : "Unknown error");
@@ -53,7 +59,7 @@ export function PlatformPromptForm() {
 
   return (
     <GlowCard className="max-w-3xl p-6">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <Label htmlFor="corePrompt">Platform Core Prompt</Label>
           <p className="mb-2 text-sm text-muted-foreground">
@@ -70,7 +76,29 @@ export function PlatformPromptForm() {
             id="corePrompt"
             value={corePrompt}
             onChange={(e) => setCorePrompt(e.target.value)}
-            rows={14}
+            rows={12}
+            maxLength={8000}
+            required
+            className="font-mono text-sm"
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="sfwGuardrailPrompt">SFW Guardrail Prompt</Label>
+          <p className="mb-2 text-sm text-muted-foreground">
+            Injected for users who have NSFW content turned off. Use this to steer the AI away from
+            sexual, erotic, or provocative content while staying in character.
+          </p>
+          {isSfwDefault && (
+            <p className="mb-2 text-sm text-amber-400">
+              Using the built-in SFW default. Save to persist a custom guardrail.
+            </p>
+          )}
+          <Textarea
+            id="sfwGuardrailPrompt"
+            value={sfwGuardrailPrompt}
+            onChange={(e) => setSfwGuardrailPrompt(e.target.value)}
+            rows={10}
             maxLength={8000}
             required
             className="font-mono text-sm"
@@ -84,7 +112,7 @@ export function PlatformPromptForm() {
         )}
 
         <Button type="submit" disabled={status === "loading"}>
-          {status === "loading" ? "Saving..." : "Save Prompt"}
+          {status === "loading" ? "Saving..." : "Save Prompts"}
         </Button>
       </form>
     </GlowCard>

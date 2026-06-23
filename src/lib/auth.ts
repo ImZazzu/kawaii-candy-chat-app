@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { authConfig } from "@/lib/auth.config";
+import { canEnableNsfw } from "@/lib/user/content-preferences";
 import { normalizeEmail } from "@/lib/user/email";
 
 const credentialsSchema = z.object({
@@ -20,6 +21,8 @@ declare module "next-auth" {
   interface User {
     role?: string | null;
     isEmailVerified?: boolean;
+    canEnableNsfw?: boolean;
+    nsfwEnabled?: boolean;
   }
 
   interface Session {
@@ -30,6 +33,8 @@ declare module "next-auth" {
       image?: string | null;
       role?: string | null;
       isEmailVerified?: boolean;
+      canEnableNsfw?: boolean;
+      nsfwEnabled?: boolean;
     };
   }
 }
@@ -57,6 +62,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           role: user.role,
           isEmailVerified: Boolean(user.emailVerified),
+          canEnableNsfw: canEnableNsfw(user.age),
+          nsfwEnabled: user.nsfwEnabled,
         };
       },
     }),

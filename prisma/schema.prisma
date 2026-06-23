@@ -18,6 +18,7 @@ model User {
   stripeCustomerId String?   @unique
   credits          Int       @default(0)
   emailVerified    DateTime?
+  nsfwEnabled      Boolean   @default(false)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -74,6 +75,12 @@ model Conversation {
   userId          String
   botId           String
   selectedModelId String?
+  title           String?
+  customMemory    String?  @db.Text
+  customPrompt    String?  @db.Text
+  temperature     Float?
+  maxTokens       Int?
+  topP            Float?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -209,9 +216,10 @@ model ProcessedStripeEvent {
 }
 
 model PlatformPromptConfig {
-  id         String   @id @default("default")
-  corePrompt String
-  updatedAt  DateTime @updatedAt
+  id                 String   @id @default("default")
+  corePrompt         String
+  sfwGuardrailPrompt String?  @db.Text
+  updatedAt          DateTime @updatedAt
 
   @@map("platform_prompt_config")
 }
