@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 // Bump when Prisma schema changes so dev hot-reload picks up new models/relations.
-const PRISMA_CLIENT_REVISION = 9;
+const PRISMA_CLIENT_REVISION = 11;
 
 const globalForPrisma = global as unknown as {
   prisma?: PrismaClient;
@@ -43,6 +43,20 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
+function userModelHasProfileFields(client: PrismaClient): boolean {
+  const runtime = (
+    client as unknown as {
+      _runtimeDataModel?: {
+        models: Record<string, { fields?: Array<{ name: string }> }>;
+      };
+    }
+  )._runtimeDataModel;
+  const userFields = runtime?.models?.User?.fields;
+  if (!userFields) return false;
+  const fieldNames = new Set(userFields.map((field) => field.name));
+  return fieldNames.has("handle") && fieldNames.has("age");
+}
+
 function isPrismaClientValid(client: unknown): client is PrismaClient {
   if (!client || typeof client !== "object") return false;
   const c = client as PrismaClient;
@@ -53,7 +67,8 @@ function isPrismaClientValid(client: unknown): client is PrismaClient {
     typeof c.processedStripeEvent?.create === "function" &&
     typeof c.botComment?.findMany === "function" &&
     typeof c.botTip?.create === "function" &&
-    typeof c.platformPromptConfig?.findUnique === "function"
+    typeof c.platformPromptConfig?.findUnique === "function" &&
+    userModelHasProfileFields(c)
   );
 }
 
@@ -74,7 +89,7 @@ function getPrismaClient(): PrismaClient {
 
   if (!isPrismaClientValid(client)) {
     throw new Error(
-      "Prisma client is missing new models (botComment, botTip, platformPromptConfig). Run `npx prisma generate` and restart the dev server."
+      "Prisma client is out of date. Run `npx prisma generate` and restart the dev server."
     );
   }
 

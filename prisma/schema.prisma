@@ -11,6 +11,8 @@ model User {
   email            String    @unique
   passwordHash     String
   name             String?
+  handle           String?   @unique
+  age              Int?
   role             String    @default("user")
   subscriptionTier String    @default("free")
   stripeCustomerId String?   @unique

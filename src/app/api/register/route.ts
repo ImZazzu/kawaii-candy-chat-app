@@ -1,16 +1,28 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getDefaultPlanSlug } from "@/lib/subscriptions/plans";
+import { normalizeEmail } from "@/lib/user/email";
+import { getHandleValidationError, normalizeHandle } from "@/lib/user/handle";
+import { isEmailAvailable, isHandleAvailable } from "@/lib/user/profile";
 
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z
+    .string()
+    .email()
+    .transform((value) => normalizeEmail(value)),
   password: z.string().min(8),
   name: z
     .string()
     .optional()
     .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  handle: z
+    .string()
+    .transform((value) => normalizeHandle(value))
+    .refine((value) => !getHandleValidationError(value), "Invalid handle"),
+  age: z.coerce.number().int().min(1).max(120),
 });
 
 export async function POST(req: Request) {
@@ -18,12 +30,18 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+      const firstIssue = parsed.error.issues[0]?.message ?? "Invalid input";
+      return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-    if (existing) {
+    const emailAvailable = await isEmailAvailable(parsed.data.email);
+    if (!emailAvailable) {
       return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+    }
+
+    const handleAvailable = await isHandleAvailable(parsed.data.handle);
+    if (!handleAvailable) {
+      return NextResponse.json({ error: "This handle is already taken" }, { status: 409 });
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
@@ -33,12 +51,18 @@ export async function POST(req: Request) {
         email: parsed.data.email,
         passwordHash,
         name: parsed.data.name,
+        handle: parsed.data.handle,
+        age: parsed.data.age,
         subscriptionTier: defaultTier,
       },
     });
 
-    return NextResponse.json({ id: user.id, email: user.email }, { status: 201 });
+    return NextResponse.json({ id: user.id, email: user.email, handle: user.handle }, { status: 201 });
   } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(", ") : "field";
+      return NextResponse.json({ error: `This ${target} is already in use` }, { status: 409 });
+    }
     if (process.env.NODE_ENV !== "production") {
       console.error("[register]", err);
     }

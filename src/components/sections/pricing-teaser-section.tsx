@@ -18,6 +18,7 @@ const tiers = [
     highlights: [
       "Pro + free-tier models",
       "80 messages of chat memory",
+      "Image generation",
       "Priority creator features",
     ],
     highlighted: true,
