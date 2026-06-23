@@ -1,6 +1,6 @@
 import { getAppUrl } from "@/lib/billing/app-url";
 import { BRAND_NAME } from "@/lib/brand";
-import { sendEmail } from "@/lib/email/send";
+import { sendEmail, type SendEmailResult } from "@/lib/email/send";
 import {
   passwordChangedTemplate,
   resetPasswordTemplate,
@@ -14,15 +14,20 @@ import {
 } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
 
-export async function sendVerificationEmail(userId: string, email: string): Promise<boolean> {
+export async function sendVerificationEmail(userId: string, email: string): Promise<SendEmailResult> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { emailVerified: true },
   });
-  if (!user || user.emailVerified) return false;
+  if (!user) {
+    return { sent: false, error: "User not found" };
+  }
+  if (user.emailVerified) {
+    return { sent: false, error: "Email already verified" };
+  }
 
   if (await isAuthTokenRateLimited(userId, AUTH_TOKEN_TYPES.EMAIL_VERIFY)) {
-    return false;
+    return { sent: false, error: "Please wait a minute before requesting another verification email" };
   }
 
   const token = await createAuthToken(userId, AUTH_TOKEN_TYPES.EMAIL_VERIFY);
@@ -35,9 +40,9 @@ export async function sendVerificationEmail(userId: string, email: string): Prom
   });
 }
 
-export async function sendPasswordResetEmail(userId: string, email: string): Promise<boolean> {
+export async function sendPasswordResetEmail(userId: string, email: string): Promise<SendEmailResult> {
   if (await isAuthTokenRateLimited(userId, AUTH_TOKEN_TYPES.PASSWORD_RESET)) {
-    return false;
+    return { sent: false, error: "Please wait a minute before requesting another reset email" };
   }
 
   const token = await createAuthToken(userId, AUTH_TOKEN_TYPES.PASSWORD_RESET);
@@ -50,7 +55,7 @@ export async function sendPasswordResetEmail(userId: string, email: string): Pro
   });
 }
 
-export async function sendPasswordChangedEmail(email: string): Promise<boolean> {
+export async function sendPasswordChangedEmail(email: string): Promise<SendEmailResult> {
   return sendEmail({
     to: email,
     subject: `Your ${BRAND_NAME} password was changed`,

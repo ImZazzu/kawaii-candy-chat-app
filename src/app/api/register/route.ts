@@ -58,9 +58,10 @@ export async function POST(req: Request) {
       },
     });
 
-    void sendVerificationEmail(user.id, user.email).catch((err) => {
-      console.error("[register] verification email failed:", err);
-    });
+    const emailResult = await sendVerificationEmail(user.id, user.email);
+    if (!emailResult.sent) {
+      console.error("[register] verification email not sent:", emailResult.error ?? "unknown error");
+    }
 
     return NextResponse.json({ id: user.id, email: user.email, handle: user.handle }, { status: 201 });
   } catch (err) {

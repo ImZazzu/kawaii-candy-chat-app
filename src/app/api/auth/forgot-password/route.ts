@@ -21,9 +21,10 @@ export async function POST(req: Request) {
 
     const user = await getUserByEmail(parsed.data.email);
     if (user) {
-      void sendPasswordResetEmail(user.id, user.email).catch((err) => {
-        console.error("[forgot-password] email failed:", err);
-      });
+      const result = await sendPasswordResetEmail(user.id, user.email);
+      if (!result.sent) {
+        console.error("[forgot-password] email not sent:", result.error ?? "unknown error");
+      }
     }
 
     return NextResponse.json({

@@ -23,10 +23,10 @@ export async function POST() {
       return NextResponse.json({ message: "Email already verified" });
     }
 
-    const sent = await sendVerificationEmail(user.id, user.email);
-    if (!sent) {
+    const result = await sendVerificationEmail(user.id, user.email);
+    if (!result.sent) {
       return NextResponse.json(
-        { error: "Could not send verification email. Try again in a minute." },
+        { error: result.error ?? "Could not send verification email. Try again in a minute." },
         { status: 429 }
       );
     }
