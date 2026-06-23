@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { sendPasswordChangedEmail } from "@/lib/email/auth-emails";
 import * as repo from "./repository";
 
 const updateProfileSchema = z.object({
@@ -34,5 +35,13 @@ export async function changePassword(userId: string, raw: unknown) {
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await repo.updateUserPassword(userId, passwordHash);
+
+  const profile = await repo.getUserById(userId);
+  if (profile?.email) {
+    void sendPasswordChangedEmail(profile.email).catch((err) => {
+      console.error("[change-password] notification email failed:", err);
+    });
+  }
+
   return { success: true };
 }

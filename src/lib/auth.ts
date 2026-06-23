@@ -19,6 +19,7 @@ import type { Session } from "next-auth";
 declare module "next-auth" {
   interface User {
     role?: string | null;
+    isEmailVerified?: boolean;
   }
 
   interface Session {
@@ -28,6 +29,7 @@ declare module "next-auth" {
       name?: string | null;
       image?: string | null;
       role?: string | null;
+      isEmailVerified?: boolean;
     };
   }
 }
@@ -49,7 +51,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!valid) return null;
 
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          isEmailVerified: Boolean(user.emailVerified),
+        };
       },
     }),
   ],

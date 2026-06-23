@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 // Bump when Prisma schema changes so dev hot-reload picks up new models/relations.
-const PRISMA_CLIENT_REVISION = 11;
+const PRISMA_CLIENT_REVISION = 12;
 
 const globalForPrisma = global as unknown as {
   prisma?: PrismaClient;
@@ -54,7 +54,7 @@ function userModelHasProfileFields(client: PrismaClient): boolean {
   const userFields = runtime?.models?.User?.fields;
   if (!userFields) return false;
   const fieldNames = new Set(userFields.map((field) => field.name));
-  return fieldNames.has("handle") && fieldNames.has("age");
+  return fieldNames.has("handle") && fieldNames.has("age") && fieldNames.has("emailVerified");
 }
 
 function isPrismaClientValid(client: unknown): client is PrismaClient {
@@ -68,6 +68,7 @@ function isPrismaClientValid(client: unknown): client is PrismaClient {
     typeof c.botComment?.findMany === "function" &&
     typeof c.botTip?.create === "function" &&
     typeof c.platformPromptConfig?.findUnique === "function" &&
+    typeof c.authToken?.create === "function" &&
     userModelHasProfileFields(c)
   );
 }

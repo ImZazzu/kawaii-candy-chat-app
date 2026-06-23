@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
+import { VerifyEmailSessionSync } from "@/components/auth/verify-email-session-sync";
 import { SiteChrome } from "@/components/site-chrome";
 import { cn } from "@/lib/utils";
 import { buildPageMetadata } from "@/lib/seo";
@@ -36,6 +39,10 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <SiteChrome />
+            <VerifyEmailBanner />
+            <Suspense fallback={null}>
+              <VerifyEmailSessionSync />
+            </Suspense>
             {children}
           </AuthProvider>
         </ThemeProvider>

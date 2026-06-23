@@ -6,7 +6,7 @@ export async function getUserByEmail(email: string) {
   const normalized = normalizeEmail(email);
   return prisma.user.findFirst({
     where: { email: { equals: normalized, mode: "insensitive" } },
-    select: { id: true },
+    select: { id: true, email: true },
   });
 }
 

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getDefaultPlanSlug } from "@/lib/subscriptions/plans";
 import { normalizeEmail } from "@/lib/user/email";
 import { getHandleValidationError, normalizeHandle } from "@/lib/user/handle";
+import { sendVerificationEmail } from "@/lib/email/auth-emails";
 import { isEmailAvailable, isHandleAvailable } from "@/lib/user/profile";
 
 const registerSchema = z.object({
@@ -55,6 +56,10 @@ export async function POST(req: Request) {
         age: parsed.data.age,
         subscriptionTier: defaultTier,
       },
+    });
+
+    void sendVerificationEmail(user.id, user.email).catch((err) => {
+      console.error("[register] verification email failed:", err);
     });
 
     return NextResponse.json({ id: user.id, email: user.email, handle: user.handle }, { status: 201 });
