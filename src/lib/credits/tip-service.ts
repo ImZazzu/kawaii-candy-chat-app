@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-
-export const tipBotSchema = z.object({
-  amount: z.number().int().min(1).max(10000),
-});
+import { getPlatformSettings } from "@/lib/admin/platform-settings/service";
+import { CREDIT_TRANSACTION_TYPES } from "./constants";
 
 export async function tipBot(botId: string, fromUserId: string, raw: unknown) {
+  const settings = await getPlatformSettings();
+  const tipBotSchema = z.object({
+    amount: z.number().int().min(settings.tipMin).max(settings.tipMax),
+  });
   const { amount } = tipBotSchema.parse(raw);
 
   const bot = await prisma.bot.findUnique({ where: { id: botId } });
@@ -17,23 +19,41 @@ export async function tipBot(botId: string, fromUserId: string, raw: unknown) {
     if (!tipper) throw new Error("User not found");
     if (tipper.credits < amount) throw new Error("Insufficient credits");
 
-    await tx.user.update({
-      where: { id: fromUserId },
-      data: { credits: { decrement: amount } },
-    });
-
-    await tx.user.update({
-      where: { id: bot.creatorId },
-      data: { credits: { increment: amount } },
-    });
-
-    await tx.botTip.create({
+    const tip = await tx.botTip.create({
       data: {
         botId,
         fromUserId,
         toUserId: bot.creatorId,
         amount,
       },
+    });
+
+    await tx.creditTransaction.create({
+      data: {
+        userId: fromUserId,
+        amount: -amount,
+        type: CREDIT_TRANSACTION_TYPES.tipSent,
+        referenceId: `${tip.id}:sent`,
+        description: `Tip for bot ${bot.name}`,
+      },
+    });
+    await tx.creditTransaction.create({
+      data: {
+        userId: bot.creatorId,
+        amount,
+        type: CREDIT_TRANSACTION_TYPES.tipReceived,
+        referenceId: `${tip.id}:received`,
+        description: `Tip received for bot ${bot.name}`,
+      },
+    });
+
+    await tx.user.update({
+      where: { id: fromUserId },
+      data: { credits: { decrement: amount } },
+    });
+    await tx.user.update({
+      where: { id: bot.creatorId },
+      data: { credits: { increment: amount } },
     });
 
     const updatedTipper = await tx.user.findUniqueOrThrow({

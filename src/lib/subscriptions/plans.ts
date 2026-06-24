@@ -30,12 +30,25 @@ const DEFAULT_PLANS = [
   },
 ] as const;
 
+function looksLikeDuplicatedFreeName(name: string): boolean {
+  return (name.toLowerCase().match(/free/g)?.length ?? 0) >= 2;
+}
+
 export async function ensureDefaultPlans() {
   for (const plan of DEFAULT_PLANS) {
     await prisma.subscriptionPlan.upsert({
       where: { slug: plan.slug },
       create: plan,
+      // Never overwrite admin-edited fields (name, description, pricing, etc.)
       update: {},
+    });
+  }
+
+  const freePlan = await prisma.subscriptionPlan.findUnique({ where: { slug: "free" } });
+  if (freePlan && looksLikeDuplicatedFreeName(freePlan.name)) {
+    await prisma.subscriptionPlan.update({
+      where: { slug: "free" },
+      data: { name: "Free" },
     });
   }
 

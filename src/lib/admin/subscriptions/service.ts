@@ -22,6 +22,7 @@ const createPlanSchema = z.object({
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   maxContextMessages: z.number().int().min(1).max(500).optional(),
+  creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
 });
 
 const updatePlanSchema = z.object({
@@ -35,9 +36,8 @@ const updatePlanSchema = z.object({
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   maxContextMessages: z.number().int().min(1).max(500).optional(),
+  creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
 });
-
-export const listPlansWithCounts = repo.listPlansWithCounts;
 
 export async function createPlan(raw: unknown) {
   const data = createPlanSchema.parse(raw);
@@ -57,8 +57,20 @@ export async function updatePlan(id: string, raw: unknown) {
   return syncPlanToStripe(updated);
 }
 
+export async function resyncPlanToStripe(id: string) {
+  const plan = await prisma.subscriptionPlan.findUniqueOrThrow({ where: { id } });
+  if (!plan.priceCents || plan.priceCents <= 0) {
+    throw new Error("Only paid plans are synced to Stripe");
+  }
+  if (!plan.billingInterval) {
+    throw new Error("Set a billing interval (month or year) before syncing to Stripe");
+  }
+  return syncPlanToStripe(plan);
+}
+
 export const setDefaultPlan = repo.setDefaultPlan;
 export const deletePlan = repo.deletePlan;
+export const listPlansWithCounts = repo.listPlansWithCounts;
 
 export async function validatePlanSlug(slug: string) {
   const slugs = await getActivePlanSlugs();

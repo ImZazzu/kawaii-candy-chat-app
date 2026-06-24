@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GlowCard } from "@/components/glow-card";
+import { AdminDataToolbar } from "@/components/admin/admin-data-toolbar";
+import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -11,118 +13,215 @@ interface AdminUser {
   id: string;
   email: string;
   name: string | null;
+  handle: string | null;
   role: string;
   subscriptionTier: string;
   credits: number;
-  createdAt: Date;
+  emailVerified: string | null;
+  nsfwEnabled: boolean;
+  createdAt: string;
   _count: { bots: number; conversations: number };
 }
 
-export function UsersTable({
-  users,
-  planOptions,
-}: {
+interface UsersResponse {
   users: AdminUser[];
-  planOptions: { slug: string; name: string }[];
-}) {
-  const router = useRouter();
-  const [savingId, setSavingId] = useState<string | null>(null);
+  total: number;
+  page: number;
+  limit: number;
+}
 
-  async function updateUser(id: string, data: Partial<AdminUser>) {
+export function UsersTable({ planOptions }: { planOptions: { slug: string; name: string }[] }) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("all");
+  const [plan, setPlan] = useState("all");
+  const [sort, setSort] = useState("createdAt_desc");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<UsersResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [creditDrafts, setCreditDrafts] = useState<Record<string, string>>({});
+
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: "25",
+      sort,
+    });
+    if (search.trim()) params.set("q", search.trim());
+    if (role !== "all") params.set("role", role);
+    if (plan !== "all") params.set("plan", plan);
+
+    const res = await fetch(`/api/admin/users?${params}`);
+    const json = await res.json();
+    if (res.ok) setData(json);
+    setLoading(false);
+  }, [search, role, plan, sort, page]);
+
+  useEffect(() => {
+    const t = setTimeout(fetchUsers, search ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [fetchUsers, search]);
+
+  async function updateUser(id: string, body: Record<string, unknown>) {
     setSavingId(id);
     try {
       const res = await fetch(`/api/admin/users/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error("Update failed");
+      await fetchUsers();
       router.refresh();
     } finally {
       setSavingId(null);
     }
   }
 
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+
   return (
-    <GlowCard className="overflow-hidden p-0">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border/50 bg-muted/30">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">User</th>
-              <th className="px-4 py-3 text-left font-medium">Role</th>
-              <th className="px-4 py-3 text-left font-medium">Plan</th>
-              <th className="px-4 py-3 text-left font-medium">Credits</th>
-              <th className="px-4 py-3 text-left font-medium">Bots</th>
-              <th className="px-4 py-3 text-left font-medium">Chats</th>
-              <th className="px-4 py-3 text-left font-medium">Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id} className="border-b border-border/30 last:border-0">
-                <td className="px-4 py-3">
-                  <div className="font-medium">{user.name || "Unnamed"}</div>
-                  <div className="text-xs text-muted-foreground">{user.email}</div>
-                </td>
-                <td className="px-4 py-3">
+    <div>
+      <AdminDataToolbar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Search email, name, or handle..."
+        total={data?.total}
+        filters={[
+          {
+            id: "role",
+            label: "Role",
+            value: role,
+            onChange: (v) => {
+              setRole(v);
+              setPage(1);
+            },
+            options: [
+              { value: "all", label: "All roles" },
+              { value: "user", label: "User" },
+              { value: "admin", label: "Admin" },
+            ],
+          },
+          {
+            id: "plan",
+            label: "Plan",
+            value: plan,
+            onChange: (v) => {
+              setPlan(v);
+              setPage(1);
+            },
+            options: [
+              { value: "all", label: "All plans" },
+              ...planOptions.map((p) => ({ value: p.slug, label: p.name })),
+            ],
+          },
+        ]}
+        sort={{
+          id: "sort",
+          label: "Sort",
+          value: sort,
+          onChange: setSort,
+          options: [
+            { value: "createdAt_desc", label: "Newest first" },
+            { value: "createdAt_asc", label: "Oldest first" },
+            { value: "credits_desc", label: "Most credits" },
+            { value: "name_asc", label: "Name A–Z" },
+          ],
+        }}
+      />
+
+      {loading && !data ? (
+        <p className="text-sm text-muted-foreground">Loading users...</p>
+      ) : (
+        <div className="space-y-3">
+          {data?.users.map((user) => (
+            <AdminEntityCard
+              key={user.id}
+              title={user.name || "Unnamed"}
+              subtitle={user.email}
+              badges={
+                <>
+                  <Badge variant={user.role === "admin" ? "default" : "secondary"}>{user.role}</Badge>
+                  <Badge variant="outline">{user.subscriptionTier}</Badge>
+                  {!user.emailVerified ? <Badge variant="secondary">unverified</Badge> : null}
+                </>
+              }
+              meta={[
+                { label: "Credits", value: user.credits },
+                { label: "Bots", value: user._count.bots },
+                { label: "Chats", value: user._count.conversations },
+                { label: "Joined", value: new Date(user.createdAt).toLocaleDateString() },
+              ]}
+              actions={
+                <>
                   <select
                     defaultValue={user.role}
-                    onChange={(e) => updateUser(user.id, { role: e.target.value })}
                     disabled={savingId === user.id}
-                    className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    onChange={(e) => updateUser(user.id, { role: e.target.value })}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                   >
                     <option value="user">user</option>
                     <option value="admin">admin</option>
                   </select>
-                </td>
-                <td className="px-4 py-3">
                   <select
                     defaultValue={user.subscriptionTier}
-                    onChange={(e) => updateUser(user.id, { subscriptionTier: e.target.value })}
                     disabled={savingId === user.id}
-                    className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                    onChange={(e) => updateUser(user.id, { subscriptionTier: e.target.value })}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                   >
-                    {planOptions.map((plan) => (
-                      <option key={plan.slug} value={plan.slug}>
-                        {plan.name}
-                      </option>
+                    {planOptions.map((p) => (
+                      <option key={p.slug} value={p.slug}>{p.name}</option>
                     ))}
                   </select>
-                </td>
-                <td className="px-4 py-3">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const input = form.elements.namedItem("credits") as HTMLInputElement;
-                      updateUser(user.id, { credits: parseInt(input.value, 10) });
-                    }}
-                    className="flex items-center gap-2"
-                  >
+                  <div className="flex items-center gap-1">
                     <Input
-                      name="credits"
                       type="number"
-                      defaultValue={user.credits}
                       min={0}
-                      className="w-24"
+                      className="h-8 w-20 text-xs"
+                      value={creditDrafts[user.id] ?? String(user.credits)}
+                      onChange={(e) => setCreditDrafts((d) => ({ ...d, [user.id]: e.target.value }))}
                       disabled={savingId === user.id}
                     />
-                    <Button type="submit" size="sm" disabled={savingId === user.id}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      disabled={savingId === user.id}
+                      onClick={() =>
+                        updateUser(user.id, {
+                          credits: parseInt(creditDrafts[user.id] ?? String(user.credits), 10) || 0,
+                        })
+                      }
+                    >
                       Save
                     </Button>
-                  </form>
-                </td>
-                <td className="px-4 py-3">{user._count.bots}</td>
-                <td className="px-4 py-3">{user._count.conversations}</td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </GlowCard>
+                  </div>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={`/admin/users/${user.id}`}>Details</Link>
+                  </Button>
+                </>
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {totalPages > 1 ? (
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
+          <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            Next
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { StripeElements } from "@/components/billing/stripe-provider";
+import { formatPlanPrice } from "@/lib/billing/format-plan-price";
 import type { BillingPlan } from "@/components/billing/plan-comparison";
 
 interface SubscribeDialogProps {
@@ -19,12 +20,6 @@ interface SubscribeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-}
-
-function formatPrice(cents: number | null, interval: string | null) {
-  if (cents === null || cents === 0) return "Free";
-  const dollars = (cents / 100).toFixed(2);
-  return interval ? `$${dollars}/${interval}` : `$${dollars}`;
 }
 
 function SubscribeForm({
@@ -70,7 +65,7 @@ function SubscribeForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-muted-foreground">
         Subscribe to <span className="font-medium text-foreground">{plan.name}</span> at{" "}
-        {formatPrice(plan.priceCents, plan.billingInterval)}
+        {formatPlanPrice(plan.priceCents, plan.billingInterval)}
       </p>
       <PaymentElement />
       {error && <p className="text-sm text-red-400">{error}</p>}

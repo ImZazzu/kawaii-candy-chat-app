@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getDefaultPlanSlug } from "@/lib/subscriptions/plans";
+import { getPlatformSettings } from "@/lib/admin/platform-settings/service";
+import { grantCredits } from "@/lib/credits/credit-service";
 import { normalizeEmail } from "@/lib/user/email";
 import { getHandleValidationError, normalizeHandle } from "@/lib/user/handle";
 import { sendVerificationEmail } from "@/lib/email/auth-emails";
@@ -57,6 +59,15 @@ export async function POST(req: Request) {
         subscriptionTier: defaultTier,
       },
     });
+
+    const settings = await getPlatformSettings();
+    await grantCredits(
+      user.id,
+      settings.signupCreditBonus,
+      "signup_bonus",
+      user.id,
+      "Welcome bonus"
+    );
 
     const emailResult = await sendVerificationEmail(user.id, user.email);
     if (!emailResult.sent) {

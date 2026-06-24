@@ -67,3 +67,14 @@ export function getUserByStripeCustomerId(stripeCustomerId: string) {
     include: { billingSubscription: true },
   });
 }
+
+export function listActiveCreditPacks() {
+  return prisma.creditTopUpPack.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { credits: "asc" }],
+  });
+}
+
+export function getCreditPackBySlug(slug: string) {
+  return prisma.creditTopUpPack.findUnique({ where: { slug } });
+}

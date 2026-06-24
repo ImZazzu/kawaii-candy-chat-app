@@ -30,6 +30,7 @@ model User {
   tipsReceived        BotTip[]             @relation("TipsReceived")
   billingSubscription BillingSubscription?
   authTokens          AuthToken[]
+  creditTransactions  CreditTransaction[]
 
   @@map("users")
 }
@@ -57,6 +58,7 @@ model Bot {
   exampleDialogues String   @default("")
   visibility       String   @default("private")
   tags             String[] @default([])
+  isFeatured       Boolean  @default(false)
   creatorId        String
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -67,6 +69,7 @@ model Bot {
   comments      BotComment[]
   tips          BotTip[]
 
+  @@index([isFeatured, createdAt])
   @@map("bots")
 }
 
@@ -185,6 +188,7 @@ model SubscriptionPlan {
   isActive        Boolean  @default(true)
   sortOrder       Int      @default(0)
   maxContextMessages Int   @default(40)
+  creditsIncluded Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -222,4 +226,45 @@ model PlatformPromptConfig {
   updatedAt          DateTime @updatedAt
 
   @@map("platform_prompt_config")
+}
+
+model CreditTopUpPack {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String?
+  credits         Int
+  priceCents      Int
+  stripeProductId String?
+  stripePriceId   String?  @unique
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("credit_top_up_packs")
+}
+
+model CreditTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Int
+  type        String
+  referenceId String?
+  description String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([type, referenceId])
+  @@index([userId, createdAt])
+  @@map("credit_transactions")
+}
+
+model PlatformSettings {
+  id        String   @id @default("default")
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_settings")
 }

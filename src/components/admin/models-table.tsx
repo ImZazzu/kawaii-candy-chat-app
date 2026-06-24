@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlowCard } from "@/components/glow-card";
+import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -140,69 +141,45 @@ export function ModelsTable({
         </form>
       </GlowCard>
 
-      <GlowCard className="overflow-hidden p-0">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border/50 bg-muted/30">
-            <tr>
-              <th className="px-4 py-3 text-left">Name</th>
-              <th className="px-4 py-3 text-left">OpenRouter ID</th>
-              <th className="px-4 py-3 text-left">Plan</th>
-              <th className="px-4 py-3 text-left">Active</th>
-              <th className="px-4 py-3 text-left">Priority</th>
-              <th className="px-4 py-3 text-left"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {models.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  No models yet. Add your first OpenRouter model above.
-                </td>
-              </tr>
-            ) : (
-              models.map((model) => (
-                <tr key={model.id} className="border-b border-border/30 last:border-0">
-                  <td className="px-4 py-3 font-medium">{model.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{model.openRouterId}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={model.requiredTier}
-                      onChange={(e) => updateModel(model.id, { requiredTier: e.target.value })}
-                      className="rounded-md border border-input bg-background px-2 py-1 text-sm"
-                    >
-                      {planOptions.map((plan) => (
-                        <option key={plan.slug} value={plan.slug}>
-                          {plan.slug}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={model.isActive ? "default" : "secondary"}>
-                      {model.isActive ? "active" : "inactive"}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">{model.sortOrder}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => updateModel(model.id, { isActive: !model.isActive })}
-                      >
-                        {model.isActive ? "Disable" : "Enable"}
-                      </Button>
-                      <Button size="sm" variant="destructive" onClick={() => removeModel(model.id)}>
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </GlowCard>
+      <div className="space-y-3">
+        {models.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No models yet. Add your first OpenRouter model above.</p>
+        ) : (
+          models.map((model) => (
+            <AdminEntityCard
+              key={model.id}
+              title={model.name}
+              subtitle={model.openRouterId}
+              badges={
+                <Badge variant={model.isActive ? "default" : "secondary"}>
+                  {model.isActive ? "active" : "inactive"}
+                </Badge>
+              }
+              meta={[
+                { label: "Plan", value: model.requiredTier },
+                { label: "Priority", value: model.sortOrder },
+              ]}
+              actions={
+                <>
+                  <select
+                    value={model.requiredTier}
+                    onChange={(e) => updateModel(model.id, { requiredTier: e.target.value })}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {planOptions.map((plan) => (
+                      <option key={plan.slug} value={plan.slug}>{plan.name}</option>
+                    ))}
+                  </select>
+                  <Button size="sm" variant="outline" onClick={() => updateModel(model.id, { isActive: !model.isActive })}>
+                    {model.isActive ? "Disable" : "Enable"}
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => removeModel(model.id)}>Delete</Button>
+                </>
+              }
+            />
+          ))
+        )}
+      </div>
     </div>
   );
 }

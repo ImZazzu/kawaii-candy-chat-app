@@ -38,6 +38,7 @@ export function createPlan(data: {
   isActive?: boolean;
   sortOrder?: number;
   maxContextMessages?: number;
+  creditsIncluded?: number;
 }) {
   return prisma.subscriptionPlan.create({
     data: { ...data, isDefault: false },
@@ -57,6 +58,7 @@ export function updatePlan(
     isActive: boolean;
     sortOrder: number;
     maxContextMessages: number;
+    creditsIncluded: number;
   }>
 ) {
   return prisma.subscriptionPlan.update({ where: { id }, data });

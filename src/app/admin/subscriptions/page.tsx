@@ -1,18 +1,17 @@
 import { listPlansWithCounts } from "@/lib/admin/subscriptions/service";
 import { SubscriptionsTable } from "@/components/admin/subscriptions-table";
-import { GradientText } from "@/components/gradient-text";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 
 export default async function AdminSubscriptionsPage() {
   const plans = await listPlansWithCounts();
 
   return (
     <div>
-      <h1 className="mb-2 text-3xl font-bold tracking-tight">
-        <GradientText as="span">Subscriptions</GradientText>
-      </h1>
-        <p className="mb-8 text-muted-foreground">
-        Manage subscription plans, Stripe pricing, model tier access, and per-plan chat memory limits. New users start on the default plan (free).
-      </p>
+      <AdminPageHeader
+        title="Subscription"
+        titleAccent="Plans"
+        description="Manage plans, Stripe pricing, model tier access, and per-plan chat memory."
+      />
       <SubscriptionsTable plans={plans} />
     </div>
   );

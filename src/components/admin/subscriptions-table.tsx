@@ -3,18 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlowCard } from "@/components/glow-card";
+import { AdminEntityCard } from "@/components/admin/admin-entity-card";
+import { AdminEditSheet } from "@/components/admin/admin-edit-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { getStripeSyncStatus } from "@/lib/billing/stripe-sync-status";
-
-function stripeSyncLabel(plan: AdminSubscriptionPlan): string {
-  const status = getStripeSyncStatus(plan);
-  if (status === "free") return "Free plan";
-  if (status === "synced") return "Stripe synced";
-  return "Sync pending";
-}
+import { getStripeSyncStatus, stripeSyncLabel } from "@/lib/billing/stripe-sync-status";
+import { formatPlanPrice } from "@/lib/billing/format-plan-price";
 
 export interface AdminSubscriptionPlan {
   id: string;
@@ -30,6 +26,7 @@ export interface AdminSubscriptionPlan {
   isActive: boolean;
   sortOrder: number;
   maxContextMessages: number;
+  creditsIncluded: number;
   userCount: number;
   modelCount: number;
 }
@@ -38,6 +35,8 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
   const router = useRouter();
   const [plans, setPlans] = useState(initialPlans);
   const [savedPlans, setSavedPlans] = useState(initialPlans);
+  const [editingPlan, setEditingPlan] = useState<AdminSubscriptionPlan | null>(null);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
   const [form, setForm] = useState({
     slug: "",
     name: "",
@@ -45,6 +44,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     level: 0,
     sortOrder: 0,
     maxContextMessages: 40,
+    creditsIncluded: 0,
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -56,33 +56,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
 
   function patchPlanLocal(id: string, data: Partial<AdminSubscriptionPlan>) {
     setPlans((prev) => prev.map((p) => (p.id === id ? { ...p, ...data } : p)));
-  }
-
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/subscriptions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          description: form.description || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to add plan");
-      const newPlan = { ...data, userCount: 0, modelCount: 0 };
-      setPlans((prev) => [...prev, newPlan]);
-      setSavedPlans((prev) => [...prev, newPlan]);
-      setForm({ slug: "", name: "", description: "", level: 0, sortOrder: 0, maxContextMessages: 40 });
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setLoading(false);
-    }
+    if (editingPlan?.id === id) setEditingPlan((p) => (p ? { ...p, ...data } : p));
   }
 
   async function updatePlan(id: string, data: Record<string, unknown>) {
@@ -99,34 +73,81 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
 
     setPlans((prev) =>
       prev.map((p) => {
-        if (p.id === id) return { ...p, ...updated };
+        if (p.id === id) return { ...p, ...updated, userCount: p.userCount, modelCount: p.modelCount };
         if (data.setDefault) return { ...p, isDefault: p.id === id };
         return p;
       })
     );
     setSavedPlans((prev) =>
       prev.map((p) => {
-        if (p.id === id) return { ...p, ...updated };
+        if (p.id === id) return { ...p, ...updated, userCount: p.userCount, modelCount: p.modelCount };
         if (data.setDefault) return { ...p, isDefault: p.id === id };
         return p;
       })
     );
+    if (editingPlan?.id === id) {
+      setEditingPlan((p) =>
+        p ? { ...p, ...updated, userCount: p.userCount, modelCount: p.modelCount } : p
+      );
+    }
     router.refresh();
     return true;
   }
 
-  async function saveFieldIfChanged(
-    plan: AdminSubscriptionPlan,
-    field: keyof AdminSubscriptionPlan,
-    value: string | number | null
-  ) {
-    const saved = savedPlans.find((p) => p.id === plan.id);
-    if (!saved || saved[field] === value) return;
-
-    const ok = await updatePlan(plan.id, { [field]: value });
-    if (!ok) {
-      patchPlanLocal(plan.id, { [field]: saved[field] as never });
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, description: form.description || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to add plan");
+      const newPlan = { ...data, userCount: 0, modelCount: 0 };
+      setPlans((prev) => [...prev, newPlan]);
+      setSavedPlans((prev) => [...prev, newPlan]);
+      setForm({ slug: "", name: "", description: "", level: 0, sortOrder: 0, maxContextMessages: 40, creditsIncluded: 0 });
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setLoading(false);
     }
+  }
+
+  async function syncStripe(plan: AdminSubscriptionPlan) {
+    setSyncingId(plan.id);
+    await updatePlan(plan.id, { resyncStripe: true });
+    setSyncingId(null);
+  }
+
+  async function saveEditingPlan() {
+    if (!editingPlan) return;
+    const saved = savedPlans.find((p) => p.id === editingPlan.id);
+    if (!saved) return;
+    const patch: Record<string, unknown> = {};
+    const fields: (keyof AdminSubscriptionPlan)[] = [
+      "name",
+      "description",
+      "level",
+      "maxContextMessages",
+      "creditsIncluded",
+      "priceCents",
+      "billingInterval",
+      "sortOrder",
+    ];
+    for (const field of fields) {
+      if (editingPlan[field] !== saved[field]) patch[field] = editingPlan[field];
+    }
+    if (Object.keys(patch).length === 0) {
+      setEditingPlan(null);
+      return;
+    }
+    const ok = await updatePlan(editingPlan.id, patch);
+    if (ok) setEditingPlan(null);
   }
 
   async function removePlan(id: string) {
@@ -138,241 +159,159 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       return;
     }
     setPlans((prev) => prev.filter((p) => p.id !== id));
-    setSavedPlans((prev) => prev.filter((p) => p.id !== id));
+    setEditingPlan(null);
     router.refresh();
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <GlowCard className="p-6">
-        <h2 className="mb-4 text-lg font-semibold">Add Subscription Plan</h2>
+        <h2 className="mb-2 text-lg font-semibold">Add subscription plan</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Higher access levels unlock models locked to that plan and all lower plans. Set price in cents and billing interval — Stripe products and prices are created automatically. Chat memory sets how many prior messages are sent to the AI per conversation (1–500). New users are assigned the default plan (currently{" "}
-          {plans.find((p) => p.isDefault)?.name ?? "Free"}). Paid plans need a Stripe Price ID from your Stripe Dashboard.
+          New users start on the default plan ({plans.find((p) => p.isDefault)?.name ?? "Free"}).
         </p>
         <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="slug">Slug</Label>
-            <Input
-              id="slug"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })}
-              placeholder="enterprise"
-              required
-            />
+            <Input id="slug" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })} required />
           </div>
           <div>
-            <Label htmlFor="name">Display Name</Label>
-            <Input
-              id="name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Enterprise"
-              required
-            />
+            <Label htmlFor="name">Display name</Label>
+            <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="description">Description</Label>
-            <Input
-              id="description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="What this plan includes"
-            />
+            <Input id="description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
           <div>
-            <Label htmlFor="level">Access Level</Label>
-            <Input
-              id="level"
-              type="number"
-              min={0}
-              value={form.level}
-              onChange={(e) => setForm({ ...form, level: parseInt(e.target.value, 10) || 0 })}
-            />
+            <Label htmlFor="level">Access level</Label>
+            <Input id="level" type="number" min={0} value={form.level} onChange={(e) => setForm({ ...form, level: parseInt(e.target.value, 10) || 0 })} />
           </div>
           <div>
-            <Label htmlFor="sortOrder">Sort Order</Label>
-            <Input
-              id="sortOrder"
-              type="number"
-              value={form.sortOrder}
-              onChange={(e) => setForm({ ...form, sortOrder: parseInt(e.target.value, 10) || 0 })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="maxContextMessages">Chat Memory (messages)</Label>
-            <Input
-              id="maxContextMessages"
-              type="number"
-              min={1}
-              max={500}
-              value={form.maxContextMessages}
-              onChange={(e) =>
-                setForm({ ...form, maxContextMessages: parseInt(e.target.value, 10) || 40 })
-              }
-            />
+            <Label htmlFor="maxContextMessages">Chat memory</Label>
+            <Input id="maxContextMessages" type="number" min={1} max={500} value={form.maxContextMessages} onChange={(e) => setForm({ ...form, maxContextMessages: parseInt(e.target.value, 10) || 40 })} />
           </div>
           <div className="sm:col-span-2">
-            <Button type="submit" disabled={loading}>
-              {loading ? "Adding..." : "Add Plan"}
-            </Button>
-            {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+            <Button type="submit" disabled={loading}>{loading ? "Adding..." : "Add plan"}</Button>
+            {error ? <p className="mt-2 text-sm text-red-400">{error}</p> : null}
           </div>
         </form>
       </GlowCard>
 
-      <GlowCard className="overflow-hidden p-0">
-        <table className="w-full text-sm">
-          <thead className="border-b border-border/50 bg-muted/30">
-            <tr>
-              <th className="px-4 py-3 text-left">Plan</th>
-              <th className="px-4 py-3 text-left">Slug</th>
-              <th className="px-4 py-3 text-left">Level</th>
-              <th className="px-4 py-3 text-left">Chat memory</th>
-              <th className="px-4 py-3 text-left">Price</th>
-              <th className="px-4 py-3 text-left">Stripe</th>
-              <th className="px-4 py-3 text-left">Users</th>
-              <th className="px-4 py-3 text-left">Models</th>
-              <th className="px-4 py-3 text-left">Status</th>
-              <th className="px-4 py-3 text-left"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {plans.map((plan) => (
-              <tr key={plan.id} className="border-b border-border/30 last:border-0">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={plan.name}
-                      onChange={(e) => patchPlanLocal(plan.id, { name: e.target.value })}
-                      onBlur={(e) => saveFieldIfChanged(plan, "name", e.target.value)}
-                      className="max-w-[160px]"
-                    />
-                    {plan.isDefault && <Badge variant="default">default</Badge>}
-                  </div>
-                  {plan.description && (
-                    <p className="mt-1 max-w-xs text-xs text-muted-foreground">{plan.description}</p>
-                  )}
-                </td>
-                <td className="px-4 py-3 font-mono text-muted-foreground">{plan.slug}</td>
-                <td className="px-4 py-3">
-                  <Input
-                    type="number"
-                    min={0}
-                    value={plan.level}
-                    className="w-20"
-                    onChange={(e) =>
-                      patchPlanLocal(plan.id, { level: parseInt(e.target.value, 10) || 0 })
-                    }
-                    onBlur={(e) => {
-                      const level = parseInt(e.target.value, 10);
-                      if (!Number.isNaN(level)) saveFieldIfChanged(plan, "level", level);
-                    }}
-                  />
-                </td>
-                <td className="px-4 py-3">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={plan.maxContextMessages}
-                    className="w-20"
-                    onChange={(e) =>
-                      patchPlanLocal(plan.id, {
-                        maxContextMessages: parseInt(e.target.value, 10) || 40,
-                      })
-                    }
-                    onBlur={(e) => {
-                      const maxContextMessages = parseInt(e.target.value, 10);
-                      if (!Number.isNaN(maxContextMessages)) {
-                        saveFieldIfChanged(plan, "maxContextMessages", maxContextMessages);
-                      }
-                    }}
-                  />
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-col gap-1">
-                    <Input
-                      type="number"
-                      min={0}
-                      value={plan.priceCents ?? ""}
-                      placeholder="cents"
-                      className="w-24"
-                      onChange={(e) => {
-                        const val = e.target.value === "" ? null : parseInt(e.target.value, 10);
-                        patchPlanLocal(plan.id, { priceCents: Number.isNaN(val) ? null : val });
-                      }}
-                      onBlur={(e) => {
-                        const val = e.target.value === "" ? null : parseInt(e.target.value, 10);
-                        saveFieldIfChanged(
-                          plan,
-                          "priceCents",
-                          val === null || Number.isNaN(val) ? null : val
-                        );
-                      }}
-                    />
-                    <select
-                      value={plan.billingInterval ?? ""}
-                      onChange={(e) => {
-                        const billingInterval = e.target.value || null;
-                        patchPlanLocal(plan.id, { billingInterval });
-                        void updatePlan(plan.id, { billingInterval });
-                      }}
-                      className="rounded-md border border-input bg-background px-2 py-1 text-xs"
-                    >
-                      <option value="">—</option>
-                      <option value="month">month</option>
-                      <option value="year">year</option>
-                    </select>
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <Badge
-                    variant={
-                      getStripeSyncStatus(plan) === "synced"
-                        ? "default"
-                        : getStripeSyncStatus(plan) === "pending"
-                          ? "secondary"
-                          : "outline"
-                    }
-                  >
-                    {stripeSyncLabel(plan)}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">{plan.userCount}</td>
-                <td className="px-4 py-3">{plan.modelCount}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={plan.isActive ? "default" : "secondary"}>
-                    {plan.isActive ? "active" : "inactive"}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-2">
-                    {!plan.isDefault && (
-                      <Button size="sm" variant="outline" onClick={() => updatePlan(plan.id, { setDefault: true })}>
-                        Set Default
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => updatePlan(plan.id, { isActive: !plan.isActive })}
-                      disabled={plan.isDefault}
-                    >
-                      {plan.isActive ? "Disable" : "Enable"}
-                    </Button>
-                    {!plan.isDefault && (
-                      <Button size="sm" variant="destructive" onClick={() => removePlan(plan.id)}>
-                        Delete
-                      </Button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </GlowCard>
+      <div className="space-y-3">
+        {plans.map((plan) => {
+          const stripeStatus = getStripeSyncStatus(plan);
+          return (
+            <AdminEntityCard
+              key={plan.id}
+              title={plan.name}
+              subtitle={plan.slug}
+              badges={
+                <>
+                  {plan.isDefault ? <Badge>default</Badge> : null}
+                  <Badge variant={plan.isActive ? "default" : "secondary"}>{plan.isActive ? "active" : "inactive"}</Badge>
+                  <Badge variant="outline">{stripeSyncLabel(stripeStatus)}</Badge>
+                </>
+              }
+              meta={[
+                { label: "Price", value: formatPlanPrice(plan.priceCents, plan.billingInterval) },
+                { label: "Level", value: plan.level },
+                { label: "Memory", value: `${plan.maxContextMessages} msgs` },
+                { label: "Credits", value: plan.creditsIncluded },
+                { label: "Users", value: plan.userCount },
+                { label: "Models", value: plan.modelCount },
+              ]}
+              actions={
+                <Button size="sm" variant="outline" onClick={() => setEditingPlan({ ...plan })}>
+                  Edit plan
+                </Button>
+              }
+            />
+          );
+        })}
+      </div>
+
+      <AdminEditSheet
+        open={editingPlan !== null}
+        onOpenChange={(open) => !open && setEditingPlan(null)}
+        title={editingPlan ? `Edit ${editingPlan.name}` : "Edit plan"}
+        description="Changes save to the database and sync paid plans to Stripe."
+      >
+        {editingPlan ? (
+          <div className="space-y-6">
+            <section className="space-y-3">
+              <h4 className="text-sm font-semibold">Identity</h4>
+              <div>
+                <Label>Slug</Label>
+                <Input value={editingPlan.slug} disabled className="mt-1 font-mono text-muted-foreground" />
+              </div>
+              <div>
+                <Label>Name</Label>
+                <Input value={editingPlan.name} onChange={(e) => patchPlanLocal(editingPlan.id, { name: e.target.value })} className="mt-1" />
+              </div>
+              <div>
+                <Label>Description</Label>
+                <Input value={editingPlan.description ?? ""} onChange={(e) => patchPlanLocal(editingPlan.id, { description: e.target.value || null })} className="mt-1" />
+              </div>
+            </section>
+            <section className="space-y-3">
+              <h4 className="text-sm font-semibold">Access</h4>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Level</Label>
+                  <Input type="number" min={0} value={editingPlan.level} onChange={(e) => patchPlanLocal(editingPlan.id, { level: parseInt(e.target.value, 10) || 0 })} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Sort order</Label>
+                  <Input type="number" value={editingPlan.sortOrder} onChange={(e) => patchPlanLocal(editingPlan.id, { sortOrder: parseInt(e.target.value, 10) || 0 })} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Chat memory</Label>
+                  <Input type="number" min={1} max={500} value={editingPlan.maxContextMessages} onChange={(e) => patchPlanLocal(editingPlan.id, { maxContextMessages: parseInt(e.target.value, 10) || 40 })} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Credits / period</Label>
+                  <Input type="number" min={0} value={editingPlan.creditsIncluded} onChange={(e) => patchPlanLocal(editingPlan.id, { creditsIncluded: parseInt(e.target.value, 10) || 0 })} className="mt-1" />
+                </div>
+              </div>
+            </section>
+            <section className="space-y-3">
+              <h4 className="text-sm font-semibold">Pricing</h4>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Price (cents)</Label>
+                  <Input type="number" min={0} value={editingPlan.priceCents ?? ""} onChange={(e) => patchPlanLocal(editingPlan.id, { priceCents: e.target.value === "" ? null : parseInt(e.target.value, 10) || 0 })} className="mt-1" />
+                </div>
+                <div>
+                  <Label>Interval</Label>
+                  <select value={editingPlan.billingInterval ?? ""} onChange={(e) => patchPlanLocal(editingPlan.id, { billingInterval: e.target.value || null })} className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">—</option>
+                    <option value="month">month</option>
+                    <option value="year">year</option>
+                  </select>
+                </div>
+              </div>
+              {getStripeSyncStatus(editingPlan) === "pending" ? (
+                <Button size="sm" variant="outline" disabled={syncingId === editingPlan.id} onClick={() => syncStripe(editingPlan)}>
+                  {syncingId === editingPlan.id ? "Syncing..." : "Sync to Stripe"}
+                </Button>
+              ) : null}
+            </section>
+            <section className="flex flex-wrap gap-2 border-t border-border/50 pt-4">
+              <Button onClick={saveEditingPlan}>Save changes</Button>
+              {!editingPlan.isDefault ? (
+                <Button variant="outline" onClick={() => updatePlan(editingPlan.id, { setDefault: true })}>Set default</Button>
+              ) : null}
+              <Button variant="outline" disabled={editingPlan.isDefault} onClick={() => updatePlan(editingPlan.id, { isActive: !editingPlan.isActive })}>
+                {editingPlan.isActive ? "Disable" : "Enable"}
+              </Button>
+              {!editingPlan.isDefault ? (
+                <Button variant="destructive" onClick={() => removePlan(editingPlan.id)}>Delete</Button>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
+      </AdminEditSheet>
     </div>
   );
 }

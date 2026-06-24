@@ -112,3 +112,73 @@ export async function syncPlanToStripe(plan: PlanRecord): Promise<PlanRecord> {
 
 export { getStripeSyncStatus } from "./stripe-sync-status";
 export { isValidStripePriceId } from "./stripe-price-id";
+
+type CreditPackRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  credits: number;
+  priceCents: number;
+  stripeProductId: string | null;
+  stripePriceId: string | null;
+};
+
+async function oneTimePriceMatches(
+  stripe: Stripe,
+  priceId: string,
+  priceCents: number
+): Promise<boolean> {
+  try {
+    const price = await stripe.prices.retrieve(priceId);
+    return price.unit_amount === priceCents && !price.recurring && price.active;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncCreditPackToStripe(pack: CreditPackRecord): Promise<CreditPackRecord> {
+  if (pack.priceCents <= 0 || pack.credits <= 0) return pack;
+
+  const stripe = getStripe();
+
+  let productId = pack.stripeProductId;
+  if (!productId) {
+    const product = await stripe.products.create({
+      name: pack.name,
+      description: pack.description ?? `${pack.credits} credits`,
+      metadata: { packSlug: pack.slug, type: "credit_top_up" },
+    });
+    productId = product.id;
+  } else {
+    await stripe.products.update(productId, {
+      name: pack.name,
+      description: pack.description ?? `${pack.credits} credits`,
+      metadata: { packSlug: pack.slug, type: "credit_top_up" },
+    });
+  }
+
+  let priceId = isValidStripePriceId(pack.stripePriceId) ? pack.stripePriceId : null;
+  if (priceId && (await oneTimePriceMatches(stripe, priceId, pack.priceCents))) {
+    return { ...pack, stripeProductId: productId, stripePriceId: priceId };
+  }
+
+  if (priceId) {
+    await stripe.prices.update(priceId, { active: false });
+  }
+
+  const newPrice = await stripe.prices.create({
+    product: productId,
+    unit_amount: pack.priceCents,
+    currency: "usd",
+    metadata: { packSlug: pack.slug, credits: String(pack.credits), type: "credit_top_up" },
+  });
+  priceId = newPrice.id;
+
+  const updated = await prisma.creditTopUpPack.update({
+    where: { id: pack.id },
+    data: { stripeProductId: productId, stripePriceId: priceId },
+  });
+
+  return updated;
+}

@@ -1,13 +1,14 @@
-import { GradientText } from "@/components/gradient-text";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ProviderForm } from "@/components/admin/provider-form";
 
 export default function AdminProvidersPage() {
   return (
     <div>
-      <h1 className="mb-2 text-3xl font-bold tracking-tight">
-        Provider <GradientText as="span">Config</GradientText>
-      </h1>
-      <p className="mb-8 text-muted-foreground">Configure your OpenRouter API key for bot chat.</p>
+      <AdminPageHeader
+        title="AI"
+        titleAccent="Provider"
+        description="Configure your OpenRouter API key for bot chat."
+      />
       <ProviderForm />
     </div>
   );

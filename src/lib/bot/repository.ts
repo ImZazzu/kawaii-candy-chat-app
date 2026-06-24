@@ -90,7 +90,7 @@ export async function getPublicBotTags(limit = 20) {
 export function getFeaturedPublicBots(limit = 6) {
   return prisma.bot.findMany({
     where: { visibility: "public" },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     take: limit,
     include: {
       creator: { select: { id: true, name: true } },

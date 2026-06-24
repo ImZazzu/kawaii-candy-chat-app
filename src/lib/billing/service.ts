@@ -1,5 +1,7 @@
 import type Stripe from "stripe";
 import { z } from "zod";
+import { grantCredits } from "@/lib/credits/credit-service";
+import { CREDIT_TRANSACTION_TYPES } from "@/lib/credits/constants";
 import { getDefaultPlanSlug, listActivePlans } from "@/lib/subscriptions/plans";
 import { ensurePlanStripePrice, isValidStripePriceId } from "./stripe-catalog";
 import { getStripe } from "./stripe";
@@ -14,10 +16,15 @@ const paymentMethodSchema = z.object({
   paymentMethodId: z.string().min(1),
 });
 
+const creditPurchaseSchema = z.object({
+  packSlug: z.string().min(1),
+});
+
 export async function getBillingOverview(userId: string) {
-  const [user, plans] = await Promise.all([
+  const [user, plans, topUpPacks] = await Promise.all([
     repo.getUserWithBilling(userId),
     listActivePlans(),
+    repo.listActiveCreditPacks(),
   ]);
 
   const currentPlan = plans.find((p) => p.slug === user.subscriptionTier) ?? plans[0];
@@ -29,6 +36,7 @@ export async function getBillingOverview(userId: string) {
       name: currentPlan?.name ?? user.subscriptionTier,
       level: currentPlan?.level ?? 0,
     },
+    credits: user.credits,
     subscription: user.billingSubscription
       ? {
           status: user.billingSubscription.status,
@@ -46,10 +54,18 @@ export async function getBillingOverview(userId: string) {
       priceCents: plan.priceCents,
       billingInterval: plan.billingInterval,
       maxContextMessages: plan.maxContextMessages,
+      creditsIncluded: plan.creditsIncluded,
       isCurrent: plan.slug === user.subscriptionTier,
       purchasable:
         plan.isActive &&
         Boolean(plan.priceCents && plan.priceCents > 0 && plan.billingInterval),
+    })),
+    topUpPacks: topUpPacks.map((pack) => ({
+      slug: pack.slug,
+      name: pack.name,
+      description: pack.description,
+      credits: pack.credits,
+      priceCents: pack.priceCents,
     })),
   };
 }
@@ -208,6 +224,95 @@ export async function setDefaultPaymentMethod(userId: string, raw: unknown) {
   return { success: true };
 }
 
+export async function listActiveTopUpPacks() {
+  return repo.listActiveCreditPacks();
+}
+
+export async function createCreditTopUpIntent(userId: string, raw: unknown) {
+  const { packSlug } = creditPurchaseSchema.parse(raw);
+  const pack = await repo.getCreditPackBySlug(packSlug);
+  if (!pack || !pack.isActive) throw new Error("Invalid credit pack");
+  if (pack.priceCents <= 0 || pack.credits <= 0) {
+    throw new Error("Credit pack is not purchasable");
+  }
+
+  const customerId = await getOrCreateStripeCustomer(userId);
+  const stripe = getStripe();
+
+  const paymentIntent = await stripe.paymentIntents.create({
+    amount: pack.priceCents,
+    currency: "usd",
+    customer: customerId,
+    metadata: {
+      userId,
+      packSlug: pack.slug,
+      credits: String(pack.credits),
+      type: "credit_top_up",
+    },
+    automatic_payment_methods: { enabled: true },
+  });
+
+  if (!paymentIntent.client_secret) {
+    throw new Error("Failed to create payment intent");
+  }
+
+  return { clientSecret: paymentIntent.client_secret };
+}
+
+function getInvoicePriceId(invoice: Stripe.Invoice): string | null {
+  for (const line of invoice.lines.data) {
+    const price = line.pricing?.price_details?.price;
+    if (typeof price === "string") return price;
+    if (price?.id) return price.id;
+  }
+  return null;
+}
+
+async function handleInvoicePaid(invoice: Stripe.Invoice) {
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
+  if (!subscriptionId) return;
+
+  const priceId = getInvoicePriceId(invoice);
+  if (!priceId) return;
+
+  const plan = await repo.getPlanByStripePriceId(priceId);
+  if (!plan || plan.creditsIncluded <= 0) return;
+
+  const billing = await repo.getBillingSubscriptionByStripeId(subscriptionId);
+  const customerId =
+    typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+  const user =
+    billing?.user ??
+    (customerId ? await repo.getUserByStripeCustomerId(customerId) : null);
+  if (!user) return;
+
+  await grantCredits(
+    user.id,
+    plan.creditsIncluded,
+    CREDIT_TRANSACTION_TYPES.planGrant,
+    invoice.id,
+    `Plan credits: ${plan.name}`
+  );
+}
+
+async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
+  if (paymentIntent.metadata.type !== "credit_top_up") return;
+
+  const userId = paymentIntent.metadata.userId;
+  const credits = Number.parseInt(paymentIntent.metadata.credits ?? "", 10);
+  const packSlug = paymentIntent.metadata.packSlug;
+
+  if (!userId || !packSlug || !Number.isFinite(credits) || credits <= 0) return;
+
+  await grantCredits(
+    userId,
+    credits,
+    CREDIT_TRANSACTION_TYPES.topUp,
+    paymentIntent.id,
+    `Credit top-up: ${packSlug}`
+  );
+}
+
 async function resolvePlanSlugFromSubscription(
   subscription: Stripe.Subscription
 ): Promise<string> {
@@ -301,6 +406,12 @@ export async function handleWebhookEvent(event: Stripe.Event) {
       break;
     case "invoice.payment_failed":
       await handlePaymentFailed(event.data.object as Stripe.Invoice);
+      break;
+    case "invoice.paid":
+      await handleInvoicePaid(event.data.object as Stripe.Invoice);
+      break;
+    case "payment_intent.succeeded":
+      await handlePaymentIntentSucceeded(event.data.object as Stripe.PaymentIntent);
       break;
     default:
       break;

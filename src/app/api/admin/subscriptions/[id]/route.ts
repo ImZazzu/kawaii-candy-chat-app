@@ -14,6 +14,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(plan);
     }
 
+    if (body.resyncStripe === true) {
+      const plan = await subscriptionService.resyncPlanToStripe(id);
+      return NextResponse.json(plan);
+    }
+
     const plan = await subscriptionService.updatePlan(id, body);
     return NextResponse.json(plan);
   } catch (err) {

@@ -22,12 +22,29 @@ describe("normalizeAppUrl", () => {
 });
 
 describe("getStripeSyncStatus", () => {
-  it("classifies free, synced, and pending plans", async () => {
+  it("classifies free, synced, pending, and needs_interval plans", async () => {
     const { getStripeSyncStatus } = await import("@/lib/billing/stripe-sync-status");
-    expect(getStripeSyncStatus({ priceCents: null, stripePriceId: null })).toBe("free");
-    expect(getStripeSyncStatus({ priceCents: 0, stripePriceId: null })).toBe("free");
-    expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: "price_123" })).toBe("synced");
-    expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: "999" })).toBe("pending");
-    expect(getStripeSyncStatus({ priceCents: 999, stripePriceId: null })).toBe("pending");
+    expect(
+      getStripeSyncStatus({ priceCents: null, billingInterval: null, stripePriceId: null })
+    ).toBe("free");
+    expect(
+      getStripeSyncStatus({ priceCents: 0, billingInterval: null, stripePriceId: null })
+    ).toBe("free");
+    expect(
+      getStripeSyncStatus({
+        priceCents: 999,
+        billingInterval: "month",
+        stripePriceId: "price_123",
+      })
+    ).toBe("synced");
+    expect(
+      getStripeSyncStatus({ priceCents: 999, billingInterval: "month", stripePriceId: "999" })
+    ).toBe("pending");
+    expect(
+      getStripeSyncStatus({ priceCents: 999, billingInterval: "month", stripePriceId: null })
+    ).toBe("pending");
+    expect(
+      getStripeSyncStatus({ priceCents: 999, billingInterval: null, stripePriceId: null })
+    ).toBe("needs_interval");
   });
 });
