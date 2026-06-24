@@ -7,10 +7,11 @@ import { AppDrawer } from "./app-drawer";
 interface AppChromeProps {
   isAdmin: boolean;
   canUpgrade: boolean;
+  credits: number;
   userName: string;
 }
 
-export function AppChrome({ isAdmin, canUpgrade, userName }: AppChromeProps) {
+export function AppChrome({ isAdmin, canUpgrade, credits, userName }: AppChromeProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
@@ -18,6 +19,7 @@ export function AppChrome({ isAdmin, canUpgrade, userName }: AppChromeProps) {
       <AppHeader
         isAdmin={isAdmin}
         showMenu
+        credits={credits}
         userName={userName}
         onMenuClick={() => setDrawerOpen(true)}
       />

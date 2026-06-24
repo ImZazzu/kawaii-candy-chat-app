@@ -11,14 +11,13 @@ export async function SiteChrome() {
   }
 
   const isAdmin = isAdminSession(session);
-  const canUpgrade = await getBillingOverview(session.user.id)
-    .then((o) => o.canUpgrade)
-    .catch(() => false);
+  const billingOverview = await getBillingOverview(session.user.id).catch(() => null);
 
   return (
     <SiteChromeClient
       isAdmin={isAdmin}
-      canUpgrade={canUpgrade}
+      canUpgrade={billingOverview?.canUpgrade ?? false}
+      credits={billingOverview?.credits ?? 0}
       userName={session.user.name ?? session.user.email ?? "User"}
     />
   );

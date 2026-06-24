@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { Coins, Menu } from "lucide-react";
 import { BotAvatar } from "@/components/shared/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -10,11 +10,12 @@ import { BRAND_LOGO } from "@/lib/brand";
 interface AppHeaderProps {
   isAdmin: boolean;
   showMenu: boolean;
+  credits: number;
   userName?: string;
   onMenuClick?: () => void;
 }
 
-export function AppHeader({ isAdmin, showMenu, userName, onMenuClick }: AppHeaderProps) {
+export function AppHeader({ isAdmin, showMenu, credits, userName, onMenuClick }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-md">
       <div className="container mx-auto flex h-14 items-center justify-between px-4">
@@ -29,17 +30,25 @@ export function AppHeader({ isAdmin, showMenu, userName, onMenuClick }: AppHeade
               <span className="max-w-[120px] truncate text-sm text-muted-foreground">{userName}</span>
             </div>
           )}
-          {showMenu && (
-            <Button size="sm" variant="outline" onClick={onMenuClick} aria-label="Open menu">
-              <Menu className="h-4 w-4" />
-            </Button>
-          )}
+          <Link
+            href="/settings/billing"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-sm transition-colors hover:bg-muted/70"
+            title="View billing and credits"
+          >
+            <Coins className="h-3.5 w-3.5 text-primary" />
+            <span className="font-medium tabular-nums">{credits.toLocaleString()}</span>
+          </Link>
           {isAdmin && (
             <Button size="sm" variant="outline" asChild>
               <Link href="/admin">Admin</Link>
             </Button>
           )}
           <SignOutButton />
+          {showMenu && (
+            <Button size="sm" variant="outline" onClick={onMenuClick} aria-label="Open menu">
+              <Menu className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
     </header>
