@@ -31,7 +31,7 @@ export function AppHeader({ isAdmin, showMenu, credits, userName, onMenuClick }:
             </div>
           )}
           <Link
-            href="/settings/billing"
+            href="/upgrade#credits"
             className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-sm transition-colors hover:bg-muted/70"
             title="View billing and credits"
           >

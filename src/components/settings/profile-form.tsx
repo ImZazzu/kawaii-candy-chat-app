@@ -59,6 +59,9 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
             placeholder="Your name"
             required
           />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Must be unique. Shown in chat and across the site.
+          </p>
         </div>
         <div>
           <Label htmlFor="email">Email</Label>

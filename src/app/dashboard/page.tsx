@@ -53,8 +53,8 @@ export default async function DashboardPage() {
           <StatsCard
             label="Plan"
             value={user.subscriptionTier}
-            subtext="Manage billing"
-            href="/settings/billing"
+            subtext="Compare plans"
+            href="/upgrade"
           />
         </div>
 

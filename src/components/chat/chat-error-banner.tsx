@@ -17,7 +17,7 @@ export function ChatErrorBanner({ message }: ChatErrorBannerProps) {
       <p className="text-destructive">{message}</p>
       {showUpgrade && (
         <Button size="sm" className="mt-2" asChild>
-          <Link href="/settings/billing">Upgrade plan</Link>
+          <Link href="/upgrade">Upgrade plan</Link>
         </Button>
       )}
     </div>

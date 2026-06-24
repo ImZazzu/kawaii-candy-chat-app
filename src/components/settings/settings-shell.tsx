@@ -12,11 +12,10 @@ const navItems = [
 
 export function SettingsShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isBilling = pathname.startsWith("/settings/billing");
 
   return (
     <div className="container mx-auto min-w-0 px-4 py-6">
-      <div className={cn("mx-auto min-w-0", isBilling ? "max-w-5xl" : "max-w-2xl")}>
+      <div className="mx-auto min-w-0 max-w-2xl">
         <nav
           className="mb-8 inline-flex gap-1 rounded-lg border border-border/50 bg-muted/20 p-1"
           aria-label="Settings sections"

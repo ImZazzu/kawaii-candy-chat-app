@@ -9,7 +9,7 @@ import { grantCredits } from "@/lib/credits/credit-service";
 import { normalizeEmail } from "@/lib/user/email";
 import { getHandleValidationError, normalizeHandle } from "@/lib/user/handle";
 import { sendVerificationEmail } from "@/lib/email/auth-emails";
-import { isEmailAvailable, isHandleAvailable } from "@/lib/user/profile";
+import { isEmailAvailable, isHandleAvailable, isDisplayNameAvailable } from "@/lib/user/profile";
 
 const registerSchema = z.object({
   email: z
@@ -45,6 +45,13 @@ export async function POST(req: Request) {
     const handleAvailable = await isHandleAvailable(parsed.data.handle);
     if (!handleAvailable) {
       return NextResponse.json({ error: "This handle is already taken" }, { status: 409 });
+    }
+
+    if (parsed.data.name) {
+      const nameAvailable = await isDisplayNameAvailable(parsed.data.name);
+      if (!nameAvailable) {
+        return NextResponse.json({ error: "This display name is already taken" }, { status: 409 });
+      }
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);

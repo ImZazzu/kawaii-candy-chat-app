@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getBillingOverview } from "@/lib/billing/service";
+import { getBillingAccount } from "@/lib/billing/service";
 import { BillingClient } from "@/components/billing/billing-client";
 import { GradientText } from "@/components/gradient-text";
 
@@ -10,14 +10,14 @@ export default async function SettingsBillingPage() {
     redirect("/login");
   }
 
-  const overview = await getBillingOverview(session.user.id);
+  const account = await getBillingAccount(session.user.id);
 
   const serialized = {
-    ...overview,
-    subscription: overview.subscription
+    ...account,
+    subscription: account.subscription
       ? {
-          ...overview.subscription,
-          currentPeriodEnd: overview.subscription.currentPeriodEnd?.toISOString() ?? null,
+          ...account.subscription,
+          currentPeriodEnd: account.subscription.currentPeriodEnd?.toISOString() ?? null,
         }
       : null,
   };
@@ -29,10 +29,10 @@ export default async function SettingsBillingPage() {
           <GradientText as="span">Billing</GradientText>
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Manage your subscription and upgrade to unlock more AI models.
+          Manage your payment method, billing address, and membership.
         </p>
       </div>
-      <BillingClient initialData={serialized} />
+      <BillingClient initialAccount={serialized} />
     </div>
   );
 }

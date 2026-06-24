@@ -1,134 +1,105 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CurrentPlan } from "@/components/billing/current-plan";
-import { PlanComparison, BillingPlan } from "@/components/billing/plan-comparison";
-import { CreditsBalanceCard } from "@/components/billing/credits-balance-card";
-import { TopUpComparison, TopUpPack } from "@/components/billing/top-up-comparison";
-import { TopUpDialog } from "@/components/billing/top-up-dialog";
-import { SubscribeDialog } from "@/components/billing/subscribe-dialog";
-import { PaymentMethodDialog } from "@/components/billing/payment-method-dialog";
+import { useState } from "react";
 import { GlowCard } from "@/components/glow-card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CancelSubscriptionButton } from "@/components/billing/cancel-subscription-button";
+import { BillingPaymentMethods } from "@/components/billing/billing-payment-methods";
+import { BillingAddressForm } from "@/components/billing/billing-address-form";
+import type { BillingAccount, BillingAddress, PaymentMethodSummary } from "@/lib/billing/service";
 
-interface BillingOverview {
-  credits: number;
-  currentPlan: { slug: string; name: string; level: number };
+interface SerializedBillingAccount {
+  currentPlan: BillingAccount["currentPlan"];
   subscription: {
     status: string;
     planSlug: string;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
   } | null;
-  canUpgrade: boolean;
-  plans: BillingPlan[];
-  topUpPacks: TopUpPack[];
+  paymentMethods: PaymentMethodSummary[];
+  address: BillingAddress | null;
+  canCancel: boolean;
 }
 
 interface BillingClientProps {
-  initialData: BillingOverview;
+  initialAccount: SerializedBillingAccount;
 }
 
-export function BillingClient({ initialData }: BillingClientProps) {
+export function BillingClient({ initialAccount }: BillingClientProps) {
   const router = useRouter();
-  const [data] = useState(initialData);
-  const [subscribePlan, setSubscribePlan] = useState<BillingPlan | null>(null);
-  const [topUpPack, setTopUpPack] = useState<TopUpPack | null>(null);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const account = initialAccount;
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  function handleBillingRefresh(message: string) {
+  const renewalDate = account.subscription?.currentPeriodEnd
+    ? new Date(account.subscription.currentPeriodEnd).toLocaleDateString()
+    : null;
+
+  function handleRefresh(message: string) {
     setSuccessMessage(message);
-    setError(null);
     router.refresh();
   }
 
-  function handleUpgrade(planSlug: string) {
-    const plan = data.plans.find((p) => p.slug === planSlug) ?? null;
-    if (!plan) return;
-    setSubscribePlan(plan);
-  }
-
-  function handleTopUp(packSlug: string) {
-    const pack = data.topUpPacks.find((p) => p.slug === packSlug) ?? null;
-    if (!pack) return;
-    setTopUpPack(pack);
-  }
-
   return (
-    <div className="w-full min-w-0 space-y-8">
+    <div className="w-full min-w-0 space-y-6">
       {successMessage && (
         <GlowCard className="border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
           {successMessage}
         </GlowCard>
       )}
-      {error && (
-        <GlowCard className="border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-          {error}
-        </GlowCard>
-      )}
 
-      <CreditsBalanceCard credits={data.credits} />
+      <GlowCard className="p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Current membership</p>
+            <h2 className="mt-1 text-2xl font-bold">{account.currentPlan.name}</h2>
+            <p className="mt-1 font-mono text-sm text-muted-foreground">
+              {account.currentPlan.slug}
+            </p>
+            {account.subscription && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={account.subscription.status === "active" ? "default" : "secondary"}
+                >
+                  {account.subscription.status}
+                </Badge>
+                {account.subscription.cancelAtPeriodEnd && (
+                  <span className="text-xs text-muted-foreground">Cancels at period end</span>
+                )}
+                {renewalDate && (
+                  <span className="text-xs text-muted-foreground">
+                    {account.subscription.cancelAtPeriodEnd ? "Access until" : "Renews"}{" "}
+                    {renewalDate}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/upgrade">Change plan</Link>
+            </Button>
+            {account.canCancel && (
+              <CancelSubscriptionButton
+                onCanceled={() =>
+                  handleRefresh(
+                    "Subscription will cancel at the end of your billing period."
+                  )
+                }
+              />
+            )}
+          </div>
+        </div>
+      </GlowCard>
 
-      <CurrentPlan
-        planName={data.currentPlan.name}
-        planSlug={data.currentPlan.slug}
-        subscription={data.subscription}
-        onUpdatePaymentMethod={() => setPaymentDialogOpen(true)}
-        onSubscriptionCanceled={() =>
-          handleBillingRefresh("Subscription will cancel at the end of your billing period.")
-        }
+      <BillingPaymentMethods
+        paymentMethods={account.paymentMethods}
+        onUpdated={handleRefresh}
       />
 
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Available Plans</h2>
-        <PlanComparison
-          plans={data.plans}
-          currentLevel={data.currentPlan.level}
-          loadingSlug={subscribePlan?.slug ?? topUpPack?.slug ?? null}
-          onUpgrade={handleUpgrade}
-        />
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Top Up</h2>
-        <TopUpComparison
-          packs={data.topUpPacks}
-          loadingSlug={topUpPack?.slug ?? null}
-          onPurchase={handleTopUp}
-        />
-      </section>
-
-      <SubscribeDialog
-        plan={subscribePlan}
-        open={subscribePlan !== null}
-        onOpenChange={(open) => {
-          if (!open) setSubscribePlan(null);
-        }}
-        onSuccess={() =>
-          handleBillingRefresh(
-            "Payment successful. Your plan will update shortly once confirmed."
-          )
-        }
-      />
-
-      <TopUpDialog
-        pack={topUpPack}
-        open={topUpPack !== null}
-        onOpenChange={(open) => {
-          if (!open) setTopUpPack(null);
-        }}
-        onSuccess={() =>
-          handleBillingRefresh("Payment successful. Credits will appear shortly.")
-        }
-      />
-
-      <PaymentMethodDialog
-        open={paymentDialogOpen}
-        onOpenChange={setPaymentDialogOpen}
-        onSuccess={() => handleBillingRefresh("Payment method updated.")}
-      />
+      <BillingAddressForm initialAddress={account.address} onSaved={handleRefresh} />
     </div>
   );
 }

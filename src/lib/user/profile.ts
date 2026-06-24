@@ -44,6 +44,24 @@ export async function isHandleAvailable(handle: string, excludeUserId?: string):
   return false;
 }
 
+export async function isDisplayNameAvailable(
+  name: string,
+  excludeUserId?: string
+): Promise<boolean> {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+
+  const existing = await prisma.user.findFirst({
+    where: {
+      name: { equals: trimmed, mode: "insensitive" },
+      ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+    },
+    select: { id: true },
+  });
+
+  return !existing;
+}
+
 export async function getPublicBotsByCreator(creatorId: string) {
   return prisma.bot.findMany({
     where: { creatorId, visibility: "public" },

@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { sendPasswordChangedEmail } from "@/lib/email/auth-emails";
 import { canEnableNsfw } from "@/lib/user/content-preferences";
+import { isDisplayNameAvailable } from "@/lib/user/profile";
 import * as repo from "./repository";
 
 const updateProfileSchema = z.object({
@@ -27,6 +28,10 @@ export const getUser = repo.getUserById;
 
 export async function updateProfile(userId: string, raw: unknown) {
   const { name } = updateProfileSchema.parse(raw);
+  const available = await isDisplayNameAvailable(name, userId);
+  if (!available) {
+    throw new Error("This display name is already taken");
+  }
   return repo.updateUserProfile(userId, { name });
 }
 

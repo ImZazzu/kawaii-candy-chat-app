@@ -19,5 +19,8 @@ export function handleServiceError(err: unknown): { error: string; status: numbe
   if (message.includes("subscription") || message.includes("not available")) {
     return { error: message, status: 403 };
   }
+  if (message.includes("already taken") || message.includes("already in use")) {
+    return { error: message, status: 409 };
+  }
   return { error: message, status: 500 };
 }

@@ -12,6 +12,7 @@ import {
   Sparkles,
   MessageSquare,
   X,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -97,18 +98,26 @@ export function AppDrawer({ open, onClose, canUpgrade }: AppDrawerProps) {
               </Link>
             );
           })}
-          {canUpgrade && (
-            <div className="mt-auto border-t border-border/50 px-3 pt-3">
+          <div className="mt-auto space-y-2 border-t border-border/50 px-3 pt-3">
+            {canUpgrade && (
               <Link
-                href="/settings/billing"
+                href="/upgrade"
                 onClick={onClose}
                 className="flex items-center gap-3 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
               >
                 <Sparkles className="h-4 w-4" />
                 Upgrade plan
               </Link>
-            </div>
-          )}
+            )}
+            <Link
+              href="/settings/billing"
+              onClick={onClose}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-base hover:bg-muted/50 hover:text-foreground"
+            >
+              <CreditCard className="h-4 w-4" />
+              Billing settings
+            </Link>
+          </div>
         </nav>
       </aside>
     </div>

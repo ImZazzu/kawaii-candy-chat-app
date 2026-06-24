@@ -10,5 +10,5 @@ export default async function BillingRedirectPage({ searchParams }: BillingRedir
   if (params.success) query.set("success", params.success);
   if (params.canceled) query.set("canceled", params.canceled);
   const suffix = query.toString() ? `?${query.toString()}` : "";
-  redirect(`/settings/billing${suffix}`);
+  redirect(`/upgrade${suffix}`);
 }

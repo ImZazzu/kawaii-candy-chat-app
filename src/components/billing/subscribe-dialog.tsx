@@ -46,7 +46,7 @@ function SubscribeForm({
     const { error: confirmError } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        return_url: `${window.location.origin}/settings/billing`,
+        return_url: `${window.location.origin}/upgrade?success=1`,
       },
       redirect: "if_required",
     });
