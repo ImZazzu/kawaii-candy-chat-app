@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth";
-import { createCreditTopUpIntent } from "@/lib/billing/service";
+import { createCreditTopUpCheckout } from "@/lib/billing/service";
 import { handleServiceError } from "@/lib/validation";
 
 export async function POST(req: Request) {
   try {
     const userId = await requireSession();
     const body = await req.json();
-    const result = await createCreditTopUpIntent(userId, body);
+    const result = await createCreditTopUpCheckout(userId, body);
     return NextResponse.json(result);
   } catch (err) {
     const { error, status } = handleServiceError(err);

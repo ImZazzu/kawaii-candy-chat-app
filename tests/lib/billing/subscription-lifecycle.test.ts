@@ -59,6 +59,9 @@ test("downgradeAfterPaymentFailure cancels stripe sub and moves user to free", a
     })
   );
   expect(mockUpdateUserSubscriptionTier).toHaveBeenCalledWith("user-1", "free");
+  expect(mockUpsertBillingSubscription).toHaveBeenCalledWith(
+    expect.objectContaining({ paymentFailedAt: expect.any(Date) })
+  );
 });
 
 test("downgradeAfterPaymentFailure skips admin grants", async () => {

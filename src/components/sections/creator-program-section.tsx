@@ -15,7 +15,7 @@ const bullets = [
   },
   {
     icon: Wallet,
-    text: "Cash payouts for established creators with an engaged audience",
+    text: "Track tips, chats, and likes on your creator dashboard",
   },
   {
     icon: MessageSquare,
@@ -58,8 +58,7 @@ export function CreatorProgramSection() {
               </Button>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Tips are sent as in-app credits. Cash payouts apply to qualifying creators in the
-              creator program.
+              Tips are sent as in-app credits. Cash payouts are not available yet.
             </p>
           </div>
 

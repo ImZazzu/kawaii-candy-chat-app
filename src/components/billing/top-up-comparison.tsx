@@ -29,16 +29,18 @@ export function TopUpComparison({ packs, loadingSlug, onPurchase }: TopUpCompari
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {packs.map((pack) => (
-        <GlowCard key={pack.slug} className="flex min-w-0 flex-col p-6">
+        <GlowCard key={pack.slug} className="h-full" innerClassName="flex h-full flex-col p-6">
           <h3 className="text-lg font-semibold">{pack.name}</h3>
           <p className="mt-2 text-2xl font-bold text-gradient">{pack.credits.toLocaleString()} credits</p>
           <p className="mt-1 text-sm text-muted-foreground">{formatPrice(pack.priceCents)} one-time</p>
-          {pack.description && (
-            <p className="mt-3 flex-1 text-sm text-muted-foreground">{pack.description}</p>
-          )}
-          <div className="mt-6">
+          <div className="mt-3 flex flex-1 flex-col">
+            {pack.description && (
+              <p className="text-sm text-muted-foreground">{pack.description}</p>
+            )}
+          </div>
+          <div className="mt-auto pt-6">
             <Button
               className="w-full"
               variant="outline"

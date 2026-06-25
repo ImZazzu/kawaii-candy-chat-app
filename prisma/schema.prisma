@@ -209,6 +209,7 @@ model BillingSubscription {
   cancelAtPeriodEnd    Boolean   @default(false)
   pendingPlanSlug      String?
   stripeScheduleId     String?
+  paymentFailedAt      DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 

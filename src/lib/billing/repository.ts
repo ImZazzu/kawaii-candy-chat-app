@@ -10,6 +10,7 @@ export type BillingSubscriptionData = {
   cancelAtPeriodEnd: boolean;
   pendingPlanSlug?: string | null;
   stripeScheduleId?: string | null;
+  paymentFailedAt?: Date | null;
 };
 
 export function getUserWithBilling(userId: string) {
@@ -29,6 +30,7 @@ export function setStripeCustomerId(userId: string, stripeCustomerId: string) {
 export function upsertBillingSubscription(data: BillingSubscriptionData) {
   const pendingPlanSlug = data.pendingPlanSlug ?? null;
   const stripeScheduleId = data.stripeScheduleId ?? null;
+  const paymentFailedAt = data.paymentFailedAt ?? null;
 
   return prisma.billingSubscription.upsert({
     where: { userId: data.userId },
@@ -37,6 +39,7 @@ export function upsertBillingSubscription(data: BillingSubscriptionData) {
       source: data.source ?? "stripe",
       pendingPlanSlug,
       stripeScheduleId,
+      paymentFailedAt,
     },
     update: {
       planSlug: data.planSlug,
@@ -47,6 +50,7 @@ export function upsertBillingSubscription(data: BillingSubscriptionData) {
       cancelAtPeriodEnd: data.cancelAtPeriodEnd,
       pendingPlanSlug,
       stripeScheduleId,
+      paymentFailedAt,
     },
   });
 }
@@ -83,12 +87,13 @@ export function getPlanByStripePriceId(stripePriceId: string) {
   return prisma.subscriptionPlan.findUnique({ where: { stripePriceId } });
 }
 
-export async function markEventProcessed(eventId: string, type: string): Promise<boolean> {
+export async function isEventProcessed(eventId: string): Promise<boolean> {
   const existing = await prisma.processedStripeEvent.findUnique({ where: { id: eventId } });
-  if (existing) return false;
+  return Boolean(existing);
+}
 
+export async function recordEventProcessed(eventId: string, type: string): Promise<void> {
   await prisma.processedStripeEvent.create({ data: { id: eventId, type } });
-  return true;
 }
 
 export function getBillingSubscriptionByStripeId(stripeSubscriptionId: string) {

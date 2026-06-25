@@ -1,21 +1,71 @@
-# Next.js template
+# Kawaii Candy
 
-This is a Next.js template with shadcn/ui.
+AI character chat and creator platform — build bots, chat with streaming AI, earn credit tips, and subscribe via Stripe.
 
-## Adding components
+## Stack
 
-To add components to your app, run the following command:
+- **Next.js 16** (App Router) + React 19 + TypeScript
+- **PostgreSQL** + Prisma 7
+- **NextAuth** (credentials)
+- **Stripe** (subscriptions, portal, webhooks)
+- **OpenRouter** (AI models)
+- **Resend** (email)
+- Deployed on **Railway** (`railway.toml`)
+
+## Local development
 
 ```bash
-npx shadcn@latest add button
+cp .env.example .env.local
+# Fill in DATABASE_URL, NEXTAUTH_SECRET, Stripe test keys, etc.
+
+npm install
+npx prisma migrate deploy
+npm run dev
 ```
 
-This will place the ui components in the `components` directory.
+Use **one** dev server at `http://localhost:3000`. After Prisma schema changes:
 
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
+```bash
+npx prisma generate
+npm run dev:clean   # clears .next and restarts dev
 ```
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Start dev server |
+| `npm run dev:clean` | Remove `.next` and start dev (fixes stale Prisma/cache issues) |
+| `npm run build` | Production build |
+| `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
+| `npm test` | Vitest unit tests |
+| `npm run typecheck` | TypeScript check |
+
+## Stripe
+
+See [docs/stripe-setup.md](docs/stripe-setup.md) and the QA checklist [docs/stripe-qa-checklist.md](docs/stripe-qa-checklist.md).
+
+1. Set `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`
+2. Forward webhooks locally: `stripe listen --forward-to localhost:3000/api/billing/webhook`
+3. Configure Pro/Premium prices in `/admin/subscriptions` and sync to Stripe
+4. Enable Customer Portal in Stripe Dashboard
+
+## Health check
+
+`GET /api/health` — returns DB connectivity and Stripe config presence.
+
+## Project layout
+
+- `src/app/` — routes and API
+- `src/lib/billing/` — Stripe subscriptions, plan changes, webhooks
+- `src/lib/chat/` — streaming, token budget, daily caps
+- `src/components/` — UI
+- `prisma/` — schema and migrations
+- `tests/` — Vitest unit tests
+
+## Billing behavior
+
+- Renewals are automatic via Stripe
+- Failed renewal payments → immediate downgrade to free (`paymentFailedAt` flag + banner)
+- Plan changes: upgrade immediately (proration), downgrade at period end
+- Admin grants are local expiry only (no Stripe charge)

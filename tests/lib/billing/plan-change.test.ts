@@ -182,7 +182,67 @@ test("changeSubscriptionPlan upgrades with proration", async () => {
       payment_behavior: "pending_if_incomplete",
     })
   );
+  expect(mockSubscriptionsUpdate).not.toHaveBeenCalledWith(
+    "sub_1",
+    expect.objectContaining({ cancel_at_period_end: expect.anything() })
+  );
   expect(mockUpdateUserSubscriptionTier).toHaveBeenCalledWith("user-1", "premium");
+});
+
+test("changeSubscriptionPlan clears cancel_at_period_end before pending upgrade", async () => {
+  mockGetUserWithBilling.mockResolvedValue({
+    subscriptionTier: "pro",
+    billingSubscription: {
+      planSlug: "pro",
+      status: "active",
+      source: "stripe",
+      stripeSubscriptionId: "sub_1",
+      pendingPlanSlug: null,
+      stripeScheduleId: null,
+      currentPeriodEnd: new Date("2030-01-01"),
+      cancelAtPeriodEnd: true,
+    },
+  });
+
+  const mockSubscriptionsUpdate = vi
+    .fn()
+    .mockResolvedValueOnce({ id: "sub_1", cancel_at_period_end: false })
+    .mockResolvedValueOnce({
+      id: "sub_1",
+      status: "active",
+      items: { data: [{ current_period_end: 1893456000 }] },
+      latest_invoice: null,
+      cancel_at_period_end: false,
+    });
+  const mockSubscriptionsRetrieve = vi.fn().mockResolvedValue({
+    id: "sub_1",
+    cancel_at_period_end: true,
+    items: { data: [{ id: "si_1" }] },
+  });
+
+  mockGetStripe.mockReturnValue({
+    subscriptions: {
+      retrieve: mockSubscriptionsRetrieve,
+      update: mockSubscriptionsUpdate,
+    },
+    subscriptionSchedules: {
+      release: vi.fn(),
+      cancel: vi.fn(),
+    },
+  });
+
+  await changeSubscriptionPlan("user-1", { planSlug: "premium" });
+
+  expect(mockSubscriptionsUpdate).toHaveBeenNthCalledWith(1, "sub_1", {
+    cancel_at_period_end: false,
+  });
+  expect(mockSubscriptionsUpdate).toHaveBeenNthCalledWith(
+    2,
+    "sub_1",
+    expect.objectContaining({
+      payment_behavior: "pending_if_incomplete",
+    })
+  );
 });
 
 test("changeSubscriptionPlan schedules downgrade without changing tier", async () => {

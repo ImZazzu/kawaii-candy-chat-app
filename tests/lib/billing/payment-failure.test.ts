@@ -1,17 +1,20 @@
 import { test, expect, vi, beforeEach } from "vitest";
 
 const {
-  mockMarkEventProcessed,
+  mockIsEventProcessed,
+  mockRecordEventProcessed,
   mockGetBillingSubscriptionByStripeId,
   mockDowngradeAfterPaymentFailure,
 } = vi.hoisted(() => ({
-  mockMarkEventProcessed: vi.fn(),
+  mockIsEventProcessed: vi.fn(),
+  mockRecordEventProcessed: vi.fn(),
   mockGetBillingSubscriptionByStripeId: vi.fn(),
   mockDowngradeAfterPaymentFailure: vi.fn(),
 }));
 
 vi.mock("@/lib/billing/repository", () => ({
-  markEventProcessed: mockMarkEventProcessed,
+  isEventProcessed: mockIsEventProcessed,
+  recordEventProcessed: mockRecordEventProcessed,
   getBillingSubscriptionByStripeId: mockGetBillingSubscriptionByStripeId,
   getPlanByStripePriceId: vi.fn(),
   getUserByStripeCustomerId: vi.fn(),
@@ -31,7 +34,8 @@ import { handleWebhookEvent } from "@/lib/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockMarkEventProcessed.mockResolvedValue(true);
+  mockIsEventProcessed.mockResolvedValue(false);
+  mockRecordEventProcessed.mockResolvedValue(undefined);
 });
 
 test("invoice.payment_failed immediately downgrades subscription", async () => {

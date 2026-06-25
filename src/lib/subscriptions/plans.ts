@@ -22,6 +22,8 @@ const DEFAULT_PLANS = [
     maxContextTokens: 12000,
     maxMessagesPerDay: 0,
     featureBullets: [] as string[],
+    priceCents: 999,
+    billingInterval: "month",
   },
   {
     slug: "premium",
@@ -33,6 +35,8 @@ const DEFAULT_PLANS = [
     maxContextTokens: 30000,
     maxMessagesPerDay: 0,
     featureBullets: [] as string[],
+    priceCents: 1999,
+    billingInterval: "month",
   },
 ] as const;
 

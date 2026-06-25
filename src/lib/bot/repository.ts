@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 export interface PublicBotFilters {
   search?: string;
   tag?: string;
-  sort?: "newest" | "popular";
+  sort?: "newest" | "popular" | "trending";
 }
 
 const publicBotInclude = {
@@ -58,6 +58,11 @@ function buildPublicBotsWhere(filters?: PublicBotFilters): Prisma.BotWhereInput 
 
 export function getPublicBots(filters?: PublicBotFilters) {
   const where = buildPublicBotsWhere(filters);
+
+  if (filters?.sort === "trending") {
+    return getTrendingPublicBots(where);
+  }
+
   const orderBy: Prisma.BotOrderByWithRelationInput =
     filters?.sort === "popular" ? { conversations: { _count: "desc" } } : { createdAt: "desc" };
 
@@ -66,6 +71,39 @@ export function getPublicBots(filters?: PublicBotFilters) {
     orderBy,
     include: publicBotInclude,
   });
+}
+
+async function getTrendingPublicBots(where: Prisma.BotWhereInput) {
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+
+  const recentCounts = await prisma.conversation.groupBy({
+    by: ["botId"],
+    where: {
+      createdAt: { gte: weekAgo },
+      bot: where,
+    },
+    _count: { id: true },
+    orderBy: { _count: { id: "desc" } },
+    take: 100,
+  });
+
+  const botIds = recentCounts.map((row) => row.botId);
+  if (botIds.length === 0) {
+    return prisma.bot.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: publicBotInclude,
+    });
+  }
+
+  const bots = await prisma.bot.findMany({
+    where: { ...where, id: { in: botIds } },
+    include: publicBotInclude,
+  });
+
+  const order = new Map(botIds.map((id, index) => [id, index]));
+  return bots.sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
 }
 
 export async function getPublicBotTags(limit = 20) {

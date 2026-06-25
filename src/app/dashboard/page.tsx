@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { getUser } from "@/lib/user/service";
+import { getCreatorStats } from "@/lib/creator/analytics";
+import { getBillingOverview } from "@/lib/billing/service";
+import { CreatorStatsPanel } from "@/components/dashboard/creator-stats-panel";
+import { PaymentFailedBanner } from "@/components/billing/payment-failed-banner";
 import { listRecentMyBots } from "@/lib/bot/service";
 import { getRecentConversationsByUser } from "@/lib/chat/repository";
 import { StatsCard } from "@/components/dashboard/stats-card";
@@ -19,10 +23,12 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const [user, bots, chats] = await Promise.all([
+  const [user, bots, chats, creatorStats, billingOverview] = await Promise.all([
     getUser(session.user.id),
     listRecentMyBots(session.user.id, 4),
     getRecentConversationsByUser(session.user.id, 4),
+    getCreatorStats(session.user.id),
+    getBillingOverview(session.user.id),
   ]);
 
   if (!user) {
@@ -46,6 +52,12 @@ export default async function DashboardPage() {
           }
         />
 
+        {billingOverview.showPaymentFailedBanner && (
+          <div className="mb-8">
+            <PaymentFailedBanner />
+          </div>
+        )}
+
         <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard label="Bots Created" value={user._count.bots} />
           <StatsCard label="Chats" value={user._count.conversations} />
@@ -57,6 +69,13 @@ export default async function DashboardPage() {
             href="/upgrade"
           />
         </div>
+
+        <CreatorStatsPanel
+          tipsReceivedCredits={creatorStats.tipsReceivedCredits}
+          tipCount={creatorStats.tipCount}
+          totalChats={creatorStats.totalChats}
+          bots={creatorStats.bots}
+        />
 
         <section className="mb-10">
           <div className="mb-4 flex items-center justify-between">

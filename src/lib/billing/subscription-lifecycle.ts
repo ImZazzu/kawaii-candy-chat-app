@@ -36,6 +36,7 @@ export async function downgradeAfterPaymentFailure(
     cancelAtPeriodEnd: false,
     pendingPlanSlug: null,
     stripeScheduleId: null,
+    paymentFailedAt: new Date(),
   });
   await repo.updateUserSubscriptionTier(billing.userId, defaultSlug);
 }

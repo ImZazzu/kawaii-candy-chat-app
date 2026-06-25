@@ -24,7 +24,7 @@ const steps = [
     icon: Coins,
     title: "Earn from Fans",
     description:
-      "Grow an audience and earn credits from tips — with cash payouts for established creators.",
+      "Grow an audience and earn in-app credits from tips on your characters.",
   },
 ];
 

@@ -195,11 +195,14 @@ export async function changeSubscriptionPlan(
       throw new Error("Subscription has no billable item");
     }
 
+    if (subscription.cancel_at_period_end) {
+      await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: false });
+    }
+
     const updated = await stripe.subscriptions.update(subscriptionId, {
       items: [{ id: itemId, price: syncedTarget.stripePriceId! }],
       proration_behavior: "always_invoice",
       payment_behavior: "pending_if_incomplete",
-      cancel_at_period_end: false,
       expand: ["latest_invoice.confirmation_secret", "latest_invoice.payment_intent"],
     });
 

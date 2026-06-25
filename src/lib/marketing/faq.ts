@@ -22,12 +22,12 @@ export const homepageFaq: FaqItem[] = [
   {
     question: "How do creator tips work?",
     answer:
-      "Fans can tip your public characters with in-app credits. When someone tips your bot, those credits are added to your account as a thank-you from your audience.",
+      "Fans can tip your public characters with in-app credits. When someone tips your bot, those credits are added to your account. Cash withdrawals are not available yet — tips stay in the credit economy.",
   },
   {
-    question: "What are cash payouts?",
+    question: "Can I earn money from my characters?",
     answer:
-      "Kawaii Candy's creator program includes cash payouts for established creators with an engaged audience. Build popular characters, grow your fanbase, and earn through tips and creator rewards.",
+      "You earn in-app credits from tips today. Cash payouts are planned for a future creator program once the credit economy matures.",
   },
   {
     question: "What AI models are available?",

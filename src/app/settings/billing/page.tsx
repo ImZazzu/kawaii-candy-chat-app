@@ -28,8 +28,8 @@ export default async function SettingsBillingPage() {
         <h1 className="text-3xl font-bold tracking-tight">
           <GradientText as="span">Billing</GradientText>
         </h1>
-        <p className="mt-2 text-muted-foreground">
-          Manage your membership. Payment details are handled at checkout on the upgrade page.
+        <p className="mt-2 text-sm text-muted-foreground">
+          Manage your membership and payment method via the billing portal.
         </p>
       </div>
       <BillingClient initialAccount={serialized} />

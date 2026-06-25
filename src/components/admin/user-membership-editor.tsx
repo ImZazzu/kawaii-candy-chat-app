@@ -87,6 +87,10 @@ export function UserMembershipEditor({
       <Button disabled={loading} onClick={saveMembership}>
         Save membership
       </Button>
+      <p className="w-full text-xs text-muted-foreground">
+        Admin grants set access until the expiry date. They do not charge Stripe or auto-renew — the
+        user sees &quot;access until&quot; in billing, not a renewal charge.
+      </p>
     </div>
   );
 }

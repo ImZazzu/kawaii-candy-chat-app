@@ -1,40 +1,48 @@
 import { test, expect, vi, beforeEach } from "vitest";
 
 const {
-  mockMarkEventProcessed,
-  mockGetPlanByStripePriceId,
-  mockGetBillingSubscriptionByStripeId,
-  mockGetUserByStripeCustomerId,
+  mockIsEventProcessed,
+  mockRecordEventProcessed,
   mockGrantCredits,
+  mockFulfillCreditTopUp,
 } = vi.hoisted(() => ({
-  mockMarkEventProcessed: vi.fn(),
-  mockGetPlanByStripePriceId: vi.fn(),
-  mockGetBillingSubscriptionByStripeId: vi.fn(),
-  mockGetUserByStripeCustomerId: vi.fn(),
+  mockIsEventProcessed: vi.fn(),
+  mockRecordEventProcessed: vi.fn(),
   mockGrantCredits: vi.fn(),
+  mockFulfillCreditTopUp: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", () => ({
-  markEventProcessed: mockMarkEventProcessed,
-  getPlanByStripePriceId: mockGetPlanByStripePriceId,
-  getBillingSubscriptionByStripeId: mockGetBillingSubscriptionByStripeId,
-  getUserByStripeCustomerId: mockGetUserByStripeCustomerId,
-}));
+vi.mock("@/lib/billing/repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/billing/repository")>();
+  return {
+    ...actual,
+    isEventProcessed: mockIsEventProcessed,
+    recordEventProcessed: mockRecordEventProcessed,
+  };
+});
 
 vi.mock("@/lib/credits/credit-service", () => ({
   grantCredits: mockGrantCredits,
 }));
 
+vi.mock("@/lib/billing/credit-top-up", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/billing/credit-top-up")>();
+  return {
+    ...actual,
+    fulfillCreditTopUp: mockFulfillCreditTopUp,
+  };
+});
+
 import { handleWebhookEvent } from "@/lib/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockMarkEventProcessed.mockResolvedValue(true);
+  mockIsEventProcessed.mockResolvedValue(false);
+  mockRecordEventProcessed.mockResolvedValue(undefined);
+  mockFulfillCreditTopUp.mockResolvedValue({ granted: true, balance: 120 });
 });
 
 test("payment_intent.succeeded grants top-up credits once", async () => {
-  mockGrantCredits.mockResolvedValue({ granted: true, balance: 120 });
-
   await handleWebhookEvent({
     id: "evt_1",
     type: "payment_intent.succeeded",
@@ -51,11 +59,52 @@ test("payment_intent.succeeded grants top-up credits once", async () => {
     },
   } as never);
 
-  expect(mockGrantCredits).toHaveBeenCalledWith(
-    "user-1",
-    100,
-    "top_up",
-    "pi_123",
-    "Credit top-up: starter-100"
-  );
+  expect(mockFulfillCreditTopUp).toHaveBeenCalledWith({
+    userId: "user-1",
+    packSlug: "starter-100",
+    credits: 100,
+    referenceId: "pi_123",
+  });
+});
+
+test("checkout.session.completed grants top-up credits from session metadata", async () => {
+  await handleWebhookEvent({
+    id: "evt_cs_1",
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "cs_123",
+        payment_status: "paid",
+        metadata: {
+          type: "credit_top_up",
+          userId: "user-1",
+          packSlug: "starter-100",
+          credits: "100",
+        },
+      },
+    },
+  } as never);
+
+  expect(mockFulfillCreditTopUp).toHaveBeenCalledWith({
+    userId: "user-1",
+    packSlug: "starter-100",
+    credits: 100,
+    referenceId: "cs_123",
+  });
+});
+
+test("fulfillCreditTopUp skips invalid metadata", async () => {
+  const { fulfillCreditTopUp: actualFulfill } = await vi.importActual<
+    typeof import("@/lib/billing/credit-top-up")
+  >("@/lib/billing/credit-top-up");
+
+  const result = await actualFulfill({
+    userId: "",
+    packSlug: "starter",
+    credits: 0,
+    referenceId: "",
+  });
+
+  expect(result.granted).toBe(false);
+  expect(mockGrantCredits).not.toHaveBeenCalled();
 });

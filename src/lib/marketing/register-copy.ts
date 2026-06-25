@@ -17,7 +17,7 @@ export const registerBenefitPills = [
   "Create any character",
   "Chat with streaming AI",
   "Earn credits when fans tip",
-  "Cash payouts for established creators",
+  "Track tips and chats on your dashboard",
 ] as const;
 
 export const registerHandleHint =

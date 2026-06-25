@@ -37,13 +37,13 @@ const features = [
     icon: Coins,
     title: "Creator tips",
     description:
-      "Earn credits when fans tip your characters and support the stories they love most.",
+      "Earn in-app credits when fans tip your characters and support the stories they love most.",
   },
   {
     icon: Wallet,
-    title: "Cash payouts",
+    title: "Grow your audience",
     description:
-      "Established creators with engaged audiences can receive cash payouts from their fanbase.",
+      "Track chats, likes, and tips on your dashboard as you publish characters and build a fanbase.",
   },
 ];
 

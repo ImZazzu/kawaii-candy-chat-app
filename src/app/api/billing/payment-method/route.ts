@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import {
-  createPaymentMethodSetupIntent,
+  createPaymentMethodSetupCheckout,
+  finalizePaymentMethodSetupFromSession,
   setDefaultPaymentMethodFromSetup,
 } from "@/lib/billing/payment-method";
 import { handleServiceError } from "@/lib/validation";
 
 const finalizeSchema = z.object({
-  setupIntentId: z.string().min(1),
+  setupIntentId: z.string().min(1).optional(),
+  sessionId: z.string().min(1).optional(),
 });
 
 export async function POST(request: Request) {
@@ -16,13 +18,19 @@ export async function POST(request: Request) {
     const userId = await requireSession();
     const body = await request.json().catch(() => ({}));
 
-    if (typeof body === "object" && body !== null && "setupIntentId" in body) {
-      const { setupIntentId } = finalizeSchema.parse(body);
-      const result = await setDefaultPaymentMethodFromSetup(userId, setupIntentId);
-      return NextResponse.json(result);
+    if (typeof body === "object" && body !== null && ("setupIntentId" in body || "sessionId" in body)) {
+      const parsed = finalizeSchema.parse(body);
+      if (parsed.sessionId) {
+        const result = await finalizePaymentMethodSetupFromSession(userId, parsed.sessionId);
+        return NextResponse.json(result);
+      }
+      if (parsed.setupIntentId) {
+        const result = await setDefaultPaymentMethodFromSetup(userId, parsed.setupIntentId);
+        return NextResponse.json(result);
+      }
     }
 
-    const result = await createPaymentMethodSetupIntent(userId);
+    const result = await createPaymentMethodSetupCheckout(userId);
     return NextResponse.json(result);
   } catch (err) {
     const { error, status } = handleServiceError(err);

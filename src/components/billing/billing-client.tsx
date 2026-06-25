@@ -7,7 +7,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MembershipCancelControl } from "@/components/billing/membership-cancel-control";
-import { UpdatePaymentMethodDialog } from "@/components/billing/update-payment-method-dialog";
+import { PaymentFailedBanner } from "@/components/billing/payment-failed-banner";
 import type { BillingAccount } from "@/lib/billing/service";
 
 interface SerializedBillingAccount {
@@ -27,7 +27,7 @@ interface SerializedBillingAccount {
   canResume: boolean;
   canCancelScheduledChange: boolean;
   subscriptionStatus: BillingAccount["subscriptionStatus"];
-  canUpdatePaymentMethod: boolean;
+  showPaymentFailedBanner: boolean;
 }
 
 interface BillingClientProps {
@@ -45,7 +45,6 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   const periodEnd = account.subscription?.currentPeriodEnd ?? null;
   const renewalDate = formatDate(periodEnd);
@@ -89,6 +88,14 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
   function renderPeriodMessage() {
     if (!account.subscription || !renewalDate) return null;
 
+    if (isAdminGrant) {
+      return (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Admin grant — access until {renewalDate}. This does not auto-renew or charge Stripe.
+        </p>
+      );
+    }
+
     switch (account.subscriptionStatus) {
       case "ending":
         return (
@@ -104,7 +111,6 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
           </p>
         );
       case "renewing":
-      case "admin":
       default:
         return (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -116,6 +122,9 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
 
   return (
     <div className="w-full min-w-0 space-y-6">
+      {account.showPaymentFailedBanner && (
+        <PaymentFailedBanner onManageBilling={() => void handleOpenBillingPortal()} />
+      )}
       {successMessage && (
         <GlowCard className="border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
           {successMessage}
@@ -152,33 +161,22 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
             )}
             {renderPeriodMessage()}
             <p className="mt-3 text-sm text-muted-foreground">
-              Stripe subscriptions renew automatically on your renewal date. If a payment fails,
-              your membership is moved to the free plan immediately. Update your payment method
-              below, then resubscribe from the upgrade page.
+              Manage your payment method and invoices in the billing portal. If a renewal payment
+              fails, your plan moves to free immediately — update your card and resubscribe from
+              the upgrade page.
             </p>
           </div>
           <div className="flex flex-col items-end gap-3">
             <Button asChild>
               <Link href="/upgrade">Change plan</Link>
             </Button>
-            {account.canUpdatePaymentMethod && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setPaymentDialogOpen(true)}
-                  disabled={actionLoading}
-                >
-                  Update payment method
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => void handleOpenBillingPortal()}
-                  disabled={actionLoading}
-                >
-                  Billing portal
-                </Button>
-              </>
-            )}
+            <Button
+              variant="outline"
+              onClick={() => void handleOpenBillingPortal()}
+              disabled={actionLoading}
+            >
+              Manage billing
+            </Button>
             {account.canCancelScheduledChange && (
               <Button
                 variant="outline"
@@ -202,12 +200,6 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
           </div>
         </div>
       </GlowCard>
-
-      <UpdatePaymentMethodDialog
-        open={paymentDialogOpen}
-        onOpenChange={setPaymentDialogOpen}
-        onSuccess={() => handleRefresh("Payment method updated successfully.")}
-      />
     </div>
   );
 }

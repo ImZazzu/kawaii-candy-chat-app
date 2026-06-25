@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 // Bump when Prisma schema changes so dev hot-reload picks up new models/relations.
-const PRISMA_CLIENT_REVISION = 29;
+const PRISMA_CLIENT_REVISION = 31;
 
 const globalForPrisma = global as unknown as {
   prisma?: PrismaClient;

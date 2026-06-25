@@ -14,7 +14,12 @@ export default async function PublicBotsPage({ searchParams }: PublicBotsPagePro
   const params = await searchParams;
   const search = params.q?.trim();
   const tag = params.tag?.trim();
-  const sort = params.sort === "popular" ? "popular" : "newest";
+  const sort =
+    params.sort === "popular"
+      ? "popular"
+      : params.sort === "trending"
+        ? "trending"
+        : "newest";
 
   const [bots, tags] = await Promise.all([
     listPublicBots({ search, tag, sort }),

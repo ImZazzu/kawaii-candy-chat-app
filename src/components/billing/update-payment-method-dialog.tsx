@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import {
   Dialog,
   DialogContent,
@@ -11,80 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { StripeElements } from "@/components/billing/stripe-provider";
+import { CheckoutProvider, preloadStripe } from "@/components/billing/stripe-provider";
+import { CheckoutPaymentForm } from "@/components/billing/checkout-payment-form";
 
 interface UpdatePaymentMethodDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-}
-
-function UpdatePaymentMethodForm({
-  onSuccess,
-  onClose,
-}: {
-  onSuccess: () => void;
-  onClose: () => void;
-}) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!stripe || !elements) return;
-
-    setSubmitting(true);
-    setError(null);
-
-    const { error: confirmError, setupIntent } = await stripe.confirmSetup({
-      elements,
-      redirect: "if_required",
-    });
-
-    if (confirmError) {
-      setError(confirmError.message ?? "Could not save payment method");
-      setSubmitting(false);
-      return;
-    }
-
-    if (!setupIntent?.id) {
-      setError("Payment method setup did not complete");
-      setSubmitting(false);
-      return;
-    }
-
-    try {
-      const res = await fetch("/api/billing/payment-method", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ setupIntentId: setupIntent.id }),
-      });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Could not save payment method");
-      onSuccess();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save payment method");
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <PaymentElement />
-      {error && <p className="text-sm text-red-400">{error}</p>}
-      <DialogFooter className="px-0 pb-0">
-        <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!stripe || submitting}>
-          {submitting ? "Saving..." : "Save payment method"}
-        </Button>
-      </DialogFooter>
-    </form>
-  );
 }
 
 export function UpdatePaymentMethodDialog({
@@ -95,6 +27,10 @@ export function UpdatePaymentMethodDialog({
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    preloadStripe();
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -110,8 +46,9 @@ export function UpdatePaymentMethodDialog({
     void (async () => {
       try {
         const res = await fetch("/api/billing/payment-method", { method: "POST" });
-        const result = await res.json();
+        const result = (await res.json()) as { clientSecret?: string; error?: string };
         if (!res.ok) throw new Error(result.error || "Could not start payment method setup");
+        if (!result.clientSecret) throw new Error("Missing payment session");
         if (!cancelled) setClientSecret(result.clientSecret);
       } catch (err) {
         if (!cancelled) {
@@ -127,24 +64,52 @@ export function UpdatePaymentMethodDialog({
     };
   }, [open]);
 
+  async function handleConfirmed(sessionId: string) {
+    const res = await fetch("/api/billing/payment-method", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    });
+    const result = (await res.json()) as { updated?: boolean; error?: string };
+    if (!res.ok) {
+      throw new Error(result.error || "Could not save payment method");
+    }
+    onSuccess();
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-md">
+        <DialogHeader className="shrink-0">
           <DialogTitle>Update payment method</DialogTitle>
           <DialogDescription>
             Save a card for future subscriptions and renewals. You can update this at any time.
           </DialogDescription>
         </DialogHeader>
-        {loading && <p className="text-sm text-muted-foreground">Preparing form...</p>}
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {loading && <p className="shrink-0 text-sm text-muted-foreground">Preparing form...</p>}
+        {error && <p className="shrink-0 text-sm text-red-400">{error}</p>}
         {clientSecret && (
-          <StripeElements clientSecret={clientSecret}>
-            <UpdatePaymentMethodForm
-              onSuccess={onSuccess}
-              onClose={() => onOpenChange(false)}
-            />
-          </StripeElements>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <CheckoutProvider clientSecret={clientSecret}>
+              <CheckoutPaymentForm
+                summary={
+                  <p className="text-sm text-muted-foreground">
+                    Add or replace the card used for subscription renewals.
+                  </p>
+                }
+                submitLabel="Save payment method"
+                onConfirmed={handleConfirmed}
+                onClose={() => onOpenChange(false)}
+              />
+            </CheckoutProvider>
+          </div>
+        )}
+        {!loading && !clientSecret && !error && (
+          <DialogFooter className="px-0 pb-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>

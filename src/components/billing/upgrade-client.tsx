@@ -12,6 +12,8 @@ import {
   type PlanChangeDirection,
 } from "@/components/billing/change-plan-dialog";
 import { GlowCard } from "@/components/glow-card";
+import { PaymentFailedBanner } from "@/components/billing/payment-failed-banner";
+import { preloadStripe } from "@/components/billing/stripe-provider";
 
 export interface UpgradeOverview {
   credits: number;
@@ -22,6 +24,7 @@ export interface UpgradeOverview {
     currentPeriodEnd: string | null;
     pendingPlanSlug: string | null;
   } | null;
+  showPaymentFailedBanner: boolean;
   plans: BillingPlan[];
   topUpPacks: TopUpPack[];
 }
@@ -38,7 +41,12 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
   const [changePlan, setChangePlan] = useState<BillingPlan | null>(null);
   const [changeDirection, setChangeDirection] = useState<PlanChangeDirection | null>(null);
   const [topUpPack, setTopUpPack] = useState<TopUpPack | null>(null);
+  const [preparingTopUpSlug, setPreparingTopUpSlug] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    preloadStripe();
+  }, []);
 
   useEffect(() => {
     setData(initialData);
@@ -83,6 +91,7 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
 
   return (
     <div className="w-full min-w-0 space-y-8">
+      {data.showPaymentFailedBanner && <PaymentFailedBanner />}
       {successMessage && (
         <GlowCard className="border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
           {successMessage}
@@ -109,7 +118,7 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         <h2 className="mb-4 text-xl font-semibold">Top Up Credits</h2>
         <TopUpComparison
           packs={data.topUpPacks}
-          loadingSlug={topUpPack?.slug ?? null}
+          loadingSlug={preparingTopUpSlug}
           onPurchase={handleTopUp}
         />
       </section>
@@ -120,9 +129,7 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         onOpenChange={(open) => {
           if (!open) setSubscribePlan(null);
         }}
-        onSuccess={() =>
-          handleRefresh("Payment successful. Your plan will update shortly once confirmed.")
-        }
+        onSuccess={(message) => handleRefresh(message)}
       />
 
       <ChangePlanDialog
@@ -150,7 +157,8 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         onOpenChange={(open) => {
           if (!open) setTopUpPack(null);
         }}
-        onSuccess={() => handleRefresh("Payment successful. Credits will appear shortly.")}
+        onPreparingChange={setPreparingTopUpSlug}
+        onSuccess={(message) => handleRefresh(message)}
       />
     </div>
   );

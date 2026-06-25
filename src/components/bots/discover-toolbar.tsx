@@ -18,7 +18,7 @@ interface DiscoverToolbarProps {
   tags: string[];
   initialSearch?: string;
   initialTag?: string;
-  initialSort?: "newest" | "popular";
+  initialSort?: "newest" | "popular" | "trending";
 }
 
 export function DiscoverToolbar({
@@ -80,6 +80,7 @@ export function DiscoverToolbar({
           <SelectContent>
             <SelectItem value="newest">Newest</SelectItem>
             <SelectItem value="popular">Most popular</SelectItem>
+            <SelectItem value="trending">Trending this week</SelectItem>
           </SelectContent>
         </Select>
       </div>

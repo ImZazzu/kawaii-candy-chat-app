@@ -24,6 +24,7 @@ export default async function UpgradePage() {
           pendingPlanSlug: overview.subscription.pendingPlanSlug,
         }
       : null,
+    showPaymentFailedBanner: overview.showPaymentFailedBanner,
     plans: overview.plans,
     topUpPacks: overview.topUpPacks,
   };

@@ -1,5 +1,6 @@
 import { getAppUrl } from "./app-url";
-import { getOrCreateStripeCustomer } from "./service";
+import { createPaymentMethodSetupSession } from "./checkout-sessions";
+import { getOrCreateStripeCustomer } from "./stripe-customer";
 import { getStripe } from "./stripe";
 
 export async function createBillingPortalSession(userId: string) {
@@ -18,21 +19,14 @@ export async function createBillingPortalSession(userId: string) {
   return { url: session.url };
 }
 
-export async function createPaymentMethodSetupIntent(userId: string) {
+export async function createPaymentMethodSetupCheckout(userId: string) {
   const customerId = await getOrCreateStripeCustomer(userId);
-  const stripe = getStripe();
+  return createPaymentMethodSetupSession({ userId, customerId });
+}
 
-  const setupIntent = await stripe.setupIntents.create({
-    customer: customerId,
-    payment_method_types: ["card"],
-    usage: "off_session",
-  });
-
-  if (!setupIntent.client_secret) {
-    throw new Error("Failed to create payment method setup");
-  }
-
-  return { clientSecret: setupIntent.client_secret };
+/** @deprecated Use createPaymentMethodSetupCheckout */
+export async function createPaymentMethodSetupIntent(userId: string) {
+  return createPaymentMethodSetupCheckout(userId);
 }
 
 export async function setDefaultPaymentMethodFromSetup(userId: string, setupIntentId: string) {
@@ -58,4 +52,27 @@ export async function setDefaultPaymentMethodFromSetup(userId: string, setupInte
   });
 
   return { updated: true };
+}
+
+export async function finalizePaymentMethodSetupFromSession(userId: string, sessionId: string) {
+  const stripe = getStripe();
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+  if (session.metadata?.userId !== userId) {
+    throw new Error("Unauthorized");
+  }
+  if (session.metadata?.type !== "payment_method_setup") {
+    throw new Error("Invalid checkout session");
+  }
+
+  const setupIntentId =
+    typeof session.setup_intent === "string"
+      ? session.setup_intent
+      : session.setup_intent?.id;
+
+  if (!setupIntentId) {
+    throw new Error("Setup was not completed");
+  }
+
+  return setDefaultPaymentMethodFromSetup(userId, setupIntentId);
 }

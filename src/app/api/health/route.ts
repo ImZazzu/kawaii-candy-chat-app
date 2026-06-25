@@ -1,5 +1,23 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
 
 export async function GET() {
-  return NextResponse.json({ ok: true });
+  const checks: Record<string, boolean> = {
+    database: false,
+    stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+  };
+
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    checks.database = true;
+  } catch {
+    checks.database = false;
+  }
+
+  const ok = checks.database;
+
+  return NextResponse.json(
+    { ok, checks, timestamp: new Date().toISOString() },
+    { status: ok ? 200 : 503 }
+  );
 }
