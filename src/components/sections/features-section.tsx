@@ -19,7 +19,7 @@ const features = [
     icon: MessageCircle,
     title: "Real-time chat",
     description:
-      "Streaming AI responses with tiered chat memory on paid plans for longer, in-character scenes.",
+      "Streaming AI responses with tiered token context on paid plans for longer, in-character scenes.",
   },
   {
     icon: Globe,

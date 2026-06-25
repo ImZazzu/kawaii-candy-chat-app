@@ -5,14 +5,27 @@ import { CREDIT_TRANSACTION_TYPES } from "@/lib/credits/constants";
 import { getDefaultPlanSlug, listActivePlans } from "@/lib/subscriptions/plans";
 import { ensurePlanStripePrice, isValidStripePriceId } from "./stripe-catalog";
 import { getStripe } from "./stripe";
-import { getInvoiceSubscriptionId, getSubscriptionPeriodEnd } from "./stripe-helpers";
+import {
+  deriveSubscriptionDisplayStatus,
+  resolveAccessTierAfterSync,
+  shouldSkipTierPromotionOnPastDue,
+} from "./billing-account-status";
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  clearSubscriptionScheduleForUser,
+  hasActivePaidMembership,
+  hasActiveStripeSubscription,
+} from "./plan-change";
+import {
+  downgradeAfterPaymentFailure,
+  isFailedSubscriptionStatus,
+} from "./subscription-lifecycle";
+import { getInvoiceSubscriptionId, getSubscriptionPeriodEnd, getConfirmationSecret } from "./stripe-helpers";
 import {
   backfillAdminMembershipIfNeeded,
   isAdminManagedSubscription,
 } from "@/lib/admin/users/membership";
 import * as repo from "./repository";
-
-const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due"];
 
 const planSlugSchema = z.object({
   planSlug: z.string().min(1),
@@ -21,6 +34,8 @@ const planSlugSchema = z.object({
 const creditPurchaseSchema = z.object({
   packSlug: z.string().min(1),
 });
+
+export type SubscriptionDisplayStatus = import("./billing-account-status").SubscriptionDisplayStatus;
 
 export type BillingAccount = {
   currentPlan: { slug: string; name: string; level: number };
@@ -31,9 +46,16 @@ export type BillingAccount = {
     cancelAtPeriodEnd: boolean;
     source: string;
     isAdminGrant: boolean;
+    pendingPlanSlug: string | null;
+    pendingPlanName: string | null;
   } | null;
   isPaidPlan: boolean;
   canCancel: boolean;
+  canResume: boolean;
+  canCancelScheduledChange: boolean;
+  subscriptionStatus: SubscriptionDisplayStatus;
+  hasActiveStripeSubscription: boolean;
+  canUpdatePaymentMethod: boolean;
 };
 
 export async function getBillingOverview(userId: string) {
@@ -45,6 +67,9 @@ export async function getBillingOverview(userId: string) {
 
   const currentPlan = plans.find((p) => p.slug === user.subscriptionTier) ?? plans[0];
   const highestLevel = Math.max(...plans.map((p) => p.level), 0);
+  const billing = user.billingSubscription;
+  const hasActiveStripeSub = Boolean(billing && hasActiveStripeSubscription(billing));
+  const isPaidMember = hasActivePaidMembership(billing, currentPlan?.level ?? 0);
 
   return {
     currentPlan: {
@@ -53,14 +78,17 @@ export async function getBillingOverview(userId: string) {
       level: currentPlan?.level ?? 0,
     },
     credits: user.credits,
-    subscription: user.billingSubscription
+    subscription: billing
       ? {
-          status: user.billingSubscription.status,
-          planSlug: user.billingSubscription.planSlug,
-          currentPeriodEnd: user.billingSubscription.currentPeriodEnd,
-          cancelAtPeriodEnd: user.billingSubscription.cancelAtPeriodEnd,
+          status: billing.status,
+          planSlug: billing.planSlug,
+          currentPeriodEnd: billing.currentPeriodEnd,
+          cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
+          pendingPlanSlug: billing.pendingPlanSlug,
         }
       : null,
+    hasActiveStripeSubscription: hasActiveStripeSub,
+    isPaidMember,
     canUpgrade: (currentPlan?.level ?? 0) < highestLevel,
     plans: plans.map((plan) => ({
       slug: plan.slug,
@@ -69,7 +97,9 @@ export async function getBillingOverview(userId: string) {
       level: plan.level,
       priceCents: plan.priceCents,
       billingInterval: plan.billingInterval,
-      maxContextMessages: plan.maxContextMessages,
+      maxContextTokens: plan.maxContextTokens,
+      maxMessagesPerDay: plan.maxMessagesPerDay,
+      featureBullets: plan.featureBullets ?? [],
       creditsIncluded: plan.creditsIncluded,
       isCurrent: plan.slug === user.subscriptionTier,
       purchasable:
@@ -122,35 +152,17 @@ async function validateUpgradeTarget(userId: string, planSlug: string) {
   if (currentPlan && targetPlan.level <= currentPlan.level) {
     throw new Error("Use billing settings to change or cancel your plan");
   }
+
+  const billing = user.billingSubscription;
   if (
-    user.billingSubscription &&
-    ["active", "trialing", "past_due"].includes(user.billingSubscription.status)
+    billing &&
+    ACTIVE_SUBSCRIPTION_STATUSES.includes(billing.status) &&
+    (billing.source === "stripe" || isAdminManagedSubscription(billing.stripeSubscriptionId))
   ) {
-    throw new Error("You already have an active subscription. Cancel it before upgrading.");
+    throw new Error("You already have an active subscription. Use change plan instead.");
   }
 
   return { user, targetPlan };
-}
-
-function getConfirmationSecret(
-  subscription: Stripe.Subscription
-): string | null {
-  const invoice = subscription.latest_invoice;
-  if (!invoice || typeof invoice === "string") return null;
-
-  const secret = invoice.confirmation_secret?.client_secret;
-  if (secret) return secret;
-
-  const paymentIntent = (
-    invoice as Stripe.Invoice & {
-      payment_intent?: string | Stripe.PaymentIntent | null;
-    }
-  ).payment_intent;
-  if (paymentIntent && typeof paymentIntent !== "string") {
-    return paymentIntent.client_secret ?? null;
-  }
-
-  return null;
 }
 
 export async function createSubscriptionIntent(userId: string, raw: unknown) {
@@ -205,9 +217,13 @@ export async function cancelSubscription(userId: string) {
       source: "admin",
       currentPeriodEnd: billing.currentPeriodEnd,
       cancelAtPeriodEnd: true,
+      pendingPlanSlug: null,
+      stripeScheduleId: null,
     });
     return { canceled: true };
   }
+
+  await clearSubscriptionScheduleForUser(userId);
 
   const stripe = getStripe();
   const updated = await stripe.subscriptions.update(subscriptionId, {
@@ -222,6 +238,8 @@ export async function cancelSubscription(userId: string) {
     source: "stripe",
     currentPeriodEnd: getSubscriptionPeriodEnd(updated) ?? billing.currentPeriodEnd,
     cancelAtPeriodEnd: true,
+    pendingPlanSlug: null,
+    stripeScheduleId: null,
   });
 
   return { canceled: true };
@@ -242,27 +260,82 @@ async function expireMembershipIfNeeded(userId: string) {
     source: billing.source,
     currentPeriodEnd: billing.currentPeriodEnd,
     cancelAtPeriodEnd: false,
+    pendingPlanSlug: null,
+    stripeScheduleId: null,
   });
   await repo.updateUserSubscriptionTier(userId, defaultSlug);
 }
 
+async function applyPendingDowngradeIfNeeded(userId: string) {
+  const user = await repo.getUserWithBilling(userId);
+  const billing = user.billingSubscription;
+  if (!billing?.pendingPlanSlug) return;
+  if (!billing.currentPeriodEnd || billing.currentPeriodEnd > new Date()) return;
+  if (billing.source !== "stripe") return;
+
+  await repo.updateUserSubscriptionTier(userId, billing.pendingPlanSlug);
+  await repo.upsertBillingSubscription({
+    userId,
+    planSlug: billing.pendingPlanSlug,
+    stripeSubscriptionId: billing.stripeSubscriptionId,
+    status: billing.status,
+    source: billing.source,
+    currentPeriodEnd: billing.currentPeriodEnd,
+    cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
+    pendingPlanSlug: null,
+    stripeScheduleId: null,
+  });
+}
+
 export async function getBillingAccount(userId: string): Promise<BillingAccount> {
   await backfillAdminMembershipIfNeeded(userId);
+  await applyPendingDowngradeIfNeeded(userId);
   await expireMembershipIfNeeded(userId);
 
-  const [overview, user] = await Promise.all([
+  const [overview, user, plans] = await Promise.all([
     getBillingOverview(userId),
     repo.getUserWithBilling(userId),
+    listActivePlans(),
   ]);
 
   const subscription = user.billingSubscription;
   const isPaidPlan = overview.currentPlan.level > 0;
+  const isAdminGrant = Boolean(
+    subscription &&
+      (subscription.source === "admin" ||
+        isAdminManagedSubscription(subscription.stripeSubscriptionId))
+  );
+  const hasActiveStripeSub = Boolean(subscription && hasActiveStripeSubscription(subscription));
+
   const canCancel = Boolean(
     subscription &&
       ACTIVE_SUBSCRIPTION_STATUSES.includes(subscription.status) &&
       !subscription.cancelAtPeriodEnd &&
+      !subscription.pendingPlanSlug &&
       isPaidPlan
   );
+
+  const canResume = Boolean(
+    subscription &&
+      subscription.cancelAtPeriodEnd &&
+      ACTIVE_SUBSCRIPTION_STATUSES.includes(subscription.status) &&
+      (hasActiveStripeSub || isAdminGrant)
+  );
+
+  const canCancelScheduledChange = Boolean(
+    subscription && hasActiveStripeSub && subscription.pendingPlanSlug
+  );
+
+  const pendingPlanName = subscription?.pendingPlanSlug
+    ? (plans.find((p) => p.slug === subscription.pendingPlanSlug)?.name ??
+      subscription.pendingPlanSlug)
+    : null;
+
+  const subscriptionStatus = deriveSubscriptionDisplayStatus({
+    isAdminGrant,
+    cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
+    pendingPlanSlug: subscription?.pendingPlanSlug ?? null,
+  });
 
   return {
     currentPlan: overview.currentPlan,
@@ -273,13 +346,18 @@ export async function getBillingAccount(userId: string): Promise<BillingAccount>
           currentPeriodEnd: subscription.currentPeriodEnd,
           cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
           source: subscription.source,
-          isAdminGrant:
-            subscription.source === "admin" ||
-            isAdminManagedSubscription(subscription.stripeSubscriptionId),
+          isAdminGrant,
+          pendingPlanSlug: subscription.pendingPlanSlug,
+          pendingPlanName,
         }
       : null,
     isPaidPlan,
     canCancel,
+    canResume,
+    canCancelScheduledChange,
+    subscriptionStatus,
+    hasActiveStripeSubscription: hasActiveStripeSub,
+    canUpdatePaymentMethod: true,
   };
 }
 
@@ -399,9 +477,36 @@ async function syncSubscription(subscription: Stripe.Subscription, userId?: stri
     throw new Error("Could not resolve user for subscription");
   }
 
+  const user = await repo.getUserWithBilling(resolvedUserId);
+  const billing = user.billingSubscription;
+
+  if (isFailedSubscriptionStatus(subscription.status) && billing?.source === "stripe") {
+    await downgradeAfterPaymentFailure(billing, { cancelInStripe: false });
+    return;
+  }
+
   const planSlug = await resolvePlanSlugFromSubscription(subscription);
-  const isActive = ["active", "trialing"].includes(subscription.status);
   const defaultSlug = await getDefaultPlanSlug();
+  const plans = await listActivePlans();
+
+  const pendingPlanSlug = billing?.pendingPlanSlug ?? null;
+  const { accessTier, clearPending } = resolveAccessTierAfterSync({
+    subscriptionStatus: subscription.status,
+    stripePlanSlug: planSlug,
+    pendingPlanSlug,
+    currentUserTier: user.subscriptionTier,
+    defaultSlug,
+  });
+
+  const stripePlan = plans.find((p) => p.slug === planSlug);
+  const currentTierPlan = plans.find((p) => p.slug === user.subscriptionTier);
+  const skipTierUpdate = shouldSkipTierPromotionOnPastDue({
+    status: subscription.status,
+    stripePlanSlug: planSlug,
+    currentUserTier: user.subscriptionTier,
+    stripePlanLevel: stripePlan?.level ?? 0,
+    currentTierLevel: currentTierPlan?.level ?? 0,
+  });
 
   await repo.upsertBillingSubscription({
     userId: resolvedUserId,
@@ -411,12 +516,13 @@ async function syncSubscription(subscription: Stripe.Subscription, userId?: stri
     source: "stripe",
     currentPeriodEnd: getSubscriptionPeriodEnd(subscription),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    pendingPlanSlug: clearPending ? null : pendingPlanSlug,
+    stripeScheduleId: clearPending ? null : (billing?.stripeScheduleId ?? null),
   });
 
-  await repo.updateUserSubscriptionTier(
-    resolvedUserId,
-    isActive ? planSlug : defaultSlug
-  );
+  if (!skipTierUpdate) {
+    await repo.updateUserSubscriptionTier(resolvedUserId, accessTier);
+  }
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -432,6 +538,8 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     source: billing.source,
     currentPeriodEnd: getSubscriptionPeriodEnd(subscription),
     cancelAtPeriodEnd: false,
+    pendingPlanSlug: null,
+    stripeScheduleId: null,
   });
   await repo.updateUserSubscriptionTier(billing.userId, defaultSlug);
 }
@@ -443,15 +551,7 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
   const billing = await repo.getBillingSubscriptionByStripeId(subscriptionId);
   if (!billing) return;
 
-  await repo.upsertBillingSubscription({
-    userId: billing.userId,
-    planSlug: billing.planSlug,
-    stripeSubscriptionId: subscriptionId,
-    status: "past_due",
-    source: billing.source,
-    currentPeriodEnd: billing.currentPeriodEnd,
-    cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
-  });
+  await downgradeAfterPaymentFailure(billing);
 }
 
 export async function handleWebhookEvent(event: Stripe.Event) {

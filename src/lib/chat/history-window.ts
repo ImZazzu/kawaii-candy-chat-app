@@ -1,9 +1,5 @@
-export const MAX_CONTEXT_MESSAGES_CAP = 500;
-
-export function trimHistoryForPlan<T extends { role: string; content: string }>(
-  messages: T[],
-  maxContextMessages: number
-): T[] {
-  const cap = Math.min(Math.max(1, maxContextMessages), MAX_CONTEXT_MESSAGES_CAP);
-  return messages.slice(-cap);
-}
+export { trimHistoryToTokenBudget } from "@/lib/chat/context-budget";
+export {
+  MAX_CONTEXT_TOKENS_CAP,
+  effectiveTokenBudget,
+} from "@/lib/chat/token-estimator";

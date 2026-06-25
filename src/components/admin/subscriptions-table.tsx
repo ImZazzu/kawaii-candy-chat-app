@@ -8,9 +8,11 @@ import { AdminEditSheet } from "@/components/admin/admin-edit-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { getStripeSyncStatus, stripeSyncLabel } from "@/lib/billing/stripe-sync-status";
 import { formatPlanPrice } from "@/lib/billing/format-plan-price";
+import { MAX_CONTEXT_TOKENS_CAP } from "@/lib/chat/token-estimator";
 
 export interface AdminSubscriptionPlan {
   id: string;
@@ -25,27 +27,46 @@ export interface AdminSubscriptionPlan {
   isDefault: boolean;
   isActive: boolean;
   sortOrder: number;
-  maxContextMessages: number;
+  maxContextTokens: number;
+  maxMessagesPerDay: number;
+  featureBullets: string[];
   creditsIncluded: number;
   userCount: number;
   modelCount: number;
 }
+
+function parseFeatureBullets(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 10);
+}
+
+function formatFeatureBullets(bullets: string[]): string {
+  return bullets.join("\n");
+}
+
+const defaultForm = {
+  slug: "",
+  name: "",
+  description: "",
+  level: 0,
+  sortOrder: 0,
+  maxContextTokens: 6000,
+  maxMessagesPerDay: 0,
+  featureBulletsText: "",
+  creditsIncluded: 0,
+};
 
 export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscriptionPlan[] }) {
   const router = useRouter();
   const [plans, setPlans] = useState(initialPlans);
   const [savedPlans, setSavedPlans] = useState(initialPlans);
   const [editingPlan, setEditingPlan] = useState<AdminSubscriptionPlan | null>(null);
+  const [editingBulletsText, setEditingBulletsText] = useState("");
   const [syncingId, setSyncingId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    slug: "",
-    name: "",
-    description: "",
-    level: 0,
-    sortOrder: 0,
-    maxContextMessages: 40,
-    creditsIncluded: 0,
-  });
+  const [form, setForm] = useState(defaultForm);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -53,6 +74,11 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     setPlans(initialPlans);
     setSavedPlans(initialPlans);
   }, [initialPlans]);
+
+  function openEdit(plan: AdminSubscriptionPlan) {
+    setEditingPlan({ ...plan });
+    setEditingBulletsText(formatFeatureBullets(plan.featureBullets ?? []));
+  }
 
   function patchPlanLocal(id: string, data: Partial<AdminSubscriptionPlan>) {
     setPlans((prev) => prev.map((p) => (p.id === id ? { ...p, ...data } : p)));
@@ -89,6 +115,9 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       setEditingPlan((p) =>
         p ? { ...p, ...updated, userCount: p.userCount, modelCount: p.modelCount } : p
       );
+      if (Array.isArray(updated.featureBullets)) {
+        setEditingBulletsText(formatFeatureBullets(updated.featureBullets));
+      }
     }
     router.refresh();
     return true;
@@ -99,17 +128,22 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     setLoading(true);
     setError(null);
     try {
+      const featureBullets = parseFeatureBullets(form.featureBulletsText);
       const res = await fetch("/api/admin/subscriptions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, description: form.description || undefined }),
+        body: JSON.stringify({
+          ...form,
+          description: form.description || undefined,
+          featureBullets,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to add plan");
       const newPlan = { ...data, userCount: 0, modelCount: 0 };
       setPlans((prev) => [...prev, newPlan]);
       setSavedPlans((prev) => [...prev, newPlan]);
-      setForm({ slug: "", name: "", description: "", level: 0, sortOrder: 0, maxContextMessages: 40, creditsIncluded: 0 });
+      setForm(defaultForm);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -133,7 +167,8 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       "name",
       "description",
       "level",
-      "maxContextMessages",
+      "maxContextTokens",
+      "maxMessagesPerDay",
       "creditsIncluded",
       "priceCents",
       "billingInterval",
@@ -142,6 +177,13 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     for (const field of fields) {
       if (editingPlan[field] !== saved[field]) patch[field] = editingPlan[field];
     }
+
+    const bullets = parseFeatureBullets(editingBulletsText);
+    const savedBullets = saved.featureBullets ?? [];
+    if (bullets.join("\n") !== savedBullets.join("\n")) {
+      patch.featureBullets = bullets;
+    }
+
     if (Object.keys(patch).length === 0) {
       setEditingPlan(null);
       return;
@@ -188,8 +230,35 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
             <Input id="level" type="number" min={0} value={form.level} onChange={(e) => setForm({ ...form, level: parseInt(e.target.value, 10) || 0 })} />
           </div>
           <div>
-            <Label htmlFor="maxContextMessages">Chat memory</Label>
-            <Input id="maxContextMessages" type="number" min={1} max={500} value={form.maxContextMessages} onChange={(e) => setForm({ ...form, maxContextMessages: parseInt(e.target.value, 10) || 40 })} />
+            <Label htmlFor="maxContextTokens">Context token budget</Label>
+            <Input
+              id="maxContextTokens"
+              type="number"
+              min={1}
+              max={MAX_CONTEXT_TOKENS_CAP}
+              value={form.maxContextTokens}
+              onChange={(e) => setForm({ ...form, maxContextTokens: parseInt(e.target.value, 10) || 6000 })}
+            />
+          </div>
+          <div>
+            <Label htmlFor="maxMessagesPerDay">Max messages / day (0 = unlimited)</Label>
+            <Input
+              id="maxMessagesPerDay"
+              type="number"
+              min={0}
+              value={form.maxMessagesPerDay}
+              onChange={(e) => setForm({ ...form, maxMessagesPerDay: parseInt(e.target.value, 10) || 0 })}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="featureBullets">Feature bullets (one per line)</Label>
+            <Textarea
+              id="featureBullets"
+              value={form.featureBulletsText}
+              onChange={(e) => setForm({ ...form, featureBulletsText: e.target.value })}
+              rows={4}
+              className="mt-1"
+            />
           </div>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={loading}>{loading ? "Adding..." : "Add plan"}</Button>
@@ -216,13 +285,14 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               meta={[
                 { label: "Price", value: formatPlanPrice(plan.priceCents, plan.billingInterval) },
                 { label: "Level", value: plan.level },
-                { label: "Memory", value: `${plan.maxContextMessages} msgs` },
+                { label: "Context", value: `${plan.maxContextTokens.toLocaleString()} tokens` },
+                { label: "Daily msgs", value: plan.maxMessagesPerDay === 0 ? "∞" : plan.maxMessagesPerDay },
                 { label: "Credits", value: plan.creditsIncluded },
                 { label: "Users", value: plan.userCount },
                 { label: "Models", value: plan.modelCount },
               ]}
               actions={
-                <Button size="sm" variant="outline" onClick={() => setEditingPlan({ ...plan })}>
+                <Button size="sm" variant="outline" onClick={() => openEdit(plan)}>
                   Edit plan
                 </Button>
               }
@@ -253,6 +323,18 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                 <Label>Description</Label>
                 <Input value={editingPlan.description ?? ""} onChange={(e) => patchPlanLocal(editingPlan.id, { description: e.target.value || null })} className="mt-1" />
               </div>
+              <div>
+                <Label>Feature bullets (one per line)</Label>
+                <Textarea
+                  value={editingBulletsText}
+                  onChange={(e) => setEditingBulletsText(e.target.value)}
+                  rows={5}
+                  className="mt-1"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Shown on upgrade cards. Leave empty to auto-generate from plan limits.
+                </p>
+              </div>
             </section>
             <section className="space-y-3">
               <h4 className="text-sm font-semibold">Access</h4>
@@ -266,8 +348,26 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                   <Input type="number" value={editingPlan.sortOrder} onChange={(e) => patchPlanLocal(editingPlan.id, { sortOrder: parseInt(e.target.value, 10) || 0 })} className="mt-1" />
                 </div>
                 <div>
-                  <Label>Chat memory</Label>
-                  <Input type="number" min={1} max={500} value={editingPlan.maxContextMessages} onChange={(e) => patchPlanLocal(editingPlan.id, { maxContextMessages: parseInt(e.target.value, 10) || 40 })} className="mt-1" />
+                  <Label>Context token budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.maxContextTokens}
+                    onChange={(e) => patchPlanLocal(editingPlan.id, { maxContextTokens: parseInt(e.target.value, 10) || 6000 })}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Max messages / day</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={editingPlan.maxMessagesPerDay}
+                    onChange={(e) => patchPlanLocal(editingPlan.id, { maxMessagesPerDay: parseInt(e.target.value, 10) || 0 })}
+                    className="mt-1"
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">0 = unlimited. Resets midnight UTC.</p>
                 </div>
                 <div>
                   <Label>Credits / period</Label>

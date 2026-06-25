@@ -10,7 +10,7 @@ export default async function AdminSubscriptionsPage() {
       <AdminPageHeader
         title="Subscription"
         titleAccent="Plans"
-        description="Manage plans, Stripe pricing, model tier access, and per-plan chat memory."
+        description="Manage plans, Stripe pricing, token context budgets, daily message caps, and upgrade card copy."
       />
       <SubscriptionsTable plans={plans} />
     </div>

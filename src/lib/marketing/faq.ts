@@ -32,7 +32,7 @@ export const homepageFaq: FaqItem[] = [
   {
     question: "What AI models are available?",
     answer:
-      "Free accounts access free-tier models. Pro and Premium plans unlock additional models and longer chat memory so conversations stay in character across more messages.",
+      "Free accounts access free-tier models. Pro and Premium plans unlock additional models and a larger token context window so conversations stay in character longer.",
   },
   {
     question: "Is my data private?",

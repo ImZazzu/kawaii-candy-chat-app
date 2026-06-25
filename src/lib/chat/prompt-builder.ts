@@ -15,15 +15,22 @@ export interface BuildChatMessagesInput {
   sfwGuardrail?: string | null;
   customMemory?: string | null;
   customPrompt?: string | null;
+  examples?: InferenceMessage[];
 }
 
-function buildSystemMessage(
-  bot: BotPromptInput,
-  corePrompt: string,
-  sfwGuardrail?: string | null,
-  customMemory?: string | null,
-  customPrompt?: string | null
-): string {
+export function buildSystemPromptText({
+  bot,
+  corePrompt,
+  sfwGuardrail,
+  customMemory,
+  customPrompt,
+}: {
+  bot: BotPromptInput;
+  corePrompt: string;
+  sfwGuardrail?: string | null;
+  customMemory?: string | null;
+  customPrompt?: string | null;
+}): string {
   const sections = [corePrompt.trim()];
 
   if (sfwGuardrail?.trim()) {
@@ -58,15 +65,16 @@ export function buildChatMessages({
   sfwGuardrail,
   customMemory,
   customPrompt,
+  examples,
 }: BuildChatMessagesInput): InferenceMessage[] {
-  const systemMessage = buildSystemMessage(
+  const systemMessage = buildSystemPromptText({
     bot,
     corePrompt,
     sfwGuardrail,
     customMemory,
-    customPrompt
-  );
-  const examples = parseExampleDialogues(bot.exampleDialogues);
+    customPrompt,
+  });
+  const exampleMessages = examples ?? parseExampleDialogues(bot.exampleDialogues);
 
   const historyMessages: InferenceMessage[] = history.map((m) => ({
     role: m.role as "user" | "assistant",
@@ -75,8 +83,10 @@ export function buildChatMessages({
 
   return [
     { role: "system", content: systemMessage },
-    ...examples,
+    ...exampleMessages,
     ...historyMessages,
     { role: "user", content: userMessage },
   ];
 }
+
+export { parseExampleDialogues };

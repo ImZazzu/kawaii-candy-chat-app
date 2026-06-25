@@ -3,12 +3,15 @@ import { prisma } from "@/lib/db";
 import { syncPlanToStripe } from "@/lib/billing/stripe-catalog";
 import * as repo from "./repository";
 import { getActivePlanSlugs } from "@/lib/subscriptions/plans";
+import { MAX_CONTEXT_TOKENS_CAP } from "@/lib/chat/token-estimator";
 
 const slugSchema = z
   .string()
   .min(1)
   .max(50)
   .regex(/^[a-z][a-z0-9-]*$/, "Slug must be lowercase letters, numbers, and hyphens");
+
+const featureBulletsSchema = z.array(z.string().min(1).max(200)).max(10).optional();
 
 const createPlanSchema = z.object({
   slug: slugSchema,
@@ -21,7 +24,9 @@ const createPlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
-  maxContextMessages: z.number().int().min(1).max(500).optional(),
+  maxContextTokens: z.number().int().min(1).max(MAX_CONTEXT_TOKENS_CAP).optional(),
+  maxMessagesPerDay: z.number().int().min(0).max(1_000_000).optional(),
+  featureBullets: featureBulletsSchema,
   creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
 });
 
@@ -35,7 +40,9 @@ const updatePlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
-  maxContextMessages: z.number().int().min(1).max(500).optional(),
+  maxContextTokens: z.number().int().min(1).max(MAX_CONTEXT_TOKENS_CAP).optional(),
+  maxMessagesPerDay: z.number().int().min(0).max(1_000_000).optional(),
+  featureBullets: featureBulletsSchema,
   creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
 });
 

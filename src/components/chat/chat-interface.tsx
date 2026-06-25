@@ -41,7 +41,7 @@ interface ChatInterfaceProps {
   initialMessages: ChatMessage[];
   initialModelId?: string | null;
   initialSettings: ConversationSettingsState;
-  maxContextMessages: number;
+  maxContextTokens: number;
 }
 
 export function ChatInterface({
@@ -51,7 +51,7 @@ export function ChatInterface({
   initialMessages,
   initialModelId,
   initialSettings,
-  maxContextMessages,
+  maxContextTokens,
 }: ChatInterfaceProps) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -59,6 +59,7 @@ export function ChatInterface({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
+  const [streamErrorCode, setStreamErrorCode] = useState<string | null>(null);
   const [nsfwPromptOpen, setNsfwPromptOpen] = useState(false);
   const nsfwPromptDismissedRef = useRef(false);
   const [models, setModels] = useState<AvailableModel[]>([]);
@@ -148,7 +149,9 @@ export function ChatInterface({
             }
           } else if (event.type === "error") {
             hadError = true;
-            throw new Error(event.message);
+            const err = new Error(event.message) as Error & { code?: string };
+            if (event.code) err.code = event.code;
+            throw err;
           } else if (event.type === "done" && event.metadata?.messageId) {
             setMessages((prev) =>
               prev.map((msg) =>
@@ -174,9 +177,17 @@ export function ChatInterface({
     [conversationId, selectedModelId, session?.user?.nsfwEnabled]
   );
 
-  function handleStreamFailure(assistantMessageId: string, message: string) {
-    setMessages((prev) => prev.filter((msg) => msg.id !== assistantMessageId));
+  function handleStreamFailure(
+    assistantMessageId: string,
+    message: string,
+    code?: string,
+    userMessageId?: string
+  ) {
+    setMessages((prev) =>
+      prev.filter((msg) => msg.id !== assistantMessageId && msg.id !== userMessageId)
+    );
     setStreamError(message);
+    setStreamErrorCode(code ?? null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -184,6 +195,7 @@ export function ChatInterface({
     if (!input.trim() || loading) return;
 
     setStreamError(null);
+    setStreamErrorCode(null);
     const content = input.trim();
     const userMessage: ChatMessage = {
       id: `temp-${Date.now()}`,
@@ -201,7 +213,8 @@ export function ChatInterface({
     try {
       await streamResponse({ action: "send", content, assistantMessageId });
     } catch (err) {
-      handleStreamFailure(assistantMessageId, (err as Error).message);
+      const error = err as Error & { code?: string };
+      handleStreamFailure(assistantMessageId, error.message, error.code, userMessage.id);
     } finally {
       setLoading(false);
     }
@@ -211,6 +224,7 @@ export function ChatInterface({
     if (loading || !message.content.trim()) return;
 
     setStreamError(null);
+    setStreamErrorCode(null);
     setLoading(true);
 
     try {
@@ -220,7 +234,9 @@ export function ChatInterface({
         assistantMessageId: message.id,
       });
     } catch (err) {
-      setStreamError((err as Error).message);
+      const error = err as Error & { code?: string };
+      setStreamError(error.message);
+      setStreamErrorCode(error.code ?? null);
     } finally {
       setLoading(false);
     }
@@ -257,7 +273,7 @@ export function ChatInterface({
           <ChatSettingsSheet
             conversationId={conversationId}
             initialSettings={settings}
-            maxContextMessages={maxContextMessages}
+            maxContextTokens={maxContextTokens}
             messageCount={messages.length}
             onSaved={setSettings}
             disabled={loading}
@@ -296,7 +312,7 @@ export function ChatInterface({
 
           {streamError && (
             <div className="mb-4">
-              <ChatErrorBanner message={streamError} />
+              <ChatErrorBanner message={streamError} code={streamErrorCode} />
             </div>
           )}
 

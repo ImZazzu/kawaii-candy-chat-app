@@ -2,30 +2,34 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { GlowCard } from "@/components/glow-card";
 import { Badge } from "@/components/ui/badge";
+import { formatPlanPrice } from "@/lib/billing/format-plan-price";
+import { listActivePlans } from "@/lib/subscriptions/plans";
 
-const tiers = [
-  {
-    name: "Free",
-    price: "$0",
-    description: "Perfect for trying Kawaii Candy and building your first characters.",
-    highlights: ["Free-tier AI models", "20 messages of chat memory", "Create & chat with bots"],
-    highlighted: false,
-  },
-  {
-    name: "Pro",
-    price: "Paid",
-    description: "Unlock more models and deeper conversations for serious roleplay.",
-    highlights: [
-      "Pro + free-tier models",
-      "80 messages of chat memory",
-      "Image generation",
-      "Priority creator features",
-    ],
-    highlighted: true,
-  },
-];
+function formatTokenBudget(tokens: number) {
+  if (tokens >= 1000) {
+    return `${Math.round(tokens / 1000)}k token context`;
+  }
+  return `${tokens.toLocaleString()} token context`;
+}
 
-export function PricingTeaserSection() {
+function planHighlights(plan: {
+  maxContextTokens: number;
+  featureBullets: string[];
+  level: number;
+  creditsIncluded: number;
+}) {
+  if (plan.featureBullets.length > 0) return plan.featureBullets;
+  const bullets = [`Access level ${plan.level}`, formatTokenBudget(plan.maxContextTokens)];
+  if (plan.creditsIncluded > 0) {
+    bullets.push(`${plan.creditsIncluded.toLocaleString()} credits per billing period`);
+  }
+  return bullets;
+}
+
+export async function PricingTeaserSection() {
+  const plans = await listActivePlans();
+  const teaserPlans = plans.filter((p) => p.level <= 1).slice(0, 2);
+
   return (
     <section aria-labelledby="pricing-heading" className="px-4 py-24">
       <div className="container mx-auto max-w-4xl">
@@ -39,20 +43,24 @@ export function PricingTeaserSection() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {tiers.map((tier) => (
+          {teaserPlans.map((plan, index) => (
             <GlowCard
-              key={tier.name}
-              className={tier.highlighted ? "ring-1 ring-violet-500/40" : undefined}
+              key={plan.slug}
+              className={index === 1 ? "ring-1 ring-violet-500/40" : undefined}
             >
               <div className="p-6">
                 <div className="mb-4 flex items-center justify-between">
-                  <h3 className="text-xl font-bold">{tier.name}</h3>
-                  {tier.highlighted && <Badge>Popular</Badge>}
+                  <h3 className="text-xl font-bold">{plan.name}</h3>
+                  {index === 1 ? <Badge>Popular</Badge> : null}
                 </div>
-                <p className="text-3xl font-bold text-gradient">{tier.price}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{tier.description}</p>
+                <p className="text-3xl font-bold text-gradient">
+                  {formatPlanPrice(plan.priceCents, plan.billingInterval)}
+                </p>
+                {plan.description ? (
+                  <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
+                ) : null}
                 <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
-                  {tier.highlights.map((item) => (
+                  {planHighlights(plan).map((item) => (
                     <li key={item}>· {item}</li>
                   ))}
                 </ul>

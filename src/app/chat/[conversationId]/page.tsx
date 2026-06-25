@@ -4,7 +4,7 @@ import { getConversationById } from "@/lib/chat/repository";
 import { ChatInterface } from "@/components/chat/chat-interface";
 import { prisma } from "@/lib/db";
 import { normalizeUserTier } from "@/lib/subscriptions/plans";
-import { getMaxContextMessagesForTier } from "@/lib/subscriptions/plan-limits";
+import { getMaxContextTokensForTier } from "@/lib/subscriptions/plan-limits";
 
 export default async function ChatPage({ params }: { params: Promise<{ conversationId: string }> }) {
   const session = await auth();
@@ -22,7 +22,7 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
   const tier = await normalizeUserTier(user.subscriptionTier);
-  const maxContextMessages = await getMaxContextMessagesForTier(tier);
+  const maxContextTokens = await getMaxContextTokensForTier(tier);
 
   const initialMessages = conversation.messages.map((m: { id: string; role: string; content: string }) => ({
     id: m.id,
@@ -47,7 +47,7 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
             maxTokens: conversation.maxTokens,
             topP: conversation.topP,
           }}
-          maxContextMessages={maxContextMessages}
+          maxContextTokens={maxContextTokens}
         />
       </div>
     </main>

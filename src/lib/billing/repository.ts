@@ -1,5 +1,17 @@
 import { prisma } from "@/lib/db";
 
+export type BillingSubscriptionData = {
+  userId: string;
+  planSlug: string;
+  stripeSubscriptionId: string;
+  status: string;
+  source?: string;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+  pendingPlanSlug?: string | null;
+  stripeScheduleId?: string | null;
+};
+
 export function getUserWithBilling(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
@@ -14,20 +26,17 @@ export function setStripeCustomerId(userId: string, stripeCustomerId: string) {
   });
 }
 
-export function upsertBillingSubscription(data: {
-  userId: string;
-  planSlug: string;
-  stripeSubscriptionId: string;
-  status: string;
-  source?: string;
-  currentPeriodEnd: Date | null;
-  cancelAtPeriodEnd: boolean;
-}) {
+export function upsertBillingSubscription(data: BillingSubscriptionData) {
+  const pendingPlanSlug = data.pendingPlanSlug ?? null;
+  const stripeScheduleId = data.stripeScheduleId ?? null;
+
   return prisma.billingSubscription.upsert({
     where: { userId: data.userId },
     create: {
       ...data,
       source: data.source ?? "stripe",
+      pendingPlanSlug,
+      stripeScheduleId,
     },
     update: {
       planSlug: data.planSlug,
@@ -36,7 +45,26 @@ export function upsertBillingSubscription(data: {
       source: data.source ?? "stripe",
       currentPeriodEnd: data.currentPeriodEnd,
       cancelAtPeriodEnd: data.cancelAtPeriodEnd,
+      pendingPlanSlug,
+      stripeScheduleId,
     },
+  });
+}
+
+export function updateBillingSubscriptionFields(
+  userId: string,
+  data: Partial<{
+    planSlug: string;
+    status: string;
+    currentPeriodEnd: Date | null;
+    cancelAtPeriodEnd: boolean;
+    pendingPlanSlug: string | null;
+    stripeScheduleId: string | null;
+  }>
+) {
+  return prisma.billingSubscription.update({
+    where: { userId },
+    data,
   });
 }
 

@@ -16,6 +16,14 @@ export default async function UpgradePage() {
   const initialData = {
     credits: overview.credits,
     currentPlan: overview.currentPlan,
+    hasActiveStripeSubscription: overview.hasActiveStripeSubscription,
+    isPaidMember: overview.isPaidMember,
+    subscription: overview.subscription
+      ? {
+          currentPeriodEnd: overview.subscription.currentPeriodEnd?.toISOString() ?? null,
+          pendingPlanSlug: overview.subscription.pendingPlanSlug,
+        }
+      : null,
     plans: overview.plans,
     topUpPacks: overview.topUpPacks,
   };

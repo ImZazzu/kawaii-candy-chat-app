@@ -8,7 +8,9 @@ const DEFAULT_PLANS = [
     level: 0,
     isDefault: true,
     sortOrder: 0,
-    maxContextMessages: 20,
+    maxContextTokens: 3000,
+    maxMessagesPerDay: 50,
+    featureBullets: [] as string[],
   },
   {
     slug: "pro",
@@ -17,7 +19,9 @@ const DEFAULT_PLANS = [
     level: 1,
     isDefault: false,
     sortOrder: 1,
-    maxContextMessages: 80,
+    maxContextTokens: 12000,
+    maxMessagesPerDay: 0,
+    featureBullets: [] as string[],
   },
   {
     slug: "premium",
@@ -26,7 +30,9 @@ const DEFAULT_PLANS = [
     level: 2,
     isDefault: false,
     sortOrder: 2,
-    maxContextMessages: 200,
+    maxContextTokens: 30000,
+    maxMessagesPerDay: 0,
+    featureBullets: [] as string[],
   },
 ] as const;
 

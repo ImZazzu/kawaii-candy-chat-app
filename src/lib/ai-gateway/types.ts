@@ -45,6 +45,7 @@ export interface StreamDone {
 export interface StreamError {
   type: "error";
   message: string;
+  code?: string;
 }
 
 export interface StreamNsfwDetected {

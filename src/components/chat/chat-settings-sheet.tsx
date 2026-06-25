@@ -25,7 +25,7 @@ import {
 interface ChatSettingsSheetProps {
   conversationId: string;
   initialSettings: ConversationSettingsState;
-  maxContextMessages: number;
+  maxContextTokens: number;
   messageCount: number;
   onSaved: (settings: ConversationSettingsState) => void;
   disabled?: boolean;
@@ -70,7 +70,7 @@ function RangeField({
 export function ChatSettingsSheet({
   conversationId,
   initialSettings,
-  maxContextMessages,
+  maxContextTokens,
   messageCount,
   onSaved,
   disabled,
@@ -233,8 +233,9 @@ export function ChatSettingsSheet({
             <TabsContent value="context" className="mt-0 space-y-4 pb-2">
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Your plan allows up to <strong>{maxContextMessages}</strong> messages in the active
-                  context window. This conversation has <strong>{messageCount}</strong> total messages.
+                  Your plan allows up to <strong>{maxContextTokens.toLocaleString()}</strong> tokens in
+                  the active context window. This conversation has <strong>{messageCount}</strong> total
+                  messages.
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Older messages may be trimmed automatically when you chat. Use custom memory below to

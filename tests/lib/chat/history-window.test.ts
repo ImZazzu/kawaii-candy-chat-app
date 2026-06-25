@@ -1,5 +1,11 @@
 import { test, expect } from "vitest";
-import { trimHistoryForPlan, MAX_CONTEXT_MESSAGES_CAP } from "@/lib/chat/history-window";
+import { trimHistoryToTokenBudget } from "@/lib/chat/context-budget";
+import {
+  estimateMessageTokens,
+  estimateTokens,
+  effectiveTokenBudget,
+  truncateTextToTokenBudget,
+} from "@/lib/chat/token-estimator";
 
 const makeMessages = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
@@ -7,34 +13,32 @@ const makeMessages = (count: number) =>
     content: `message-${i}`,
   }));
 
-test("returns full history when under limit", () => {
-  const history = makeMessages(5);
-  expect(trimHistoryForPlan(history, 20)).toEqual(history);
+test("estimateTokens uses conservative chars divisor", () => {
+  expect(estimateTokens("")).toBe(0);
+  expect(estimateTokens("abcd")).toBe(2);
+  expect(estimateTokens("a".repeat(35))).toBe(10);
 });
 
-test("returns last N messages when history exceeds limit", () => {
+test("effectiveTokenBudget applies safety margin", () => {
+  expect(effectiveTokenBudget(10_000)).toBe(8500);
+});
+
+test("trimHistoryToTokenBudget keeps newest messages within budget", () => {
   const history = makeMessages(30);
-  const trimmed = trimHistoryForPlan(history, 10);
-  expect(trimmed).toHaveLength(10);
-  expect(trimmed[0].content).toBe("message-20");
-  expect(trimmed[9].content).toBe("message-29");
+  const budget = estimateMessageTokens(history[29]) + estimateMessageTokens(history[28]);
+  const trimmed = trimHistoryToTokenBudget(history, budget);
+  expect(trimmed).toHaveLength(2);
+  expect(trimmed[0].content).toBe("message-28");
+  expect(trimmed[1].content).toBe("message-29");
 });
 
-test("clamps values above cap to MAX_CONTEXT_MESSAGES_CAP", () => {
-  const history = makeMessages(MAX_CONTEXT_MESSAGES_CAP + 10);
-  const trimmed = trimHistoryForPlan(history, 9999);
-  expect(trimmed).toHaveLength(MAX_CONTEXT_MESSAGES_CAP);
-  expect(trimmed[0].content).toBe("message-10");
+test("trimHistoryToTokenBudget returns empty when budget is zero", () => {
+  expect(trimHistoryToTokenBudget(makeMessages(5), 0)).toEqual([]);
 });
 
-test("preserves message order", () => {
-  const history = makeMessages(15);
-  const trimmed = trimHistoryForPlan(history, 5);
-  expect(trimmed.map((m) => m.content)).toEqual([
-    "message-10",
-    "message-11",
-    "message-12",
-    "message-13",
-    "message-14",
-  ]);
+test("truncateTextToTokenBudget keeps prefix under budget", () => {
+  const text = "a".repeat(100);
+  const truncated = truncateTextToTokenBudget(text, 5);
+  expect(truncateTextToTokenBudget(text, 5).length).toBeLessThan(text.length);
+  expect(estimateTokens(truncated)).toBeLessThanOrEqual(5);
 });

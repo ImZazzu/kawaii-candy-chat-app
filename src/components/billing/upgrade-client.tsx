@@ -7,11 +7,21 @@ import { CreditsBalanceCard } from "@/components/billing/credits-balance-card";
 import { TopUpComparison, TopUpPack } from "@/components/billing/top-up-comparison";
 import { TopUpDialog } from "@/components/billing/top-up-dialog";
 import { SubscribeDialog } from "@/components/billing/subscribe-dialog";
+import {
+  ChangePlanDialog,
+  type PlanChangeDirection,
+} from "@/components/billing/change-plan-dialog";
 import { GlowCard } from "@/components/glow-card";
 
 export interface UpgradeOverview {
   credits: number;
   currentPlan: { slug: string; name: string; level: number };
+  hasActiveStripeSubscription: boolean;
+  isPaidMember: boolean;
+  subscription: {
+    currentPeriodEnd: string | null;
+    pendingPlanSlug: string | null;
+  } | null;
   plans: BillingPlan[];
   topUpPacks: TopUpPack[];
 }
@@ -23,10 +33,16 @@ interface UpgradeClientProps {
 export function UpgradeClient({ initialData }: UpgradeClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [data] = useState(initialData);
+  const [data, setData] = useState(initialData);
   const [subscribePlan, setSubscribePlan] = useState<BillingPlan | null>(null);
+  const [changePlan, setChangePlan] = useState<BillingPlan | null>(null);
+  const [changeDirection, setChangeDirection] = useState<PlanChangeDirection | null>(null);
   const [topUpPack, setTopUpPack] = useState<TopUpPack | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
 
   useEffect(() => {
     if (searchParams.get("success") === "1") {
@@ -46,11 +62,24 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
     setSubscribePlan(plan);
   }
 
+  function handleChangePlan(planSlug: string) {
+    const plan = data.plans.find((p) => p.slug === planSlug) ?? null;
+    if (!plan) return;
+
+    const direction: PlanChangeDirection =
+      plan.level > data.currentPlan.level ? "upgrade" : "downgrade";
+    setChangePlan(plan);
+    setChangeDirection(direction);
+  }
+
   function handleTopUp(packSlug: string) {
     const pack = data.topUpPacks.find((p) => p.slug === packSlug) ?? null;
     if (!pack) return;
     setTopUpPack(pack);
   }
+
+  const loadingSlug =
+    subscribePlan?.slug ?? changePlan?.slug ?? topUpPack?.slug ?? null;
 
   return (
     <div className="w-full min-w-0 space-y-8">
@@ -67,8 +96,12 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         <PlanComparison
           plans={data.plans}
           currentLevel={data.currentPlan.level}
-          loadingSlug={subscribePlan?.slug ?? topUpPack?.slug ?? null}
+          loadingSlug={loadingSlug}
+          hasActiveSubscription={data.hasActiveStripeSubscription}
+          isPaidMember={data.isPaidMember}
+          pendingPlanSlug={data.subscription?.pendingPlanSlug}
           onUpgrade={handleUpgrade}
+          onChangePlan={handleChangePlan}
         />
       </section>
 
@@ -90,6 +123,25 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         onSuccess={() =>
           handleRefresh("Payment successful. Your plan will update shortly once confirmed.")
         }
+      />
+
+      <ChangePlanDialog
+        plan={changePlan}
+        direction={changeDirection}
+        currentPlanName={data.currentPlan.name}
+        periodEnd={data.subscription?.currentPeriodEnd ?? null}
+        open={changePlan !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setChangePlan(null);
+            setChangeDirection(null);
+          }
+        }}
+        onSuccess={(message) => {
+          setChangePlan(null);
+          setChangeDirection(null);
+          handleRefresh(message);
+        }}
       />
 
       <TopUpDialog
