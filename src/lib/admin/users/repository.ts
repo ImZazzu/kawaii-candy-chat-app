@@ -112,6 +112,7 @@ export function getUserDetail(id: string) {
         select: {
           status: true,
           planSlug: true,
+          stripeSubscriptionId: true,
           currentPeriodEnd: true,
           cancelAtPeriodEnd: true,
         },

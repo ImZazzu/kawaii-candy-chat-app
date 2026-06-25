@@ -19,20 +19,29 @@ export function upsertBillingSubscription(data: {
   planSlug: string;
   stripeSubscriptionId: string;
   status: string;
+  source?: string;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
 }) {
   return prisma.billingSubscription.upsert({
     where: { userId: data.userId },
-    create: data,
+    create: {
+      ...data,
+      source: data.source ?? "stripe",
+    },
     update: {
       planSlug: data.planSlug,
       stripeSubscriptionId: data.stripeSubscriptionId,
       status: data.status,
+      source: data.source ?? "stripe",
       currentPeriodEnd: data.currentPeriodEnd,
       cancelAtPeriodEnd: data.cancelAtPeriodEnd,
     },
   });
+}
+
+export function deleteBillingSubscription(userId: string) {
+  return prisma.billingSubscription.deleteMany({ where: { userId } });
 }
 
 export function updateUserSubscriptionTier(userId: string, planSlug: string) {

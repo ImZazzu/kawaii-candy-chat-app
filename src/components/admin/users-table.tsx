@@ -30,7 +30,7 @@ interface UsersResponse {
   limit: number;
 }
 
-export function UsersTable({ planOptions }: { planOptions: { slug: string; name: string }[] }) {
+export function UsersTable({ planOptions }: { planOptions: { slug: string; name: string; level?: number }[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
@@ -41,6 +41,9 @@ export function UsersTable({ planOptions }: { planOptions: { slug: string; name:
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [creditDrafts, setCreditDrafts] = useState<Record<string, string>>({});
+  const [membershipDaysDrafts, setMembershipDaysDrafts] = useState<Record<string, string>>({});
+
+  const defaultMembershipDays = "30";
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -171,13 +174,39 @@ export function UsersTable({ planOptions }: { planOptions: { slug: string; name:
                   <select
                     defaultValue={user.subscriptionTier}
                     disabled={savingId === user.id}
-                    onChange={(e) => updateUser(user.id, { subscriptionTier: e.target.value })}
+                    onChange={(e) => {
+                      const slug = e.target.value;
+                      const plan = planOptions.find((p) => p.slug === slug);
+                      const isPaid = (plan?.level ?? 0) > 0;
+                      const body: Record<string, unknown> = { subscriptionTier: slug };
+                      if (isPaid) {
+                        body.membershipDays =
+                          parseInt(
+                            membershipDaysDrafts[user.id] ?? defaultMembershipDays,
+                            10
+                          ) || 30;
+                      }
+                      updateUser(user.id, body);
+                    }}
                     className="h-8 rounded-md border border-input bg-background px-2 text-xs"
                   >
                     {planOptions.map((p) => (
                       <option key={p.slug} value={p.slug}>{p.name}</option>
                     ))}
                   </select>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={3650}
+                    title="Membership days (paid plans)"
+                    placeholder="Days"
+                    className="h-8 w-16 text-xs"
+                    value={membershipDaysDrafts[user.id] ?? defaultMembershipDays}
+                    onChange={(e) =>
+                      setMembershipDaysDrafts((d) => ({ ...d, [user.id]: e.target.value }))
+                    }
+                    disabled={savingId === user.id}
+                  />
                   <div className="flex items-center gap-1">
                     <Input
                       type="number"

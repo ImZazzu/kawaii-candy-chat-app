@@ -1,0 +1,92 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DEFAULT_ADMIN_MEMBERSHIP_DAYS } from "@/lib/admin/users/membership-constants";
+
+interface PlanOption {
+  slug: string;
+  name: string;
+  level: number;
+}
+
+interface UserMembershipEditorProps {
+  userId: string;
+  subscriptionTier: string;
+  planOptions: PlanOption[];
+}
+
+export function UserMembershipEditor({
+  userId,
+  subscriptionTier: initialTier,
+  planOptions,
+}: UserMembershipEditorProps) {
+  const router = useRouter();
+  const [planSlug, setPlanSlug] = useState(initialTier);
+  const [membershipDays, setMembershipDays] = useState(String(DEFAULT_ADMIN_MEMBERSHIP_DAYS));
+  const [loading, setLoading] = useState(false);
+
+  const selectedPlan = planOptions.find((p) => p.slug === planSlug);
+  const isPaidPlan = (selectedPlan?.level ?? 0) > 0;
+
+  async function saveMembership() {
+    setLoading(true);
+    try {
+      const body: Record<string, unknown> = { subscriptionTier: planSlug };
+      if (isPaidPlan) {
+        body.membershipDays = parseInt(membershipDays, 10) || DEFAULT_ADMIN_MEMBERSHIP_DAYS;
+      }
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error("Failed");
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      <div>
+        <Label htmlFor="admin-plan">Plan</Label>
+        <select
+          id="admin-plan"
+          value={planSlug}
+          disabled={loading}
+          onChange={(e) => setPlanSlug(e.target.value)}
+          className="mt-1 flex h-9 w-full min-w-[10rem] rounded-md border border-input bg-background px-3 text-sm"
+        >
+          {planOptions.map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {isPaidPlan ? (
+        <div>
+          <Label htmlFor="admin-membership-days">Membership days</Label>
+          <Input
+            id="admin-membership-days"
+            type="number"
+            min={1}
+            max={3650}
+            value={membershipDays}
+            disabled={loading}
+            onChange={(e) => setMembershipDays(e.target.value)}
+            className="mt-1 w-28"
+          />
+        </div>
+      ) : null}
+      <Button disabled={loading} onClick={saveMembership}>
+        Save membership
+      </Button>
+    </div>
+  );
+}

@@ -201,6 +201,7 @@ model BillingSubscription {
   planSlug             String
   stripeSubscriptionId String    @unique
   status               String
+  source               String    @default("stripe")
   currentPeriodEnd     DateTime?
   cancelAtPeriodEnd    Boolean   @default(false)
   createdAt            DateTime  @default(now())

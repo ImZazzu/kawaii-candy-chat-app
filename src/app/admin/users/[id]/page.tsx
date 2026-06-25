@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getUserDetail } from "@/lib/admin/users/service";
+import { listActivePlans } from "@/lib/subscriptions/plans";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { GlowCard } from "@/components/glow-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserDetailActions } from "@/components/admin/user-detail-actions";
+import { UserMembershipEditor } from "@/components/admin/user-membership-editor";
+import { isAdminManagedSubscription } from "@/lib/admin/users/membership-constants";
 
 export default async function AdminUserDetailPage({
   params,
@@ -14,8 +17,16 @@ export default async function AdminUserDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await getUserDetail(id);
+  const [user, plans] = await Promise.all([getUserDetail(id), listActivePlans()]);
   if (!user) notFound();
+
+  const planOptions = plans.map((p) => ({ slug: p.slug, name: p.name, level: p.level }));
+  const billing = user.billingSubscription;
+  const billingSource = billing
+    ? isAdminManagedSubscription(billing.stripeSubscriptionId)
+      ? "admin"
+      : "stripe"
+    : null;
 
   return (
     <div>
@@ -61,7 +72,12 @@ export default async function AdminUserDetailPage({
               <dd className="font-medium">{user.age ?? "—"}</dd>
             </div>
           </dl>
-          <div className="mt-6">
+          <div className="mt-6 space-y-6">
+            <UserMembershipEditor
+              userId={user.id}
+              subscriptionTier={user.subscriptionTier}
+              planOptions={planOptions}
+            />
             <UserDetailActions
               userId={user.id}
               credits={user.credits}
@@ -71,13 +87,36 @@ export default async function AdminUserDetailPage({
           </div>
         </GlowCard>
 
-        {user.billingSubscription ? (
+        {billing ? (
           <GlowCard className="p-6">
-            <h3 className="mb-2 font-semibold">Stripe subscription</h3>
-            <p className="text-sm text-muted-foreground">
-              {user.billingSubscription.status} · {user.billingSubscription.planSlug}
-              {user.billingSubscription.cancelAtPeriodEnd ? " · cancels at period end" : ""}
-            </p>
+            <h3 className="mb-2 font-semibold">Membership</h3>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">Source</dt>
+                <dd className="font-medium capitalize">{billingSource}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Status</dt>
+                <dd className="font-medium">{billing.status}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Plan</dt>
+                <dd className="font-medium">{billing.planSlug}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {billing.cancelAtPeriodEnd ? "Access until" : "Period end"}
+                </dt>
+                <dd className="font-medium">
+                  {billing.currentPeriodEnd
+                    ? new Date(billing.currentPeriodEnd).toLocaleString()
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+            {billing.cancelAtPeriodEnd ? (
+              <p className="mt-3 text-xs text-muted-foreground">Scheduled to cancel at period end</p>
+            ) : null}
           </GlowCard>
         ) : null}
 

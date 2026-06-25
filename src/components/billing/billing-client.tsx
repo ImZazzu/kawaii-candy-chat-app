@@ -6,10 +6,8 @@ import { useState } from "react";
 import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CancelSubscriptionButton } from "@/components/billing/cancel-subscription-button";
-import { BillingPaymentMethods } from "@/components/billing/billing-payment-methods";
-import { BillingAddressForm } from "@/components/billing/billing-address-form";
-import type { BillingAccount, BillingAddress, PaymentMethodSummary } from "@/lib/billing/service";
+import { MembershipCancelControl } from "@/components/billing/membership-cancel-control";
+import type { BillingAccount } from "@/lib/billing/service";
 
 interface SerializedBillingAccount {
   currentPlan: BillingAccount["currentPlan"];
@@ -18,9 +16,10 @@ interface SerializedBillingAccount {
     planSlug: string;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
+    source: string;
+    isAdminGrant: boolean;
   } | null;
-  paymentMethods: PaymentMethodSummary[];
-  address: BillingAddress | null;
+  isPaidPlan: boolean;
   canCancel: boolean;
 }
 
@@ -33,9 +32,11 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
   const account = initialAccount;
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const renewalDate = account.subscription?.currentPeriodEnd
-    ? new Date(account.subscription.currentPeriodEnd).toLocaleDateString()
+  const periodEnd = account.subscription?.currentPeriodEnd
+    ? new Date(account.subscription.currentPeriodEnd)
     : null;
+  const renewalDate = periodEnd?.toLocaleDateString() ?? null;
+  const isAdminGrant = account.subscription?.isAdminGrant ?? false;
 
   function handleRefresh(message: string) {
     setSuccessMessage(message);
@@ -65,41 +66,36 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
                 >
                   {account.subscription.status}
                 </Badge>
-                {account.subscription.cancelAtPeriodEnd && (
-                  <span className="text-xs text-muted-foreground">Cancels at period end</span>
+                {isAdminGrant ? <Badge variant="outline">Admin grant</Badge> : null}
+                {account.subscription.cancelAtPeriodEnd && renewalDate && (
+                  <span className="text-xs text-muted-foreground">Access until {renewalDate}</span>
                 )}
-                {renewalDate && (
+                {!account.subscription.cancelAtPeriodEnd && renewalDate && (
                   <span className="text-xs text-muted-foreground">
-                    {account.subscription.cancelAtPeriodEnd ? "Access until" : "Renews"}{" "}
-                    {renewalDate}
+                    {isAdminGrant ? "Expires" : "Renews"} {renewalDate}
                   </span>
                 )}
               </div>
             )}
+            <p className="mt-3 text-sm text-muted-foreground">
+              Payment methods and billing details are collected during checkout when you upgrade or
+              top up credits.
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col items-end gap-3">
             <Button asChild>
               <Link href="/upgrade">Change plan</Link>
             </Button>
-            {account.canCancel && (
-              <CancelSubscriptionButton
-                onCanceled={() =>
-                  handleRefresh(
-                    "Subscription will cancel at the end of your billing period."
-                  )
-                }
-              />
-            )}
+            <MembershipCancelControl
+              canCancel={account.canCancel}
+              subscription={account.subscription}
+              onCanceled={() =>
+                handleRefresh("Subscription will cancel at the end of your billing period.")
+              }
+            />
           </div>
         </div>
       </GlowCard>
-
-      <BillingPaymentMethods
-        paymentMethods={account.paymentMethods}
-        onUpdated={handleRefresh}
-      />
-
-      <BillingAddressForm initialAddress={account.address} onSaved={handleRefresh} />
     </div>
   );
 }

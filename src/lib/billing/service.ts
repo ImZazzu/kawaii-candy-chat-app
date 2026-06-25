@@ -6,39 +6,21 @@ import { getDefaultPlanSlug, listActivePlans } from "@/lib/subscriptions/plans";
 import { ensurePlanStripePrice, isValidStripePriceId } from "./stripe-catalog";
 import { getStripe } from "./stripe";
 import { getInvoiceSubscriptionId, getSubscriptionPeriodEnd } from "./stripe-helpers";
+import {
+  backfillAdminMembershipIfNeeded,
+  isAdminManagedSubscription,
+} from "@/lib/admin/users/membership";
 import * as repo from "./repository";
+
+const ACTIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due"];
 
 const planSlugSchema = z.object({
   planSlug: z.string().min(1),
 });
 
-const paymentMethodSchema = z.object({
-  paymentMethodId: z.string().min(1),
-});
-
 const creditPurchaseSchema = z.object({
   packSlug: z.string().min(1),
 });
-
-const billingAddressSchema = z.object({
-  line1: z.string().trim().min(1).max(200),
-  line2: z.string().trim().max(200).optional(),
-  city: z.string().trim().min(1).max(100),
-  state: z.string().trim().max(100).optional(),
-  postalCode: z.string().trim().min(1).max(20),
-  country: z.string().trim().length(2).toUpperCase(),
-});
-
-export type BillingAddress = z.infer<typeof billingAddressSchema>;
-
-export type PaymentMethodSummary = {
-  id: string;
-  brand: string;
-  last4: string;
-  expMonth: number;
-  expYear: number;
-  isDefault: boolean;
-};
 
 export type BillingAccount = {
   currentPlan: { slug: string; name: string; level: number };
@@ -47,9 +29,10 @@ export type BillingAccount = {
     planSlug: string;
     currentPeriodEnd: Date | null;
     cancelAtPeriodEnd: boolean;
+    source: string;
+    isAdminGrant: boolean;
   } | null;
-  paymentMethods: PaymentMethodSummary[];
-  address: BillingAddress | null;
+  isPaidPlan: boolean;
   canCancel: boolean;
 };
 
@@ -201,121 +184,84 @@ export async function createSubscriptionIntent(userId: string, raw: unknown) {
 
 export async function cancelSubscription(userId: string) {
   const user = await repo.getUserWithBilling(userId);
-  const subscriptionId = user.billingSubscription?.stripeSubscriptionId;
-  if (!subscriptionId) {
+  const billing = user.billingSubscription;
+  const subscriptionId = billing?.stripeSubscriptionId;
+  if (!subscriptionId || !billing) {
     throw new Error("No active subscription found");
+  }
+  if (!ACTIVE_SUBSCRIPTION_STATUSES.includes(billing.status)) {
+    throw new Error("No active subscription found");
+  }
+  if (billing.cancelAtPeriodEnd) {
+    throw new Error("Subscription is already scheduled to cancel");
+  }
+
+  if (isAdminManagedSubscription(billing.stripeSubscriptionId) || billing.source === "admin") {
+    await repo.upsertBillingSubscription({
+      userId,
+      planSlug: billing.planSlug,
+      stripeSubscriptionId: billing.stripeSubscriptionId,
+      status: billing.status,
+      source: "admin",
+      currentPeriodEnd: billing.currentPeriodEnd,
+      cancelAtPeriodEnd: true,
+    });
+    return { canceled: true };
   }
 
   const stripe = getStripe();
-  await stripe.subscriptions.update(subscriptionId, {
+  const updated = await stripe.subscriptions.update(subscriptionId, {
     cancel_at_period_end: true,
+  });
+
+  await repo.upsertBillingSubscription({
+    userId,
+    planSlug: billing.planSlug,
+    stripeSubscriptionId: subscriptionId,
+    status: billing.status,
+    source: "stripe",
+    currentPeriodEnd: getSubscriptionPeriodEnd(updated) ?? billing.currentPeriodEnd,
+    cancelAtPeriodEnd: true,
   });
 
   return { canceled: true };
 }
 
-export async function createPaymentMethodSetup(userId: string) {
-  const customerId = await getOrCreateStripeCustomer(userId);
-  const stripe = getStripe();
-
-  const setupIntent = await stripe.setupIntents.create({
-    customer: customerId,
-    payment_method_types: ["card"],
-    usage: "off_session",
-  });
-
-  if (!setupIntent.client_secret) {
-    throw new Error("Failed to create setup intent");
-  }
-
-  return { clientSecret: setupIntent.client_secret };
-}
-
-export async function setDefaultPaymentMethod(userId: string, raw: unknown) {
-  const { paymentMethodId } = paymentMethodSchema.parse(raw);
+async function expireMembershipIfNeeded(userId: string) {
   const user = await repo.getUserWithBilling(userId);
-  if (!user.stripeCustomerId) {
-    throw new Error("No billing account found");
-  }
+  const billing = user.billingSubscription;
+  if (!billing || !ACTIVE_SUBSCRIPTION_STATUSES.includes(billing.status)) return;
+  if (!billing.currentPeriodEnd || billing.currentPeriodEnd > new Date()) return;
 
-  const stripe = getStripe();
-  await stripe.paymentMethods.attach(paymentMethodId, {
-    customer: user.stripeCustomerId,
+  const defaultSlug = await getDefaultPlanSlug();
+  await repo.upsertBillingSubscription({
+    userId,
+    planSlug: defaultSlug,
+    stripeSubscriptionId: billing.stripeSubscriptionId,
+    status: "canceled",
+    source: billing.source,
+    currentPeriodEnd: billing.currentPeriodEnd,
+    cancelAtPeriodEnd: false,
   });
-
-  await stripe.customers.update(user.stripeCustomerId, {
-    invoice_settings: { default_payment_method: paymentMethodId },
-  });
-
-  const subscriptionId = user.billingSubscription?.stripeSubscriptionId;
-  if (subscriptionId) {
-    await stripe.subscriptions.update(subscriptionId, {
-      default_payment_method: paymentMethodId,
-    });
-  }
-
-  return { success: true };
-}
-
-function mapStripeAddress(
-  address: Stripe.Address | null | undefined
-): BillingAddress | null {
-  if (!address?.line1 || !address.city || !address.postal_code || !address.country) {
-    return null;
-  }
-  return {
-    line1: address.line1,
-    line2: address.line2 ?? undefined,
-    city: address.city,
-    state: address.state ?? undefined,
-    postalCode: address.postal_code,
-    country: address.country.toUpperCase(),
-  };
-}
-
-function getDefaultPaymentMethodId(customer: Stripe.Customer): string | null {
-  const defaultPm = customer.invoice_settings?.default_payment_method;
-  if (!defaultPm) return null;
-  return typeof defaultPm === "string" ? defaultPm : defaultPm.id;
+  await repo.updateUserSubscriptionTier(userId, defaultSlug);
 }
 
 export async function getBillingAccount(userId: string): Promise<BillingAccount> {
+  await backfillAdminMembershipIfNeeded(userId);
+  await expireMembershipIfNeeded(userId);
+
   const [overview, user] = await Promise.all([
     getBillingOverview(userId),
     repo.getUserWithBilling(userId),
   ]);
 
-  let paymentMethods: PaymentMethodSummary[] = [];
-  let address: BillingAddress | null = null;
-
-  if (user.stripeCustomerId) {
-    const stripe = getStripe();
-    const [customer, paymentMethodList] = await Promise.all([
-      stripe.customers.retrieve(user.stripeCustomerId),
-      stripe.paymentMethods.list({ customer: user.stripeCustomerId, type: "card" }),
-    ]);
-
-    if (!customer.deleted) {
-      const defaultPmId = getDefaultPaymentMethodId(customer);
-      address = mapStripeAddress(customer.address);
-      paymentMethods = paymentMethodList.data.map((pm) => ({
-        id: pm.id,
-        brand: pm.card?.brand ?? "card",
-        last4: pm.card?.last4 ?? "????",
-        expMonth: pm.card?.exp_month ?? 0,
-        expYear: pm.card?.exp_year ?? 0,
-        isDefault: pm.id === defaultPmId,
-      }));
-    }
-  }
-
   const subscription = user.billingSubscription;
-  const paidPlan = overview.plans.find((p) => p.slug === subscription?.planSlug);
+  const isPaidPlan = overview.currentPlan.level > 0;
   const canCancel = Boolean(
     subscription &&
-      ["active", "trialing", "past_due"].includes(subscription.status) &&
+      ACTIVE_SUBSCRIPTION_STATUSES.includes(subscription.status) &&
       !subscription.cancelAtPeriodEnd &&
-      paidPlan?.purchasable
+      isPaidPlan
   );
 
   return {
@@ -326,63 +272,15 @@ export async function getBillingAccount(userId: string): Promise<BillingAccount>
           planSlug: subscription.planSlug,
           currentPeriodEnd: subscription.currentPeriodEnd,
           cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+          source: subscription.source,
+          isAdminGrant:
+            subscription.source === "admin" ||
+            isAdminManagedSubscription(subscription.stripeSubscriptionId),
         }
       : null,
-    paymentMethods,
-    address,
+    isPaidPlan,
     canCancel,
   };
-}
-
-export async function deletePaymentMethod(userId: string, paymentMethodId: string) {
-  const user = await repo.getUserWithBilling(userId);
-  if (!user.stripeCustomerId) {
-    throw new Error("No billing account found");
-  }
-
-  const stripe = getStripe();
-  const paymentMethodList = await stripe.paymentMethods.list({
-    customer: user.stripeCustomerId,
-    type: "card",
-  });
-
-  const target = paymentMethodList.data.find((pm) => pm.id === paymentMethodId);
-  if (!target) {
-    throw new Error("Payment method not found");
-  }
-
-  const hasActiveSubscription = Boolean(
-    user.billingSubscription &&
-      ["active", "trialing", "past_due"].includes(user.billingSubscription.status)
-  );
-
-  if (hasActiveSubscription && paymentMethodList.data.length <= 1) {
-    throw new Error(
-      "Cannot remove your only payment method while you have an active subscription"
-    );
-  }
-
-  await stripe.paymentMethods.detach(paymentMethodId);
-  return { success: true };
-}
-
-export async function updateBillingAddress(userId: string, raw: unknown) {
-  const address = billingAddressSchema.parse(raw);
-  const customerId = await getOrCreateStripeCustomer(userId);
-  const stripe = getStripe();
-
-  await stripe.customers.update(customerId, {
-    address: {
-      line1: address.line1,
-      line2: address.line2 || undefined,
-      city: address.city,
-      state: address.state || undefined,
-      postal_code: address.postalCode,
-      country: address.country,
-    },
-  });
-
-  return { address };
 }
 
 export async function listActiveTopUpPacks() {
@@ -510,6 +408,7 @@ async function syncSubscription(subscription: Stripe.Subscription, userId?: stri
     planSlug,
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
+    source: "stripe",
     currentPeriodEnd: getSubscriptionPeriodEnd(subscription),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
   });
@@ -530,6 +429,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     planSlug: defaultSlug,
     stripeSubscriptionId: subscription.id,
     status: "canceled",
+    source: billing.source,
     currentPeriodEnd: getSubscriptionPeriodEnd(subscription),
     cancelAtPeriodEnd: false,
   });
@@ -548,6 +448,7 @@ async function handlePaymentFailed(invoice: Stripe.Invoice) {
     planSlug: billing.planSlug,
     stripeSubscriptionId: subscriptionId,
     status: "past_due",
+    source: billing.source,
     currentPeriodEnd: billing.currentPeriodEnd,
     cancelAtPeriodEnd: billing.cancelAtPeriodEnd,
   });

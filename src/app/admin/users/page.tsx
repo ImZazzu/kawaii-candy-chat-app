@@ -4,7 +4,7 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 
 export default async function AdminUsersPage() {
   const plans = await listActivePlans();
-  const planOptions = plans.map((p) => ({ slug: p.slug, name: p.name }));
+  const planOptions = plans.map((p) => ({ slug: p.slug, name: p.name, level: p.level }));
 
   return (
     <div>
