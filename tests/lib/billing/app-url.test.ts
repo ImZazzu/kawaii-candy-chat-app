@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { normalizeAppUrl } from "@/lib/billing/app-url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getAppUrl, normalizeAppUrl } from "@/lib/billing/app-url";
 
 describe("normalizeAppUrl", () => {
   it("normalizes production domain with https", () => {
@@ -18,6 +18,32 @@ describe("normalizeAppUrl", () => {
 
   it("trims whitespace and trailing slashes", () => {
     expect(normalizeAppUrl("  https://kawaiicandy.ai/  ")).toBe("https://kawaiicandy.ai");
+  });
+});
+
+describe("getAppUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("uses NEXTAUTH_URL in development", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
+    expect(getAppUrl()).toBe("http://localhost:3000");
+  });
+
+  it("skips localhost NEXTAUTH_URL in production and uses Railway domain", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
+    vi.stubEnv("RAILWAY_PUBLIC_DOMAIN", "kawaiicandy.ai");
+    expect(getAppUrl()).toBe("https://kawaiicandy.ai");
+  });
+
+  it("prefers explicit APP_URL in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "https://kawaiicandy.ai");
+    vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
+    expect(getAppUrl()).toBe("https://kawaiicandy.ai");
   });
 });
 

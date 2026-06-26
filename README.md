@@ -54,6 +54,19 @@ See [docs/stripe-setup.md](docs/stripe-setup.md) and the QA checklist [docs/stri
 
 `GET /api/health` — returns DB connectivity and Stripe config presence.
 
+## Production environment (Railway)
+
+Set these in your Railway service variables (not `.env.local`):
+
+| Variable | Value |
+|----------|--------|
+| `NEXTAUTH_URL` | Your public URL, e.g. `https://kawaiicandy.ai` |
+| `NEXTAUTH_SECRET` | Same secret you use locally (or a new random value) |
+| `RESEND_API_KEY` | Production Resend key |
+| `EMAIL_FROM` | Verified sender on your domain, e.g. `Kawaii Candy <noreply@kawaiicandy.ai>` |
+
+Verification and password-reset emails build links from `APP_URL` → `NEXTAUTH_URL` → Railway’s `RAILWAY_PUBLIC_DOMAIN`. If `NEXTAUTH_URL` is still `http://localhost:3000` in production, localhost is ignored and the Railway public domain is used instead.
+
 ## Project layout
 
 - `src/app/` — routes and API
