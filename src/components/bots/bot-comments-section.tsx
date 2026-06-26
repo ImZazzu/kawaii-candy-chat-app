@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { BotAvatar } from "@/components/shared/bot-avatar";
+import { UserProfileLink } from "@/components/shared/user-profile-link";
 import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -13,7 +14,7 @@ export interface BotCommentItem {
   id: string;
   content: string;
   createdAt: string | Date;
-  user: { id: string; name: string | null };
+  user: { id: string; name: string | null; handle?: string | null };
 }
 
 interface BotCommentsSectionProps {
@@ -122,9 +123,11 @@ export function BotCommentsSection({
                   <BotAvatar name={comment.user.name || "User"} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">
-                        {comment.user.name || "Anonymous"}
-                      </span>
+                      <UserProfileLink
+                        handle={comment.user.handle}
+                        name={comment.user.name}
+                        className="text-sm font-medium"
+                      />
                       <span className="text-xs text-muted-foreground">
                         {formatRelativeTime(new Date(comment.createdAt))}
                       </span>

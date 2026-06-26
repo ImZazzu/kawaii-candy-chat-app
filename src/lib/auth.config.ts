@@ -9,6 +9,7 @@ export const authConfig = {
       if (user) {
         token.role = user.role;
         token.name = user.name;
+        token.handle = user.handle;
         token.isEmailVerified = user.isEmailVerified ?? false;
         token.canEnableNsfw = user.canEnableNsfw ?? false;
         token.nsfwEnabled = user.nsfwEnabled ?? false;
@@ -24,6 +25,7 @@ export const authConfig = {
       if (token.sub) session.user.id = token.sub;
       if (token.role) session.user.role = token.role as string;
       if (token.name) session.user.name = token.name as string;
+      if (token.handle) session.user.handle = token.handle as string;
       session.user.isEmailVerified = Boolean(token.isEmailVerified);
       session.user.canEnableNsfw = Boolean(token.canEnableNsfw);
       session.user.nsfwEnabled = Boolean(token.nsfwEnabled);

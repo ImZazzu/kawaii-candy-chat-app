@@ -20,6 +20,7 @@ import type { Session } from "next-auth";
 declare module "next-auth" {
   interface User {
     role?: string | null;
+    handle?: string | null;
     isEmailVerified?: boolean;
     canEnableNsfw?: boolean;
     nsfwEnabled?: boolean;
@@ -30,6 +31,7 @@ declare module "next-auth" {
       id: string;
       email: string;
       name?: string | null;
+      handle?: string | null;
       image?: string | null;
       role?: string | null;
       isEmailVerified?: boolean;
@@ -41,6 +43,20 @@ declare module "next-auth" {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = authConfig.callbacks.jwt(params);
+      if (token.sub && !token.handle) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.sub },
+          select: { handle: true },
+        });
+        if (dbUser?.handle) token.handle = dbUser.handle;
+      }
+      return token;
+    },
+  },
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
@@ -60,6 +76,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           email: user.email,
           name: user.name,
+          handle: user.handle,
           role: user.role,
           isEmailVerified: Boolean(user.emailVerified),
           canEnableNsfw: canEnableNsfw(user.age),

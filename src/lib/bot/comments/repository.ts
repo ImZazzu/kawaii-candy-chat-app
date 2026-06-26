@@ -10,7 +10,7 @@ export function listComments(botId: string, limit = 20) {
     where: { botId },
     orderBy: { createdAt: "desc" },
     take: limit,
-    include: { user: { select: { id: true, name: true } } },
+    include: { user: { select: { id: true, name: true, handle: true } } },
   });
 }
 
@@ -22,6 +22,6 @@ export async function createComment(botId: string, userId: string, raw: unknown)
   const { content } = createCommentSchema.parse(raw);
   return prisma.botComment.create({
     data: { botId, userId, content },
-    include: { user: { select: { id: true, name: true } } },
+    include: { user: { select: { id: true, name: true, handle: true } } },
   });
 }

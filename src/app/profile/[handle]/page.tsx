@@ -52,7 +52,10 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
         {bots.length === 0 ? (
           <p className="text-center text-muted-foreground">No public characters yet.</p>
         ) : (
-          <BotList bots={bots} />
+          <>
+            <h2 className="mb-4 text-xl font-semibold">Creations</h2>
+            <BotList bots={bots} showCreator={false} />
+          </>
         )}
       </div>
     </main>

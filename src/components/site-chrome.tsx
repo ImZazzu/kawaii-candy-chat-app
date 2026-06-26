@@ -1,5 +1,6 @@
 import { auth, isAdminSession } from "@/lib/auth";
 import { getBillingOverview } from "@/lib/billing/service";
+import { getUserHandleById } from "@/lib/user/profile";
 import { MarketingNavbar } from "@/components/marketing/marketing-navbar";
 import { SiteChromeClient } from "@/components/site-chrome-client";
 
@@ -11,7 +12,12 @@ export async function SiteChrome() {
   }
 
   const isAdmin = isAdminSession(session);
-  const billingOverview = await getBillingOverview(session.user.id).catch(() => null);
+  const [billingOverview, userHandle] = await Promise.all([
+    getBillingOverview(session.user.id).catch(() => null),
+    session.user.handle
+      ? Promise.resolve(session.user.handle)
+      : getUserHandleById(session.user.id),
+  ]);
 
   return (
     <SiteChromeClient
@@ -19,6 +25,7 @@ export async function SiteChrome() {
       canUpgrade={billingOverview?.canUpgrade ?? false}
       credits={billingOverview?.credits ?? 0}
       userName={session.user.name ?? session.user.email ?? "User"}
+      userHandle={userHandle}
     />
   );
 }

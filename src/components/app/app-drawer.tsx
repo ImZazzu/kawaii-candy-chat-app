@@ -13,18 +13,39 @@ import {
   MessageSquare,
   X,
   CreditCard,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { getProfilePath } from "@/lib/user/handle";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: "exact" as const },
-  { href: "/chats", label: "Chats", icon: MessageSquare, match: "prefix" as const },
-  { href: "/bots", label: "Discover", icon: Compass, match: "exact" as const },
-  { href: "/bots/mine", label: "My Bots", icon: Bot, match: "prefix" as const },
-  { href: "/bots/create", label: "Create", icon: PlusCircle, match: "prefix" as const },
-  { href: "/settings/profile", label: "Settings", icon: Settings, match: "prefix" as const },
-];
+function buildNavItems(userHandle?: string | null) {
+  const items = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: "exact" as const },
+    { href: "/chats", label: "Chats", icon: MessageSquare, match: "prefix" as const },
+    { href: "/bots", label: "Discover", icon: Compass, match: "exact" as const },
+    { href: "/bots/mine", label: "My Bots", icon: Bot, match: "prefix" as const },
+    { href: "/bots/create", label: "Create", icon: PlusCircle, match: "prefix" as const },
+  ];
+
+  if (userHandle) {
+    items.push({
+      href: getProfilePath(userHandle),
+      label: "My profile",
+      icon: User,
+      match: "exact" as const,
+    });
+  }
+
+  items.push({
+    href: "/settings/profile",
+    label: "Settings",
+    icon: Settings,
+    match: "prefix" as const,
+  });
+
+  return items;
+}
 
 function isNavActive(pathname: string, href: string, match: "exact" | "prefix") {
   if (match === "exact") return pathname === href;
@@ -35,10 +56,12 @@ interface AppDrawerProps {
   open: boolean;
   onClose: () => void;
   canUpgrade: boolean;
+  userHandle?: string | null;
 }
 
-export function AppDrawer({ open, onClose, canUpgrade }: AppDrawerProps) {
+export function AppDrawer({ open, onClose, canUpgrade, userHandle }: AppDrawerProps) {
   const pathname = usePathname();
+  const navItems = buildNavItems(userHandle);
 
   useEffect(() => {
     if (open) onClose();

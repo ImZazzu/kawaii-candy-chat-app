@@ -8,8 +8,10 @@ export interface PublicBotFilters {
   sort?: "newest" | "popular" | "trending";
 }
 
+const creatorSelect = { id: true, name: true, handle: true } as const;
+
 const publicBotInclude = {
-  creator: { select: { id: true, name: true } },
+  creator: { select: creatorSelect },
   _count: { select: { likes: true, conversations: true } },
 } as const;
 
@@ -21,7 +23,7 @@ export function getBotById(id: string) {
   return prisma.bot.findUnique({
     where: { id },
     include: {
-      creator: { select: { id: true, name: true } },
+      creator: { select: creatorSelect },
       _count: { select: { likes: true, conversations: true } },
     },
   });
@@ -32,7 +34,7 @@ export function getBotsByCreator(creatorId: string) {
     where: { creatorId },
     orderBy: { updatedAt: "desc" },
     include: {
-      creator: { select: { id: true, name: true } },
+      creator: { select: creatorSelect },
       _count: { select: { likes: true, conversations: true } },
     },
   });
@@ -131,7 +133,7 @@ export function getFeaturedPublicBots(limit = 6) {
     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     take: limit,
     include: {
-      creator: { select: { id: true, name: true } },
+      creator: { select: creatorSelect },
       _count: { select: { likes: true, conversations: true } },
     },
   });

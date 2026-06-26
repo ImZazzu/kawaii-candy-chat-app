@@ -6,9 +6,15 @@ interface BotListProps {
   bots: BotCardData[];
   emptyMessage?: string;
   variant?: "default" | "compact";
+  showCreator?: boolean;
 }
 
-export function BotList({ bots, emptyMessage, variant = "default" }: BotListProps) {
+export function BotList({
+  bots,
+  emptyMessage,
+  variant = "default",
+  showCreator = true,
+}: BotListProps) {
   if (bots.length === 0) {
     return (
       <EmptyState
@@ -24,7 +30,7 @@ export function BotList({ bots, emptyMessage, variant = "default" }: BotListProp
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {bots.map((bot) => (
-        <BotCard key={bot.id} bot={bot} variant={variant} />
+        <BotCard key={bot.id} bot={bot} variant={variant} showCreator={showCreator} />
       ))}
     </div>
   );

@@ -9,15 +9,38 @@ interface SiteChromeClientProps {
   canUpgrade: boolean;
   credits: number;
   userName: string;
+  userHandle?: string | null;
 }
 
-export function SiteChromeClient({ isAdmin, canUpgrade, credits, userName }: SiteChromeClientProps) {
+export function SiteChromeClient({
+  isAdmin,
+  canUpgrade,
+  credits,
+  userName,
+  userHandle,
+}: SiteChromeClientProps) {
   const pathname = usePathname();
   const isAdminRoute = pathname.startsWith("/admin");
 
   if (isAdminRoute) {
-    return <AppHeader isAdmin={isAdmin} showMenu={false} credits={credits} userName={userName} />;
+    return (
+      <AppHeader
+        isAdmin={isAdmin}
+        showMenu={false}
+        credits={credits}
+        userName={userName}
+        userHandle={userHandle}
+      />
+    );
   }
 
-  return <AppChrome isAdmin={isAdmin} canUpgrade={canUpgrade} credits={credits} userName={userName} />;
+  return (
+    <AppChrome
+      isAdmin={isAdmin}
+      canUpgrade={canUpgrade}
+      credits={credits}
+      userName={userName}
+      userHandle={userHandle}
+    />
+  );
 }

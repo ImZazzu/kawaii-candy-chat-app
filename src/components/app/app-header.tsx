@@ -6,16 +6,25 @@ import { BotAvatar } from "@/components/shared/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { BRAND_LOGO } from "@/lib/brand";
+import { getProfilePath } from "@/lib/user/handle";
 
 interface AppHeaderProps {
   isAdmin: boolean;
   showMenu: boolean;
   credits: number;
   userName?: string;
+  userHandle?: string | null;
   onMenuClick?: () => void;
 }
 
-export function AppHeader({ isAdmin, showMenu, credits, userName, onMenuClick }: AppHeaderProps) {
+export function AppHeader({
+  isAdmin,
+  showMenu,
+  credits,
+  userName,
+  userHandle,
+  onMenuClick,
+}: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-md">
       <div className="container mx-auto flex h-14 items-center justify-between px-4">
@@ -24,11 +33,26 @@ export function AppHeader({ isAdmin, showMenu, credits, userName, onMenuClick }:
         </Link>
 
         <div className="flex items-center gap-2">
-          {userName && (
-            <div className="hidden items-center gap-2 sm:flex">
+          {userName && userHandle ? (
+            <Link
+              href={getProfilePath(userHandle)}
+              className="hidden items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-muted/50 sm:flex"
+              title="View your profile"
+            >
               <BotAvatar name={userName} size="sm" />
-              <span className="max-w-[120px] truncate text-sm text-muted-foreground">{userName}</span>
-            </div>
+              <span className="max-w-[120px] truncate text-sm text-muted-foreground hover:text-foreground">
+                {userName}
+              </span>
+            </Link>
+          ) : (
+            userName && (
+              <div className="hidden items-center gap-2 sm:flex">
+                <BotAvatar name={userName} size="sm" />
+                <span className="max-w-[120px] truncate text-sm text-muted-foreground">
+                  {userName}
+                </span>
+              </div>
+            )
           )}
           <Link
             href="/upgrade#credits"

@@ -15,6 +15,14 @@ export async function isEmailAvailable(email: string): Promise<boolean> {
   return !existing;
 }
 
+export async function getUserHandleById(userId: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { handle: true },
+  });
+  return user?.handle ?? null;
+}
+
 export async function getUserByHandle(handleParam: string) {
   const handle = parseProfileHandleParam(handleParam);
   return prisma.user.findUnique({

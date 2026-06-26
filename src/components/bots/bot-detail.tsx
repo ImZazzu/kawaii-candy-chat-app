@@ -25,6 +25,7 @@ import { BotCoverImage } from "@/components/bots/bot-cover-image";
 import { BotCommentsSection, BotCommentItem } from "@/components/bots/bot-comments-section";
 import { BotSocialActions } from "@/components/bots/bot-social-actions";
 import { StatPill } from "@/components/shared/stat-pill";
+import { UserProfileLink } from "@/components/shared/user-profile-link";
 
 export interface BotDetailData {
   id: string;
@@ -37,7 +38,7 @@ export interface BotDetailData {
   visibility: string;
   tags: string[];
   creatorId: string;
-  creator: { id: string; name: string | null } | null;
+  creator: { id: string; name: string | null; handle?: string | null } | null;
   _count?: { likes: number; conversations: number };
 }
 
@@ -130,7 +131,12 @@ export function BotDetail({
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{bot.name}</h1>
               {bot.creator && (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Created by {bot.creator.name || "Anonymous"}
+                  Created by{" "}
+                  <UserProfileLink
+                    handle={bot.creator.handle}
+                    name={bot.creator.name}
+                    className="text-muted-foreground"
+                  />
                 </p>
               )}
             </div>
@@ -301,7 +307,11 @@ export function BotDetail({
             <GlowCard className="p-5 sm:p-6">
               <h3 className="font-semibold">Creator</h3>
               <Separator className="my-4" />
-              <p className="text-sm font-medium">{bot.creator.name || "Anonymous"}</p>
+              <UserProfileLink
+                handle={bot.creator.handle}
+                name={bot.creator.name}
+                className="text-sm font-medium"
+              />
             </GlowCard>
           )}
         </aside>

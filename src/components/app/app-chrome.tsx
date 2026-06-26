@@ -9,9 +9,16 @@ interface AppChromeProps {
   canUpgrade: boolean;
   credits: number;
   userName: string;
+  userHandle?: string | null;
 }
 
-export function AppChrome({ isAdmin, canUpgrade, credits, userName }: AppChromeProps) {
+export function AppChrome({
+  isAdmin,
+  canUpgrade,
+  credits,
+  userName,
+  userHandle,
+}: AppChromeProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
@@ -21,12 +28,14 @@ export function AppChrome({ isAdmin, canUpgrade, credits, userName }: AppChromeP
         showMenu
         credits={credits}
         userName={userName}
+        userHandle={userHandle}
         onMenuClick={() => setDrawerOpen(true)}
       />
       <AppDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         canUpgrade={canUpgrade}
+        userHandle={userHandle}
       />
     </>
   );
