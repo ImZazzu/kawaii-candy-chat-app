@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { getBot } from "@/lib/bot/service";
 import { BotForm } from "@/components/bots/bot-form";
 import { PageHeader } from "@/components/shared/page-header";
+import { DISCOVER_MINE, discoverBotPath } from "@/lib/discover/paths";
 
 export default async function EditBotPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -15,11 +16,11 @@ export default async function EditBotPage({ params }: { params: Promise<{ id: st
   const bot = await getBot(id);
 
   if (!bot) {
-    redirect("/bots/mine");
+    redirect(DISCOVER_MINE);
   }
 
   if (bot.creatorId !== session.user.id) {
-    redirect(`/bots/${id}`);
+    redirect(discoverBotPath(id));
   }
 
   return (

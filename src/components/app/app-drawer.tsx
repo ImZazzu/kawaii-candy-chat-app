@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
   Compass,
   Bot,
   PlusCircle,
@@ -18,14 +17,14 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { getProfilePath } from "@/lib/user/handle";
+import { DISCOVER_CREATE, DISCOVER_HOME, DISCOVER_MINE } from "@/lib/discover/paths";
 
 function buildNavItems(userHandle?: string | null) {
   const items = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: "exact" as const },
+    { href: DISCOVER_HOME, label: "Discover", icon: Compass, match: "exact" as const },
     { href: "/chats", label: "Chats", icon: MessageSquare, match: "prefix" as const },
-    { href: "/bots", label: "Discover", icon: Compass, match: "exact" as const },
-    { href: "/bots/mine", label: "My Bots", icon: Bot, match: "prefix" as const },
-    { href: "/bots/create", label: "Create", icon: PlusCircle, match: "prefix" as const },
+    { href: DISCOVER_MINE, label: "My Bots", icon: Bot, match: "prefix" as const },
+    { href: DISCOVER_CREATE, label: "Create", icon: PlusCircle, match: "prefix" as const },
   ];
 
   if (userHandle) {

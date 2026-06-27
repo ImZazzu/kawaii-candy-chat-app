@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { BRAND_LOGO, BRAND_NAME } from "@/lib/brand";
+import { BRAND_NAME } from "@/lib/brand";
+import { SiteLogo } from "@/components/brand/site-logo";
+
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 
 const footerLinks = [
-  { href: "/bots", label: "Discover" },
+  { href: DISCOVER_HOME, label: "Discover" },
   { href: "/register", label: "Sign Up" },
   { href: "/login", label: "Sign In" },
 ];
@@ -13,7 +16,7 @@ export function MarketingFooter() {
       <div className="container mx-auto max-w-6xl">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
-            <p className="text-lg font-bold text-gradient">{BRAND_LOGO}</p>
+            <SiteLogo size="lg" />
             <p className="mt-2 text-sm text-muted-foreground">
               Create AI characters, chat in real time, and grow your audience on {BRAND_NAME}.
             </p>

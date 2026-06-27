@@ -26,6 +26,7 @@ export async function SiteChrome() {
       credits={billingOverview?.credits ?? 0}
       userName={session.user.name ?? session.user.email ?? "User"}
       userHandle={userHandle}
+      showPaymentFailedBanner={billingOverview?.showPaymentFailedBanner ?? false}
     />
   );
 }

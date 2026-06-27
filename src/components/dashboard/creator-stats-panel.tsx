@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DISCOVER_MINE, discoverBotPath } from "@/lib/discover/paths";
 import { GlowCard } from "@/components/glow-card";
 import { Badge } from "@/components/ui/badge";
 
@@ -32,7 +33,7 @@ export function CreatorStatsPanel({
     <section className="mb-10">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Creator stats</h2>
-        <Link href="/bots/mine" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href={DISCOVER_MINE} className="text-sm text-muted-foreground hover:text-foreground">
           All bots
         </Link>
       </div>
@@ -59,7 +60,7 @@ export function CreatorStatsPanel({
         {bots.slice(0, 4).map((bot) => (
           <GlowCard key={bot.id} className="p-4">
             <div className="flex items-start justify-between gap-2">
-              <Link href={`/bots/${bot.id}`} className="font-medium hover:underline">
+              <Link href={discoverBotPath(bot.id)} className="font-medium hover:underline">
                 {bot.name}
               </Link>
               <Badge variant="outline" className="capitalize">

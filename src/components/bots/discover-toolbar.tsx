@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 
 interface DiscoverToolbarProps {
   tags: string[];
@@ -41,7 +42,7 @@ export function DiscoverToolbar({
           params.delete(key);
         }
       }
-      router.push(`/bots?${params.toString()}`);
+      router.push(`${DISCOVER_HOME}?${params.toString()}`);
     },
     [router, searchParams]
   );

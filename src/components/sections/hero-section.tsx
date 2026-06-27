@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { GradientText } from "@/components/gradient-text";
 import { Check } from "lucide-react";
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 
 const trustBullets = [
   "Free tier to get started",
@@ -46,7 +47,7 @@ export function HeroSection() {
             <Link href="/register">Sign Up Free</Link>
           </Button>
           <Button variant="outline" size="lg" asChild className="min-w-[180px]">
-            <Link href="/bots">Explore Characters</Link>
+            <Link href={DISCOVER_HOME}>Explore Characters</Link>
           </Button>
         </div>
 

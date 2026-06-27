@@ -26,6 +26,12 @@ import { BotCommentsSection, BotCommentItem } from "@/components/bots/bot-commen
 import { BotSocialActions } from "@/components/bots/bot-social-actions";
 import { StatPill } from "@/components/shared/stat-pill";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
+import {
+  DISCOVER_HOME,
+  DISCOVER_MINE,
+  discoverBotEditPath,
+  discoverBotPath,
+} from "@/lib/discover/paths";
 
 export interface BotDetailData {
   id: string;
@@ -102,13 +108,13 @@ export function BotDetail({
       return;
     }
 
-    router.push("/bots/mine");
+    router.push(DISCOVER_MINE);
   }
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-1 sm:px-2">
       <Link
-        href="/bots"
+        href={DISCOVER_HOME}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-base hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -264,7 +270,7 @@ export function BotDetail({
               {isOwner && (
                 <>
                   <Button variant="outline" className="w-full" asChild>
-                    <Link href={`/bots/${bot.id}/edit`}>
+                    <Link href={discoverBotEditPath(bot.id)}>
                       <Pencil className="h-4 w-4" />
                       Edit Bot
                     </Link>

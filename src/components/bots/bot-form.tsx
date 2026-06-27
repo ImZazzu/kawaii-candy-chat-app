@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { GlowCard } from "@/components/glow-card";
 import { Separator } from "@/components/ui/separator";
 import { BotImageUpload, uploadBotImage } from "@/components/bots/bot-image-upload";
+import { discoverBotPath } from "@/lib/discover/paths";
 import {
   Select,
   SelectContent,
@@ -103,7 +104,7 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
         await uploadBotImage(bot.id, imageFile);
       }
 
-      router.push(`/bots/${bot.id}`);
+      router.push(discoverBotPath(bot.id));
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);

@@ -174,8 +174,7 @@ export function RegisterFormWizard() {
     return null;
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleRegister() {
     setError(null);
 
     const stepTwoError = validateStepTwo();
@@ -222,11 +221,23 @@ export function RegisterFormWizard() {
 
       setSuccess(true);
       await new Promise((resolve) => setTimeout(resolve, 800));
-      router.push("/bots");
+      router.push("/discover");
       router.refresh();
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
+
+    if (step === 1) {
+      await handleContinue();
+      return;
+    }
+
+    await handleRegister();
   }
 
   if (success) {
@@ -275,175 +286,176 @@ export function RegisterFormWizard() {
         </p>
       </div>
 
-      {step === 1 ? (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-            {emailMessage ? (
-              <p
-                className={cn(
-                  "text-xs",
-                  emailStatus === "available" && "text-green-400",
-                  (emailStatus === "invalid" || emailStatus === "unavailable") && "text-red-400",
-                  emailStatus === "checking" && "text-muted-foreground"
-                )}
-              >
-                {emailMessage}
-              </p>
-            ) : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              autoComplete="new-password"
-            />
-            <PasswordStrength password={password} />
-            <ul className="space-y-1 text-xs text-muted-foreground">
-              <li className={cn("flex items-center gap-2", passwordChecks.minLength && "text-green-400")}>
-                <Check className="h-3 w-3" aria-hidden />
-                8+ characters
-              </li>
-              <li className={cn("flex items-center gap-2", passwordChecks.hasLetter && "text-green-400")}>
-                <Check className="h-3 w-3" aria-hidden />
-                Contains a letter
-              </li>
-              <li className={cn("flex items-center gap-2", passwordChecks.hasNumber && "text-green-400")}>
-                <Check className="h-3 w-3" aria-hidden />
-                Contains a number
-              </li>
-            </ul>
-          </div>
-          {error && (
-            <p className="text-sm text-red-400" role="alert">
-              {error}
-            </p>
-          )}
-          <Button
-            type="button"
-            className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
-            onClick={handleContinue}
-          >
-            Continue
-          </Button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Display name</Label>
-            <Input
-              id="name"
-              name="name"
-              placeholder="How should characters know you?"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="handle">@handle</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                @
-              </span>
+      <form onSubmit={handleFormSubmit} className="space-y-4">
+        {step === 1 ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="handle"
-                name="handle"
-                placeholder="mooncraft"
-                value={handle}
-                onChange={(e) => setHandle(e.target.value.replace(/^@+/, ""))}
-                className="pl-8"
+                id="email"
+                name="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
-                autoComplete="username"
-                spellCheck={false}
+                autoComplete="email"
               />
+              {emailMessage ? (
+                <p
+                  className={cn(
+                    "text-xs",
+                    emailStatus === "available" && "text-green-400",
+                    (emailStatus === "invalid" || emailStatus === "unavailable") && "text-red-400",
+                    emailStatus === "checking" && "text-muted-foreground"
+                  )}
+                >
+                  {emailMessage}
+                </p>
+              ) : null}
             </div>
-            <p className="text-xs text-muted-foreground">{registerHandleHint}</p>
-            {normalizedHandle ? (
-              <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs">
-                <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-400" aria-hidden />
-                <div>
-                  <p className="font-mono text-foreground">
-                    {profileHost}
-                    {getProfilePath(normalizedHandle)}
-                  </p>
-                  {handleMessage ? (
-                    <p
-                      className={cn(
-                        "mt-1",
-                        handleStatus === "available" && "text-green-400",
-                        (handleStatus === "invalid" || handleStatus === "unavailable") && "text-red-400",
-                        handleStatus === "checking" && "text-muted-foreground"
-                      )}
-                    >
-                      {handleMessage}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="age">Age</Label>
-            <Input
-              id="age"
-              name="age"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={120}
-              placeholder="25"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              required
-              autoComplete="off"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-            <Lock className="h-4 w-4 shrink-0 text-violet-400" aria-hidden />
-            Free forever on the starter plan. No credit card.
-          </div>
-
-          {error && (
-            <p className="text-sm text-red-400" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)} disabled={loading}>
-              Back
-            </Button>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+              />
+              <PasswordStrength password={password} />
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                <li className={cn("flex items-center gap-2", passwordChecks.minLength && "text-green-400")}>
+                  <Check className="h-3 w-3" aria-hidden />
+                  8+ characters
+                </li>
+                <li className={cn("flex items-center gap-2", passwordChecks.hasLetter && "text-green-400")}>
+                  <Check className="h-3 w-3" aria-hidden />
+                  Contains a letter
+                </li>
+                <li className={cn("flex items-center gap-2", passwordChecks.hasNumber && "text-green-400")}>
+                  <Check className="h-3 w-3" aria-hidden />
+                  Contains a number
+                </li>
+              </ul>
+            </div>
+            {error && (
+              <p className="text-sm text-red-400" role="alert">
+                {error}
+              </p>
+            )}
             <Button
               type="submit"
-              className="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
-              disabled={loading}
+              className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
             >
-              {loading ? "Setting up your world..." : "Create My Account"}
+              Continue
             </Button>
-          </div>
-        </form>
-      )}
+          </>
+        ) : (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="name">Display name</Label>
+              <Input
+                id="name"
+                name="name"
+                placeholder="How should characters know you?"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="handle">@handle</Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                  @
+                </span>
+                <Input
+                  id="handle"
+                  name="handle"
+                  placeholder="mooncraft"
+                  value={handle}
+                  onChange={(e) => setHandle(e.target.value.replace(/^@+/, ""))}
+                  className="pl-8"
+                  required
+                  autoComplete="username"
+                  spellCheck={false}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{registerHandleHint}</p>
+              {normalizedHandle ? (
+                <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs">
+                  <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-400" aria-hidden />
+                  <div>
+                    <p className="font-mono text-foreground">
+                      {profileHost}
+                      {getProfilePath(normalizedHandle)}
+                    </p>
+                    {handleMessage ? (
+                      <p
+                        className={cn(
+                          "mt-1",
+                          handleStatus === "available" && "text-green-400",
+                          (handleStatus === "invalid" || handleStatus === "unavailable") && "text-red-400",
+                          handleStatus === "checking" && "text-muted-foreground"
+                        )}
+                      >
+                        {handleMessage}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="age">Age</Label>
+              <Input
+                id="age"
+                name="age"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={120}
+                placeholder="25"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                required
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              <Lock className="h-4 w-4 shrink-0 text-violet-400" aria-hidden />
+              Free forever on the starter plan. No credit card.
+            </div>
+
+            {error && (
+              <p className="text-sm text-red-400" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)} disabled={loading}>
+                Back
+              </Button>
+              <Button
+                type="submit"
+                className="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
+                disabled={loading}
+              >
+                {loading ? "Setting up your world..." : "Create My Account"}
+              </Button>
+            </div>
+          </>
+        )}
+      </form>
     </GlowCard>
   );
 }

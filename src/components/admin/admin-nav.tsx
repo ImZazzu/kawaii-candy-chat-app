@@ -59,7 +59,7 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     label: "Content",
     items: [
-      { href: "/admin/bots", label: "Bots", icon: Bot },
+      { href: "/admin/discover", label: "Characters", icon: Bot },
       { href: "/admin/comments", label: "Comments", icon: MessageSquare },
     ],
   },
@@ -113,7 +113,7 @@ export function AdminNav({ onNavigate, className }: AdminNavProps) {
       ))}
       <div className="border-t border-border/50 pt-4">
         <Link
-          href="/"
+          href="/discover"
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >

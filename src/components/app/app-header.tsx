@@ -5,8 +5,9 @@ import { Coins, Menu } from "lucide-react";
 import { BotAvatar } from "@/components/shared/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { BRAND_LOGO } from "@/lib/brand";
+import { SiteLogo } from "@/components/brand/site-logo";
 import { getProfilePath } from "@/lib/user/handle";
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 
 interface AppHeaderProps {
   isAdmin: boolean;
@@ -27,10 +28,8 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-md">
-      <div className="container mx-auto flex h-14 items-center justify-between px-4">
-        <Link href="/dashboard" className="text-sm font-semibold tracking-tight text-gradient">
-          {BRAND_LOGO}
-        </Link>
+      <div className="container mx-auto flex h-16 items-center justify-between px-4">
+        <SiteLogo href={DISCOVER_HOME} size="sm" priority />
 
         <div className="flex items-center gap-2">
           {userName && userHandle ? (

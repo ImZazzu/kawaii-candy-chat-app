@@ -4,6 +4,7 @@ import { BotCard } from "@/components/bots/bot-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
+import { DISCOVER_CREATE, DISCOVER_HOME } from "@/lib/discover/paths";
 
 export async function FeaturedBotsSection() {
   let bots: Awaited<ReturnType<typeof listFeaturedPublicBots>> = [];
@@ -31,7 +32,7 @@ export async function FeaturedBotsSection() {
             title="No public characters yet"
             description="Be the first to create a character and share it with the community."
             actionLabel="Create a Bot"
-            actionHref="/bots/create"
+            actionHref={DISCOVER_CREATE}
           />
         ) : (
           <>
@@ -42,7 +43,7 @@ export async function FeaturedBotsSection() {
             </div>
             <div className="mt-10 text-center">
               <Button variant="outline" size="lg" asChild>
-                <Link href="/bots">Browse all characters</Link>
+                <Link href={DISCOVER_HOME}>Browse all characters</Link>
               </Button>
             </div>
           </>

@@ -1,6 +1,7 @@
 import { BotOff } from "lucide-react";
 import { BotCard, BotCardData } from "@/components/bots/bot-card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { DISCOVER_CREATE } from "@/lib/discover/paths";
 
 interface BotListProps {
   bots: BotCardData[];
@@ -22,7 +23,7 @@ export function BotList({
         title="No bots found"
         description={emptyMessage ?? "No bots match your search."}
         actionLabel="Create a bot"
-        actionHref="/bots/create"
+        actionHref={DISCOVER_CREATE}
       />
     );
   }

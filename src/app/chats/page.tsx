@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 import { auth } from "@/lib/auth";
 import { listConversationsByUser } from "@/lib/chat/repository";
 import { ChatSummaryCard } from "@/components/dashboard/chat-summary-card";
@@ -24,7 +25,7 @@ export default async function ChatsPage() {
           description="Pick up where you left off with any character."
           actions={
             <Button variant="outline" asChild>
-              <Link href="/bots">Discover Bots</Link>
+              <Link href={DISCOVER_HOME}>Discover Bots</Link>
             </Button>
           }
         />
@@ -35,7 +36,7 @@ export default async function ChatsPage() {
             title="No conversations yet"
             description="Start chatting with a character from Discover."
             actionLabel="Discover Bots"
-            actionHref="/bots"
+            actionHref={DISCOVER_HOME}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

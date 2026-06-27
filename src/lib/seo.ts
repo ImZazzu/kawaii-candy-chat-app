@@ -74,6 +74,14 @@ export function buildPageMetadata({
     robots: noIndex
       ? { index: false, follow: false }
       : { index: true, follow: true },
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/favicon.png", type: "image/png", sizes: "32x32" },
+      ],
+      apple: [{ url: "/favicon.png", type: "image/png", sizes: "32x32" }],
+      shortcut: ["/favicon.ico"],
+    },
   };
 }
 

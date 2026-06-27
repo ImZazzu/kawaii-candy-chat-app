@@ -2,9 +2,12 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { listMyBots } from "@/lib/bot/service";
+import { getCreatorStats } from "@/lib/creator/analytics";
 import { BotList } from "@/components/bots/bot-list";
+import { CreatorStatsPanel } from "@/components/dashboard/creator-stats-panel";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { DISCOVER_CREATE } from "@/lib/discover/paths";
 
 export default async function MyBotsPage() {
   const session = await auth();
@@ -12,7 +15,10 @@ export default async function MyBotsPage() {
     redirect("/login");
   }
 
-  const bots = await listMyBots(session.user.id);
+  const [bots, creatorStats] = await Promise.all([
+    listMyBots(session.user.id),
+    getCreatorStats(session.user.id),
+  ]);
 
   return (
     <main className="min-h-screen bg-app-subtle">
@@ -22,9 +28,15 @@ export default async function MyBotsPage() {
           description="Manage the characters you've created."
           actions={
             <Button asChild>
-              <Link href="/bots/create">Create Bot</Link>
+              <Link href={DISCOVER_CREATE}>Create Bot</Link>
             </Button>
           }
+        />
+        <CreatorStatsPanel
+          tipsReceivedCredits={creatorStats.tipsReceivedCredits}
+          tipCount={creatorStats.tipCount}
+          totalChats={creatorStats.totalChats}
+          bots={creatorStats.bots}
         />
         <BotList bots={bots} emptyMessage="You haven't created any bots yet." />
       </div>

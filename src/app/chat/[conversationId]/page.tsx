@@ -17,7 +17,7 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
   const conversation = await getConversationById(conversationId);
 
   if (!conversation || conversation.userId !== session.user.id) {
-    redirect("/bots");
+    redirect("/discover");
   }
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });

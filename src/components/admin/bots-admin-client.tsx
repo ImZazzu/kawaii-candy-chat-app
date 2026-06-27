@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminDataToolbar } from "@/components/admin/admin-data-toolbar";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { discoverBotPath } from "@/lib/discover/paths";
 
 interface BotRow {
   id: string;
@@ -101,6 +103,11 @@ export function BotsAdminClient() {
               ]}
               actions={
                 <>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={discoverBotPath(bot.id)} target="_blank" rel="noopener noreferrer">
+                      View
+                    </Link>
+                  </Button>
                   <select
                     value={bot.visibility}
                     onChange={(e) => patchBot(bot.id, { visibility: e.target.value })}

@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { auth } from "@/lib/auth";
 import { listPublicBots, listPublicBotTags } from "@/lib/bot/service";
+import { getRecentConversationsByUser } from "@/lib/chat/repository";
 import { BotList } from "@/components/bots/bot-list";
 import { DiscoverToolbar } from "@/components/bots/discover-toolbar";
+import { ChatSummaryCard } from "@/components/dashboard/chat-summary-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { DISCOVER_CREATE, DISCOVER_MINE } from "@/lib/discover/paths";
 
-interface PublicBotsPageProps {
+interface DiscoverPageProps {
   searchParams: Promise<{ q?: string; tag?: string; sort?: string }>;
 }
 
-export default async function PublicBotsPage({ searchParams }: PublicBotsPageProps) {
+export default async function DiscoverPage({ searchParams }: DiscoverPageProps) {
   const params = await searchParams;
   const search = params.q?.trim();
   const tag = params.tag?.trim();
@@ -21,9 +25,14 @@ export default async function PublicBotsPage({ searchParams }: PublicBotsPagePro
         ? "trending"
         : "newest";
 
-  const [bots, tags] = await Promise.all([
+  const session = await auth();
+
+  const [bots, tags, recentChats] = await Promise.all([
     listPublicBots({ search, tag, sort }),
     listPublicBotTags(),
+    session?.user?.id
+      ? getRecentConversationsByUser(session.user.id, 3)
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -35,14 +44,30 @@ export default async function PublicBotsPage({ searchParams }: PublicBotsPagePro
           actions={
             <>
               <Button variant="outline" asChild>
-                <Link href="/bots/mine">My Bots</Link>
+                <Link href={DISCOVER_MINE}>My Bots</Link>
               </Button>
               <Button asChild>
-                <Link href="/bots/create">Create Bot</Link>
+                <Link href={DISCOVER_CREATE}>Create Bot</Link>
               </Button>
             </>
           }
         />
+
+        {recentChats.length > 0 && (
+          <section className="mb-8">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Continue chatting</h2>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/chats">View all</Link>
+              </Button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recentChats.map((chat) => (
+                <ChatSummaryCard key={chat.id} chat={chat} />
+              ))}
+            </div>
+          </section>
+        )}
 
         <Suspense fallback={null}>
           <DiscoverToolbar

@@ -15,7 +15,7 @@ const bullets = [
   },
   {
     icon: Wallet,
-    text: "Track tips, chats, and likes on your creator dashboard",
+    text: "Track tips, chats, and likes from your My Bots page",
   },
   {
     icon: MessageSquare,

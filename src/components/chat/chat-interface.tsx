@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { ArrowLeft, MessageSquare, Send, CornerDownRight } from "lucide-react";
+import { discoverBotPath } from "@/lib/discover/paths";
 import { BotAvatar } from "@/components/shared/bot-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -257,7 +258,7 @@ export function ChatInterface({
           <div className="min-w-0">
             <p className="truncate font-semibold">{settings.title?.trim() || botName}</p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Link href={`/bots/${botId}`} className="inline-flex items-center gap-1 hover:text-foreground">
+              <Link href={discoverBotPath(botId)} className="inline-flex items-center gap-1 hover:text-foreground">
                 <ArrowLeft className="h-3 w-3" />
                 Profile
               </Link>

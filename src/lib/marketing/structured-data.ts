@@ -2,6 +2,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { getAppUrl } from "@/lib/billing/app-url";
 import { defaultDescription } from "@/lib/seo";
 import { homepageFaq } from "@/lib/marketing/faq";
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 
 export function buildHomeStructuredData() {
   const base = getAppUrl();
@@ -15,7 +16,7 @@ export function buildHomeStructuredData() {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${base}/bots?q={search_term_string}`,
+        urlTemplate: `${base}${DISCOVER_HOME}?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },

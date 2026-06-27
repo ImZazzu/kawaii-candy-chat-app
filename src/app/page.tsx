@@ -20,7 +20,7 @@ export const metadata = homeMetadata;
 export default async function HomePage() {
   const session = await auth();
   if (session?.user?.id) {
-    redirect("/dashboard");
+    redirect("/discover");
   }
 
   const structuredData = buildHomeStructuredData();

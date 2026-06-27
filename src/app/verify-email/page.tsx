@@ -5,7 +5,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { verifyEmailWithToken } from "@/lib/email/auth-emails";
 import { buildPageMetadata } from "@/lib/seo";
-
+import { DISCOVER_HOME } from "@/lib/discover/paths";
 export const metadata = buildPageMetadata({
   title: "Verify Email",
   description: "Verify your email address for Kawaii Candy.",
@@ -29,7 +29,7 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
             This link is missing or malformed. Request a new verification email from your account.
           </p>
           <Button asChild className="mt-6">
-            <Link href="/bots">Go to Discover</Link>
+            <Link href={DISCOVER_HOME}>Go to Discover</Link>
           </Button>
         </GlowCard>
       </main>
@@ -39,7 +39,7 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
   const result = await verifyEmailWithToken(token);
 
   if (result === "success") {
-    redirect("/bots?verified=1");
+    redirect(`${DISCOVER_HOME}?verified=1`);
   }
 
   return (
@@ -55,7 +55,7 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
             <Link href="/login">Sign in</Link>
           </Button>
           <Button asChild>
-            <Link href="/bots">Go to Discover</Link>
+            <Link href={DISCOVER_HOME}>Go to Discover</Link>
           </Button>
         </div>
       </GlowCard>

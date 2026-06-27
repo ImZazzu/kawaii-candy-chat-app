@@ -43,7 +43,7 @@ const features = [
     icon: Wallet,
     title: "Grow your audience",
     description:
-      "Track chats, likes, and tips on your dashboard as you publish characters and build a fanbase.",
+      "Track chats, likes, and tips on My Bots as you publish characters and build a fanbase.",
   },
 ];
 

@@ -6,6 +6,7 @@ import { BotCoverImage } from "@/components/bots/bot-cover-image";
 import { StatPill } from "@/components/shared/stat-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { discoverBotPath } from "@/lib/discover/paths";
 import { cn } from "@/lib/utils";
 
 export interface BotCardData {
@@ -38,7 +39,7 @@ export function BotCard({
   const likes = bot._count?.likes ?? 0;
   const chats = bot._count?.conversations ?? 0;
   const tags = bot.tags ?? [];
-  const botHref = `/bots/${bot.id}`;
+  const botHref = discoverBotPath(bot.id);
 
   return (
     <GlowCard className={cn("group flex h-full flex-col", isCompact ? "p-3" : "p-4", className)}>
