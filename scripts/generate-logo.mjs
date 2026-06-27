@@ -17,6 +17,25 @@ const src = join(
 );
 
 const BLACK_THRESHOLD = 48;
+const WHITE_THRESHOLD = 190;
+const LIGHT_GRAY_LUMINANCE = 170;
+const LIGHT_GRAY_CHROMA = 45;
+
+function shouldMakeTransparent(r, g, b) {
+  if (r <= BLACK_THRESHOLD && g <= BLACK_THRESHOLD && b <= BLACK_THRESHOLD) {
+    return true;
+  }
+
+  if (r >= WHITE_THRESHOLD && g >= WHITE_THRESHOLD && b >= WHITE_THRESHOLD) {
+    return true;
+  }
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const luminance = (r + g + b) / 3;
+
+  return luminance > LIGHT_GRAY_LUMINANCE && max - min < LIGHT_GRAY_CHROMA;
+}
 
 const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const pixels = new Uint8Array(data);
@@ -25,7 +44,7 @@ for (let i = 0; i < pixels.length; i += 4) {
   const r = pixels[i];
   const g = pixels[i + 1];
   const b = pixels[i + 2];
-  if (r <= BLACK_THRESHOLD && g <= BLACK_THRESHOLD && b <= BLACK_THRESHOLD) {
+  if (shouldMakeTransparent(r, g, b)) {
     pixels[i + 3] = 0;
   }
 }
