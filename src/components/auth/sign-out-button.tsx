@@ -1,11 +1,21 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 
-export function SignOutButton() {
+interface SignOutButtonProps {
+  className?: string;
+  size?: ButtonProps["size"];
+}
+
+export function SignOutButton({ className, size = "default" }: SignOutButtonProps) {
   return (
-    <Button variant="outline" onClick={() => signOut({ callbackUrl: "/login" })}>
+    <Button
+      variant="outline"
+      size={size}
+      className={className}
+      onClick={() => signOut({ callbackUrl: "/login" })}
+    >
       Sign out
     </Button>
   );

@@ -7,12 +7,12 @@ type SiteLogoSize = "sm" | "md" | "lg";
 
 /** Logo height leaves 8px padding above/below inside the nav bar (py-2 on wrapper). */
 const sizeClasses: Record<SiteLogoSize, string> = {
-  sm: "h-12 w-auto max-w-[min(92vw,32rem)]",
-  md: "h-12 w-auto max-w-[min(92vw,36rem)]",
-  lg: "h-12 w-auto max-w-[min(92vw,40rem)]",
+  sm: "h-8 w-auto max-w-full sm:h-12",
+  md: "h-8 w-auto max-w-full sm:h-12",
+  lg: "h-10 w-auto max-w-full sm:h-12",
 };
 
-const wrapperClass = "inline-flex shrink-0 items-center py-2";
+const wrapperClass = "inline-flex min-w-0 max-w-full shrink items-center py-2";
 
 interface SiteLogoProps {
   href?: string;
