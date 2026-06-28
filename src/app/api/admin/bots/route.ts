@@ -10,6 +10,8 @@ export async function GET(req: Request) {
     const result = await listAdminBots({
       q: searchParams.get("q") ?? undefined,
       visibility: searchParams.get("visibility") ?? undefined,
+      featured: searchParams.get("featured") ?? undefined,
+      badge: searchParams.get("badge") ?? undefined,
       page: Number(searchParams.get("page") ?? 1),
       limit: Number(searchParams.get("limit") ?? 25),
     });

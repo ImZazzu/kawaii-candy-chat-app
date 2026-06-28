@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/db";
+import { getRecentBadgeCutoff } from "@/lib/bot/card-meta";
 import type { Prisma } from "@prisma/client";
 
 export interface ListAdminBotsParams {
   q?: string;
   visibility?: string;
+  featured?: string;
+  badge?: string;
   page?: number;
   limit?: number;
 }
@@ -15,11 +18,23 @@ export async function listAdminBots(params: ListAdminBotsParams = {}) {
 
   const where: Prisma.BotWhereInput = {};
   if (params.visibility && params.visibility !== "all") where.visibility = params.visibility;
+  if (params.featured === "featured") where.isFeatured = true;
   if (params.q?.trim()) {
     const q = params.q.trim();
     where.OR = [
       { name: { contains: q, mode: "insensitive" } },
       { tags: { has: q } },
+    ];
+  }
+
+  const weekAgo = getRecentBadgeCutoff();
+  if (params.badge === "new") {
+    where.createdAt = { gte: weekAgo };
+  } else if (params.badge === "updated") {
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+      { createdAt: { lt: weekAgo } },
+      { updatedAt: { gte: weekAgo } },
     ];
   }
 

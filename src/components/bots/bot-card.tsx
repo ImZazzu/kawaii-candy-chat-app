@@ -61,7 +61,11 @@ export function BotCard({
             <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
               {bot.name}
             </h3>
-            <BotStatusBadges createdAt={bot.createdAt} isFeatured={bot.isFeatured} />
+            <BotStatusBadges
+              createdAt={bot.createdAt}
+              updatedAt={bot.updatedAt}
+              isFeatured={bot.isFeatured}
+            />
           </div>
 
           <BotCoverImage

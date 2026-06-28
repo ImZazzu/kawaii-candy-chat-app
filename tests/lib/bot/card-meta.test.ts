@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 import {
   formatRelativeUpdatedAt,
   isNewBot,
+  isRecentlyUpdated,
   splitTagsForDisplay,
 } from "@/lib/bot/card-meta";
 
@@ -15,6 +16,33 @@ test("isNewBot returns false after seven days", () => {
   const now = new Date("2026-06-21T12:00:00Z");
   const createdAt = new Date("2026-06-01T12:00:00Z");
   expect(isNewBot(createdAt, now)).toBe(false);
+});
+
+test("isRecentlyUpdated returns true for old bot edited recently", () => {
+  const now = new Date("2026-06-21T12:00:00Z");
+  const createdAt = new Date("2026-06-11T12:00:00Z");
+  const updatedAt = new Date("2026-06-19T12:00:00Z");
+  expect(isRecentlyUpdated(updatedAt, createdAt, now)).toBe(true);
+});
+
+test("isRecentlyUpdated returns false for bot still in New window", () => {
+  const now = new Date("2026-06-21T12:00:00Z");
+  const createdAt = new Date("2026-06-18T12:00:00Z");
+  const updatedAt = new Date("2026-06-21T10:00:00Z");
+  expect(isRecentlyUpdated(updatedAt, createdAt, now)).toBe(false);
+});
+
+test("isRecentlyUpdated returns false when edit is not recent", () => {
+  const now = new Date("2026-06-21T12:00:00Z");
+  const createdAt = new Date("2026-05-01T12:00:00Z");
+  const updatedAt = new Date("2026-06-01T12:00:00Z");
+  expect(isRecentlyUpdated(updatedAt, createdAt, now)).toBe(false);
+});
+
+test("isRecentlyUpdated returns false when updatedAt equals createdAt", () => {
+  const now = new Date("2026-06-21T12:00:00Z");
+  const createdAt = new Date("2026-05-01T12:00:00Z");
+  expect(isRecentlyUpdated(createdAt, createdAt, now)).toBe(false);
 });
 
 test("formatRelativeUpdatedAt uses compact units", () => {

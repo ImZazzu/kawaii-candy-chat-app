@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { AdminDataToolbar } from "@/components/admin/admin-data-toolbar";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
+import { BotStatusBadges } from "@/components/bots/bot-meta-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { discoverBotPath } from "@/lib/discover/paths";
@@ -16,14 +18,38 @@ interface BotRow {
   isFeatured: boolean;
   tags: string[];
   createdAt: string;
+  updatedAt: string;
   creator: { email: string; name: string | null };
   _count: { likes: number; comments: number };
+}
+
+function BadgeLegend() {
+  return (
+    <div className="mb-4 rounded-lg border border-border/60 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+      <p className="mb-2 font-medium text-foreground">Badge guide</p>
+      <ul className="space-y-1 text-xs sm:text-sm">
+        <li>
+          <span className="font-medium text-emerald-400">New</span> — automatic; created in the last 7 days
+        </li>
+        <li>
+          <span className="font-medium text-sky-400">Updated</span> — automatic; created more than 7 days ago
+          and edited in the last 7 days
+        </li>
+        <li>
+          <span className="font-medium text-amber-400">Featured</span> — manual; toggle below; surfaces on the
+          homepage featured section
+        </li>
+      </ul>
+    </div>
+  );
 }
 
 export function BotsAdminClient() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [visibility, setVisibility] = useState("all");
+  const [featured, setFeatured] = useState("all");
+  const [badge, setBadge] = useState("all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ bots: BotRow[]; total: number; limit: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,11 +59,13 @@ export function BotsAdminClient() {
     const params = new URLSearchParams({ page: String(page), limit: "25" });
     if (search.trim()) params.set("q", search.trim());
     if (visibility !== "all") params.set("visibility", visibility);
+    if (featured !== "all") params.set("featured", featured);
+    if (badge !== "all") params.set("badge", badge);
     const res = await fetch(`/api/admin/bots?${params}`);
     const json = await res.json();
     if (res.ok) setData(json);
     setLoading(false);
-  }, [search, visibility, page]);
+  }, [search, visibility, featured, badge, page]);
 
   useEffect(() => {
     const t = setTimeout(fetchBots, search ? 300 : 0);
@@ -65,25 +93,63 @@ export function BotsAdminClient() {
 
   return (
     <div>
+      <BadgeLegend />
       <AdminDataToolbar
         search={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1); }}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
         searchPlaceholder="Search bot name or tag..."
         total={data?.total}
-        filters={[{
-          id: "visibility",
-          label: "Visibility",
-          value: visibility,
-          onChange: (v) => { setVisibility(v); setPage(1); },
-          options: [
-            { value: "all", label: "All" },
-            { value: "public", label: "Public" },
-            { value: "private", label: "Private" },
-            { value: "unlisted", label: "Unlisted" },
-          ],
-        }]}
+        filters={[
+          {
+            id: "visibility",
+            label: "Visibility",
+            value: visibility,
+            onChange: (v) => {
+              setVisibility(v);
+              setPage(1);
+            },
+            options: [
+              { value: "all", label: "All visibility" },
+              { value: "public", label: "Public" },
+              { value: "private", label: "Private" },
+              { value: "unlisted", label: "Unlisted" },
+            ],
+          },
+          {
+            id: "featured",
+            label: "Featured",
+            value: featured,
+            onChange: (v) => {
+              setFeatured(v);
+              setPage(1);
+            },
+            options: [
+              { value: "all", label: "All bots" },
+              { value: "featured", label: "Featured only" },
+            ],
+          },
+          {
+            id: "badge",
+            label: "Badge",
+            value: badge,
+            onChange: (v) => {
+              setBadge(v);
+              setPage(1);
+            },
+            options: [
+              { value: "all", label: "All badges" },
+              { value: "new", label: "New (7d)" },
+              { value: "updated", label: "Recently updated (7d)" },
+            ],
+          },
+        ]}
       />
-      {loading && !data ? <p className="text-sm text-muted-foreground">Loading...</p> : (
+      {loading && !data ? (
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      ) : (
         <div className="space-y-3">
           {data?.bots.map((bot) => (
             <AdminEntityCard
@@ -93,13 +159,18 @@ export function BotsAdminClient() {
               badges={
                 <>
                   <Badge variant="outline">{bot.visibility}</Badge>
-                  {bot.isFeatured ? <Badge>featured</Badge> : null}
+                  <BotStatusBadges
+                    createdAt={bot.createdAt}
+                    updatedAt={bot.updatedAt}
+                    isFeatured={bot.isFeatured}
+                  />
                 </>
               }
               meta={[
                 { label: "Likes", value: bot._count.likes },
                 { label: "Comments", value: bot._count.comments },
                 { label: "Created", value: new Date(bot.createdAt).toLocaleDateString() },
+                { label: "Updated", value: new Date(bot.updatedAt).toLocaleDateString() },
               ]}
               actions={
                 <>
@@ -117,10 +188,17 @@ export function BotsAdminClient() {
                     <option value="private">private</option>
                     <option value="unlisted">unlisted</option>
                   </select>
-                  <Button size="sm" variant="outline" onClick={() => patchBot(bot.id, { isFeatured: !bot.isFeatured })}>
-                    {bot.isFeatured ? "Unfeature" : "Feature"}
+                  <Button
+                    size="sm"
+                    variant={bot.isFeatured ? "default" : "outline"}
+                    onClick={() => patchBot(bot.id, { isFeatured: !bot.isFeatured })}
+                  >
+                    <Sparkles className="mr-1 h-3.5 w-3.5" />
+                    {bot.isFeatured ? "Remove featured" : "Featured"}
                   </Button>
-                  <Button size="sm" variant="destructive" onClick={() => removeBot(bot.id)}>Delete</Button>
+                  <Button size="sm" variant="destructive" onClick={() => removeBot(bot.id)}>
+                    Delete
+                  </Button>
                 </>
               }
             />
@@ -129,9 +207,20 @@ export function BotsAdminClient() {
       )}
       {totalPages > 1 ? (
         <div className="mt-6 flex justify-center gap-2">
-          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-          <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
-          <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
+          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next
+          </Button>
         </div>
       ) : null}
     </div>

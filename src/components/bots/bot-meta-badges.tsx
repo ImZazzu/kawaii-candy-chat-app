@@ -1,19 +1,27 @@
-import { MessageCircle, Sparkles } from "lucide-react";
+import { MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatRelativeUpdatedAt, isNewBot } from "@/lib/bot/card-meta";
+import { formatRelativeUpdatedAt, isNewBot, isRecentlyUpdated } from "@/lib/bot/card-meta";
 import { cn } from "@/lib/utils";
 
 interface BotStatusBadgesProps {
   createdAt?: string | Date;
+  updatedAt?: string | Date;
   isFeatured?: boolean;
   className?: string;
 }
 
-export function BotStatusBadges({ createdAt, isFeatured, className }: BotStatusBadgesProps) {
+export function BotStatusBadges({
+  createdAt,
+  updatedAt,
+  isFeatured,
+  className,
+}: BotStatusBadgesProps) {
   const showNewBadge = createdAt ? isNewBot(createdAt) : false;
+  const showUpdatedBadge =
+    createdAt && updatedAt ? isRecentlyUpdated(updatedAt, createdAt) : false;
   const showFeaturedBadge = Boolean(isFeatured);
 
-  if (!showNewBadge && !showFeaturedBadge) {
+  if (!showNewBadge && !showUpdatedBadge && !showFeaturedBadge) {
     return null;
   }
 
@@ -22,6 +30,15 @@ export function BotStatusBadges({ createdAt, isFeatured, className }: BotStatusB
       {showNewBadge && (
         <Badge className="h-5 bg-emerald-600/90 px-1.5 text-[10px] text-white hover:bg-emerald-600/90">
           New
+        </Badge>
+      )}
+      {showUpdatedBadge && (
+        <Badge
+          variant="outline"
+          className="h-5 gap-0.5 border-sky-500/40 bg-sky-500/10 px-1.5 text-[10px] text-sky-200"
+        >
+          <RefreshCw className="h-2.5 w-2.5" />
+          Updated
         </Badge>
       )}
       {showFeaturedBadge && (

@@ -1,11 +1,28 @@
-const NEW_BOT_DAYS = 7;
+export const RECENT_BADGE_DAYS = 7;
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
 
+export function getRecentBadgeCutoff(now = new Date()): Date {
+  return new Date(now.getTime() - RECENT_BADGE_DAYS * MS_PER_DAY);
+}
+
 export function isNewBot(createdAt: Date | string, now = new Date()): boolean {
   const created = new Date(createdAt);
-  return now.getTime() - created.getTime() < NEW_BOT_DAYS * MS_PER_DAY;
+  return now.getTime() - created.getTime() < RECENT_BADGE_DAYS * MS_PER_DAY;
+}
+
+export function isRecentlyUpdated(
+  updatedAt: Date | string,
+  createdAt: Date | string,
+  now = new Date()
+): boolean {
+  const created = new Date(createdAt);
+  const updated = new Date(updatedAt);
+  const nowMs = now.getTime();
+  const isPastNewWindow = nowMs - created.getTime() >= RECENT_BADGE_DAYS * MS_PER_DAY;
+  const editedRecently = nowMs - updated.getTime() < RECENT_BADGE_DAYS * MS_PER_DAY;
+  return isPastNewWindow && editedRecently && updated.getTime() > created.getTime();
 }
 
 export function formatRelativeUpdatedAt(updatedAt: Date | string, now = new Date()): string {

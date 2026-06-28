@@ -170,7 +170,11 @@ export function BotDetail({
                 <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
                   <GradientText as="span">{bot.name}</GradientText>
                 </h1>
-                <BotStatusBadges createdAt={bot.createdAt} isFeatured={bot.isFeatured} />
+                <BotStatusBadges
+                  createdAt={bot.createdAt}
+                  updatedAt={bot.updatedAt}
+                  isFeatured={bot.isFeatured}
+                />
               </div>
 
               {bot.creator && (
