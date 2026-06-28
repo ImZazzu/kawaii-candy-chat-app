@@ -27,6 +27,7 @@ interface BotSocialActionsProps {
   initialLikeCount: number;
   initialCredits: number;
   layout?: "row" | "stack";
+  showLike?: boolean;
 }
 
 const PRESET_TIPS = [1, 5, 10];
@@ -40,6 +41,7 @@ export function BotSocialActions({
   initialLikeCount,
   initialCredits,
   layout = "row",
+  showLike = true,
 }: BotSocialActionsProps) {
   const router = useRouter();
   const [credits, setCredits] = useState(initialCredits);
@@ -75,14 +77,16 @@ export function BotSocialActions({
 
   return (
     <div className={cn("flex gap-2", layout === "stack" ? "flex-col" : "flex-wrap items-center")}>
-      <BotLikeButton
-        botId={botId}
-        initialLiked={initialLiked}
-        initialCount={initialLikeCount}
-        isLoggedIn={isLoggedIn}
-        size="sm"
-        showLabel
-      />
+      {showLike && (
+        <BotLikeButton
+          botId={botId}
+          initialLiked={initialLiked}
+          initialCount={initialLikeCount}
+          isLoggedIn={isLoggedIn}
+          size="sm"
+          showLabel
+        />
+      )}
 
       {canTip ? (
         <Dialog open={tipOpen} onOpenChange={setTipOpen}>

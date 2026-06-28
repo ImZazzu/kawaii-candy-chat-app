@@ -3,7 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Heart, Loader2, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Brain,
+  Loader2,
+  MessageSquare,
+  MessagesSquare,
+  Pencil,
+  Shield,
+  Trash2,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,18 +28,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlowCard } from "@/components/glow-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BotCoverImage } from "@/components/bots/bot-cover-image";
 import { BotCommentsSection, BotCommentItem } from "@/components/bots/bot-comments-section";
+import { BotCreatorCard } from "@/components/bots/bot-creator-card";
+import { BotLikeButton } from "@/components/bots/bot-like-button";
+import { BotMetaLine, BotStatusBadges } from "@/components/bots/bot-meta-badges";
 import { BotSocialActions } from "@/components/bots/bot-social-actions";
+import { GradientText } from "@/components/gradient-text";
 import { StatPill } from "@/components/shared/stat-pill";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
+import { splitTagsForDisplay } from "@/lib/bot/card-meta";
 import {
   DISCOVER_HOME,
   DISCOVER_MINE,
   discoverBotEditPath,
-  discoverBotPath,
 } from "@/lib/discover/paths";
 
 export interface BotDetailData {
@@ -43,9 +55,12 @@ export interface BotDetailData {
   exampleDialogues: string;
   visibility: string;
   tags: string[];
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
+  isFeatured?: boolean;
   creatorId: string;
   creator: { id: string; name: string | null; handle?: string | null } | null;
-  _count?: { likes: number; conversations: number };
+  _count?: { likes: number; conversations: number; comments?: number };
 }
 
 interface BotDetailProps {
@@ -56,6 +71,19 @@ interface BotDetailProps {
   currentUserCredits: number;
   initialComments: BotCommentItem[];
   commentCount: number;
+}
+
+function ContentPanel({ label, content }: { label: string; content: string }) {
+  return (
+    <div className="rounded-xl border border-border/50 bg-muted/15 p-5">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <ScrollArea className="max-h-96">
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{content}</p>
+      </ScrollArea>
+    </div>
+  );
 }
 
 export function BotDetail({
@@ -74,6 +102,9 @@ export function BotDetail({
 
   const likes = bot._count?.likes ?? 0;
   const chats = bot._count?.conversations ?? 0;
+  const comments = bot._count?.comments ?? commentCount;
+  const tags = bot.tags ?? [];
+  const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, 4);
 
   async function startChat() {
     setStartingChat(true);
@@ -112,130 +143,144 @@ export function BotDetail({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-1 sm:px-2">
+    <div className="mx-auto max-w-5xl space-y-6">
       <Link
         href={DISCOVER_HOME}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-base hover:text-foreground"
+        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-3.5 w-3.5" />
         Back to Discover
       </Link>
 
       <GlowCard className="overflow-hidden p-0">
-        <div className="h-1.5 bg-gradient-to-r from-violet-600/80 via-fuchsia-600/60 to-violet-600/80" />
-        <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[220px_1fr] md:items-start">
+        <div className="h-1 bg-gradient-to-r from-violet-600/80 via-fuchsia-600/60 to-violet-600/80" />
+        <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-[200px_1fr] md:items-start">
           <BotCoverImage
             name={bot.name}
             imageUrl={bot.imageUrl}
-            aspectClass="aspect-[4/5]"
+            aspectClass="aspect-[3/4]"
             priority
-            className="mx-auto w-full max-w-[220px]"
+            className="mx-auto w-full max-w-[200px]"
           />
 
           <div className="flex min-w-0 flex-col gap-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{bot.name}</h1>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-start gap-2">
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  <GradientText as="span">{bot.name}</GradientText>
+                </h1>
+                <BotStatusBadges createdAt={bot.createdAt} isFeatured={bot.isFeatured} />
+              </div>
+
               {bot.creator && (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Created by{" "}
                   <UserProfileLink
                     handle={bot.creator.handle}
                     name={bot.creator.name}
                     preferHandle
-                    className="text-muted-foreground"
+                    className="text-violet-300 hover:text-violet-200"
                   />
                 </p>
               )}
             </div>
 
             {bot.description && (
-              <p className="text-sm leading-relaxed text-muted-foreground">{bot.description}</p>
+              <p className="text-sm leading-relaxed text-foreground/80">{bot.description}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <StatPill icon={Heart} value={likes} label="likes" />
-              <StatPill icon={MessageSquare} value={chats} label="chats" />
+              <BotLikeButton
+                botId={bot.id}
+                initialLiked={likedByCurrentUser}
+                initialCount={likes}
+                isLoggedIn={isLoggedIn}
+                size="xs"
+              />
+              <StatPill icon={MessageSquare} value={chats} label="chats" className="px-2 py-0.5" />
               <Badge variant="outline" className="capitalize">
                 {bot.visibility}
               </Badge>
-              {bot.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="capitalize">
+              {visibleTags.map((tag) => (
+                <Badge
+                  key={tag}
+                  variant="secondary"
+                  className="bg-violet-600/10 capitalize text-violet-200"
+                >
                   {tag}
                 </Badge>
               ))}
+              {tagOverflow > 0 && (
+                <Badge variant="outline" className="text-muted-foreground">
+                  +{tagOverflow}
+                </Badge>
+              )}
             </div>
 
-            <BotSocialActions
-              botId={bot.id}
-              creatorId={bot.creatorId}
-              isLoggedIn={isLoggedIn}
-              isOwner={isOwner}
-              initialLiked={likedByCurrentUser}
-              initialLikeCount={likes}
-              initialCredits={currentUserCredits}
+            <BotMetaLine
+              updatedAt={bot.updatedAt}
+              commentCount={comments}
+              className="text-xs"
             />
 
-            <Button
-              size="lg"
-              className="w-full sm:w-auto bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500"
-              onClick={startChat}
-              disabled={startingChat}
-            >
-              {startingChat ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Starting...
-                </>
-              ) : (
-                "Start Chat"
-              )}
-            </Button>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                size="lg"
+                className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500"
+                onClick={startChat}
+                disabled={startingChat}
+              >
+                {startingChat ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Starting...
+                  </>
+                ) : (
+                  "Start Chat"
+                )}
+              </Button>
+            </div>
 
             {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           </div>
         </div>
       </GlowCard>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0 space-y-6">
-          <Tabs defaultValue="personality" className="max-w-2xl">
-            <TabsList>
-              <TabsTrigger value="personality">Personality</TabsTrigger>
-              {bot.rules && <TabsTrigger value="rules">Rules</TabsTrigger>}
-              {bot.exampleDialogues && <TabsTrigger value="examples">Examples</TabsTrigger>}
+          <Tabs defaultValue="personality">
+            <TabsList variant="line" className="h-7 w-fit gap-0.5">
+              <TabsTrigger value="personality" className="h-7 px-2.5 text-xs">
+                <Brain className="h-3.5 w-3.5" />
+                Personality
+              </TabsTrigger>
+              {bot.rules && (
+                <TabsTrigger value="rules" className="h-7 px-2.5 text-xs">
+                  <Shield className="h-3.5 w-3.5" />
+                  Rules
+                </TabsTrigger>
+              )}
+              {bot.exampleDialogues && (
+                <TabsTrigger value="examples" className="h-7 px-2.5 text-xs">
+                  <MessagesSquare className="h-3.5 w-3.5" />
+                  Examples
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="personality" className="mt-4">
-              <GlowCard className="p-5 sm:p-6">
-                <ScrollArea className="max-h-80">
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                    {bot.systemPrompt}
-                  </p>
-                </ScrollArea>
-              </GlowCard>
+              <ContentPanel label="Personality" content={bot.systemPrompt} />
             </TabsContent>
 
             {bot.rules && (
               <TabsContent value="rules" className="mt-4">
-                <GlowCard className="p-5 sm:p-6">
-                  <ScrollArea className="max-h-80">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                      {bot.rules}
-                    </p>
-                  </ScrollArea>
-                </GlowCard>
+                <ContentPanel label="Behavior rules" content={bot.rules} />
               </TabsContent>
             )}
 
             {bot.exampleDialogues && (
               <TabsContent value="examples" className="mt-4">
-                <GlowCard className="p-5 sm:p-6">
-                  <ScrollArea className="max-h-80">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-                      {bot.exampleDialogues}
-                    </p>
-                  </ScrollArea>
-                </GlowCard>
+                <ContentPanel label="Example dialogues" content={bot.exampleDialogues} />
               </TabsContent>
             )}
           </Tabs>
@@ -248,78 +293,68 @@ export function BotDetail({
           />
         </div>
 
-        <aside className="w-full max-w-sm space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <GlowCard className="p-5 sm:p-6">
-            <h3 className="font-semibold">Quick actions</h3>
-            <Separator className="my-4" />
-            <div className="space-y-3">
-              <Button className="w-full" onClick={startChat} disabled={startingChat}>
-                {startingChat ? "Starting..." : "Start Chat"}
-              </Button>
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          {bot.creator && <BotCreatorCard creator={bot.creator} />}
 
-              <BotSocialActions
-                botId={bot.id}
-                creatorId={bot.creatorId}
-                isLoggedIn={isLoggedIn}
-                isOwner={isOwner}
-                initialLiked={likedByCurrentUser}
-                initialLikeCount={likes}
-                initialCredits={currentUserCredits}
-                layout="stack"
-              />
-
-              {isOwner && (
-                <>
-                  <Button variant="outline" className="w-full" asChild>
-                    <Link href={discoverBotEditPath(bot.id)}>
-                      <Pencil className="h-4 w-4" />
-                      Edit Bot
-                    </Link>
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger
-                      render={
-                        <Button variant="destructive" className="w-full" disabled={deleting}>
-                          <Trash2 className="h-4 w-4" />
-                          Delete Bot
-                        </Button>
-                      }
-                    />
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete {bot.name}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently delete the bot and all associated conversations. This
-                          action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          onClick={deleteBot}
-                          disabled={deleting}
-                        >
-                          {deleting ? "Deleting..." : "Delete"}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </>
-              )}
-            </div>
+          <GlowCard className="p-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Support
+            </h3>
+            <BotSocialActions
+              botId={bot.id}
+              creatorId={bot.creatorId}
+              isLoggedIn={isLoggedIn}
+              isOwner={isOwner}
+              initialLiked={likedByCurrentUser}
+              initialLikeCount={likes}
+              initialCredits={currentUserCredits}
+              layout="stack"
+              showLike={false}
+            />
           </GlowCard>
 
-          {bot.creator && (
-            <GlowCard className="p-5 sm:p-6">
-              <h3 className="font-semibold">Creator</h3>
-              <Separator className="my-4" />
-              <UserProfileLink
-                handle={bot.creator.handle}
-                name={bot.creator.name}
-                preferHandle
-                className="text-sm font-medium"
-              />
+          {isOwner && (
+            <GlowCard className="p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Manage
+              </h3>
+              <div className="space-y-2">
+                <Button variant="outline" className="w-full" asChild>
+                  <Link href={discoverBotEditPath(bot.id)}>
+                    <Pencil className="h-4 w-4" />
+                    Edit Bot
+                  </Link>
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger
+                    render={
+                      <Button variant="destructive" className="w-full" disabled={deleting}>
+                        <Trash2 className="h-4 w-4" />
+                        Delete Bot
+                      </Button>
+                    }
+                  />
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete {bot.name}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete the bot and all associated conversations. This
+                        action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        variant="destructive"
+                        onClick={deleteBot}
+                        disabled={deleting}
+                      >
+                        {deleting ? "Deleting..." : "Delete"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </GlowCard>
           )}
         </aside>

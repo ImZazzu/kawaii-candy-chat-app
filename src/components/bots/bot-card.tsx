@@ -1,18 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, MessageCircle, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { GlowCard } from "@/components/glow-card";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
 import { BotCoverImage } from "@/components/bots/bot-cover-image";
 import { BotLikeButton } from "@/components/bots/bot-like-button";
+import { BotMetaLine, BotStatusBadges } from "@/components/bots/bot-meta-badges";
 import { StatPill } from "@/components/shared/stat-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  formatRelativeUpdatedAt,
-  getVisibleTagCount,
-  isNewBot,
-  splitTagsForDisplay,
-} from "@/lib/bot/card-meta";
+import { getVisibleTagCount, splitTagsForDisplay } from "@/lib/bot/card-meta";
 import { discoverBotPath } from "@/lib/discover/paths";
 import { cn } from "@/lib/utils";
 
@@ -56,41 +52,16 @@ export function BotCard({
   const botHref = discoverBotPath(bot.id);
   const maxVisibleTags = getVisibleTagCount(isCompact);
   const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, maxVisibleTags);
-  const showNewBadge = bot.createdAt ? isNewBot(bot.createdAt) : false;
-  const showFeaturedBadge = Boolean(bot.isFeatured);
-  const updatedLabel = bot.updatedAt ? formatRelativeUpdatedAt(bot.updatedAt) : null;
 
   return (
     <GlowCard className={cn("group flex h-full flex-col", isCompact ? "p-2.5" : "p-3", className)}>
       <div className="flex flex-1 flex-col">
         <Link href={botHref} className="flex flex-col outline-none">
           <div className="mb-2 flex items-start justify-between gap-2">
-            <h3
-              className={cn(
-                "min-w-0 flex-1 truncate font-semibold leading-tight",
-                isCompact ? "text-sm" : "text-sm"
-              )}
-            >
+            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
               {bot.name}
             </h3>
-            {(showNewBadge || showFeaturedBadge) && (
-              <div className="flex shrink-0 items-center gap-1">
-                {showNewBadge && (
-                  <Badge className="h-5 bg-emerald-600/90 px-1.5 text-[10px] text-white hover:bg-emerald-600/90">
-                    New
-                  </Badge>
-                )}
-                {showFeaturedBadge && (
-                  <Badge
-                    variant="outline"
-                    className="h-5 gap-0.5 border-amber-500/40 bg-amber-500/10 px-1.5 text-[10px] text-amber-200"
-                  >
-                    <Sparkles className="h-2.5 w-2.5" />
-                    Featured
-                  </Badge>
-                )}
-              </div>
-            )}
+            <BotStatusBadges createdAt={bot.createdAt} isFeatured={bot.isFeatured} />
           </div>
 
           <BotCoverImage
@@ -130,7 +101,7 @@ export function BotCard({
               <Badge
                 key={tag}
                 variant="secondary"
-                className="bg-violet-600/10 text-[10px] text-violet-200 capitalize"
+                className="bg-violet-600/10 text-[10px] capitalize text-violet-200"
               >
                 {tag}
               </Badge>
@@ -143,18 +114,11 @@ export function BotCard({
           </div>
         </Link>
 
-        {(updatedLabel || comments > 0) && (
-          <p className="mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-            {updatedLabel && <span>{updatedLabel}</span>}
-            {updatedLabel && comments > 0 && <span aria-hidden>·</span>}
-            {comments > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <MessageCircle className="h-3 w-3" />
-                {comments} {comments === 1 ? "comment" : "comments"}
-              </span>
-            )}
-          </p>
-        )}
+        <BotMetaLine
+          updatedAt={bot.updatedAt}
+          commentCount={comments}
+          className="mb-2.5"
+        />
       </div>
 
       <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5">
