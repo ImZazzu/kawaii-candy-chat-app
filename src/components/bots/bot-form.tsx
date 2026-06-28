@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { GlowCard } from "@/components/glow-card";
 import { Separator } from "@/components/ui/separator";
 import { BotImageUpload, uploadBotImage } from "@/components/bots/bot-image-upload";
+import { BotVariablesReference } from "@/components/bots/bot-variables-reference";
 import { DISCOVER_MINE, discoverBotPath } from "@/lib/discover/paths";
 import {
   Select,
@@ -207,6 +208,8 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
               onChange={(e) => setExampleDialogues(e.target.value)}
             />
           </div>
+
+          <BotVariablesReference />
 
           <Separator />
 

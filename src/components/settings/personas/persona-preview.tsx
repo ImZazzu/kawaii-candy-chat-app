@@ -9,6 +9,7 @@ export interface PersonaPreviewValues {
   personality: string;
   background?: string;
   speakingStyle?: string;
+  pronouns?: string;
 }
 
 interface PersonaPreviewProps {
@@ -32,6 +33,7 @@ export function PersonaPreview({ values }: PersonaPreviewProps) {
               personality: values.personality,
               background: values.background,
               speakingStyle: values.speakingStyle,
+              pronouns: values.pronouns,
             })
           : "Fill in name, appearance, and personality to preview your persona prompt."}
       </pre>

@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import { DEFAULT_PLATFORM_CORE_PROMPT } from "@/lib/chat/platform-prompt";
 import { buildChatMessages } from "@/lib/chat/prompt-builder";
+import { buildVariableContext } from "@/lib/chat/variables";
 
 const baseBot = {
   name: "Luna",
@@ -132,6 +133,32 @@ test("injects user persona before character section", () => {
   expect(system).toContain("Appearance: Tall with silver hair");
   expect(system).toContain("Background: A wandering scholar");
   expect(system).toContain("Speaking style: Formal");
+});
+
+test("resolves {{char}} in system prompt at inference time", () => {
+  const variableContext = buildVariableContext({
+    bot: { ...baseBot, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
+    persona: {
+      name: "Kai",
+      appearance: "Tall",
+      personality: "Brave",
+    },
+  });
+
+  const messages = buildChatMessages({
+    bot: { ...baseBot, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+    userPersona: {
+      name: "Kai",
+      appearance: "Tall",
+      personality: "Brave",
+    },
+    variableContext,
+  });
+
+  expect(messages[0].content).toContain("You are Luna, always introduce yourself as Luna.");
 });
 
 test("omits user persona section when not provided", () => {

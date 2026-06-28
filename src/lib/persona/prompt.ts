@@ -4,6 +4,7 @@ export interface UserPersonaPromptInput {
   personality: string;
   background?: string | null;
   speakingStyle?: string | null;
+  pronouns?: string | null;
 }
 
 const PERSONA_FOOTER =
@@ -23,6 +24,10 @@ export function formatPersonaForPrompt(persona: UserPersonaPromptInput): string 
 
   if (persona.speakingStyle?.trim()) {
     lines.push(`Speaking style: ${persona.speakingStyle.trim()}`);
+  }
+
+  if (persona.pronouns?.trim()) {
+    lines.push(`Pronouns: ${persona.pronouns.trim()}`);
   }
 
   lines.push("", PERSONA_FOOTER);
@@ -73,6 +78,7 @@ export function truncatePersonaForBudget(
 
   trimField("background");
   if (overflow > 0) trimField("speakingStyle");
+  if (overflow > 0) trimField("pronouns");
   if (overflow > 0) trimField("personality");
   if (overflow > 0) trimField("appearance");
 

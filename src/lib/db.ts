@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 // Bump when Prisma schema changes so dev hot-reload picks up new models/relations.
-const PRISMA_CLIENT_REVISION = 33;
+const PRISMA_CLIENT_REVISION = 34;
 
 /** Delegates that must exist after `prisma generate`; used to bust stale dev caches. */
 const REQUIRED_PRISMA_DELEGATES = ["userPersona"] as const;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PersonaRequiredError } from "@/lib/chat/variables";
 
 export const idParamSchema = z.string().cuid();
 
@@ -9,6 +10,10 @@ export function parseRequestBody<T>(schema: z.ZodSchema<T>, raw: unknown): T {
 export function handleServiceError(err: unknown): { error: string; status: number } {
   if (err instanceof z.ZodError) {
     return { error: err.issues.map((issue: z.ZodIssue) => issue.message).join(", "), status: 400 };
+  }
+
+  if (err instanceof PersonaRequiredError) {
+    return { error: err.message, status: 403 };
   }
 
   const message = err instanceof Error ? err.message : "Internal server error";

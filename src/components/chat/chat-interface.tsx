@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { GlowCard } from "@/components/glow-card";
+import { ChatMessageContent } from "@/components/chat/chat-message-content";
 import { ChatErrorBanner } from "@/components/chat/chat-error-banner";
 import { ChatSettingsSheet } from "@/components/chat/chat-settings-sheet";
 import { NsfwPromptDialog } from "@/components/chat/nsfw-prompt-dialog";
@@ -194,9 +195,11 @@ export function ChatInterface({
     setStreamErrorCode(code ?? null);
   }
 
+  const personaRequired = !settings.personaId;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!input.trim() || loading) return;
+    if (!input.trim() || loading || personaRequired) return;
 
     setStreamError(null);
     setStreamErrorCode(null);
@@ -225,7 +228,7 @@ export function ChatInterface({
   }
 
   async function handleContinue(message: ChatMessage) {
-    if (loading || !message.content.trim()) return;
+    if (loading || !message.content.trim() || personaRequired) return;
 
     setStreamError(null);
     setStreamErrorCode(null);
@@ -323,6 +326,18 @@ export function ChatInterface({
             </p>
           )}
 
+          {personaRequired && (
+            <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <p>Select a persona in chat settings to start messaging.</p>
+              <p className="mt-1 text-xs text-amber-200/80">
+                Personas define who you are in roleplay—separate from your account profile.{" "}
+                <Link href="/settings/personas" className="underline hover:text-amber-100">
+                  Manage personas
+                </Link>
+              </p>
+            </div>
+          )}
+
           {streamError && (
             <div className="mb-4">
               <ChatErrorBanner message={streamError} code={streamErrorCode} />
@@ -374,7 +389,7 @@ export function ChatInterface({
                         : "rounded-2xl rounded-bl-md bg-muted"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                    <ChatMessageContent content={message.content} variant={isUser ? "user" : "assistant"} />
                   </div>
                   {isLastAssistant && (
                     <Button
@@ -400,15 +415,17 @@ export function ChatInterface({
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a message..."
-              disabled={loading || models.length === 0}
+              placeholder={
+                personaRequired ? "Select a persona in chat settings to message..." : "Type a message..."
+              }
+              disabled={loading || models.length === 0 || personaRequired}
               className="h-12 rounded-full pr-12"
             />
             <Button
               type="submit"
               size="icon"
               className="absolute right-1 top-1 h-10 w-10 rounded-full"
-              disabled={loading || !input.trim() || models.length === 0}
+              disabled={loading || !input.trim() || models.length === 0 || personaRequired}
             >
               <Send className="h-4 w-4" />
             </Button>

@@ -14,6 +14,7 @@ import {
   PERSONA_BACKGROUND_MAX,
   PERSONA_NAME_MAX,
   PERSONA_PERSONALITY_MAX,
+  PERSONA_PRONOUNS_MAX,
   PERSONA_SPEAKING_STYLE_MAX,
 } from "@/lib/persona/schema";
 
@@ -23,6 +24,7 @@ export interface PersonaFormValues {
   personality: string;
   background: string;
   speakingStyle: string;
+  pronouns: string;
 }
 
 interface PersonaFormProps {
@@ -37,6 +39,7 @@ const emptyValues: PersonaFormValues = {
   personality: "",
   background: "",
   speakingStyle: "",
+  pronouns: "",
 };
 
 export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps) {
@@ -60,6 +63,7 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
       personality: values.personality.trim(),
       background: values.background.trim() || undefined,
       speakingStyle: values.speakingStyle.trim() || undefined,
+      pronouns: values.pronouns.trim() || undefined,
     };
 
     try {
@@ -169,6 +173,24 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
             placeholder="Formal, shy, witty, uses slang..."
             rows={2}
           />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="persona-pronouns">Pronouns (optional)</Label>
+            <span className="text-xs text-muted-foreground">
+              {values.pronouns.length}/{PERSONA_PRONOUNS_MAX}
+            </span>
+          </div>
+          <Input
+            id="persona-pronouns"
+            value={values.pronouns}
+            onChange={(e) => updateField("pronouns", e.target.value.slice(0, PERSONA_PRONOUNS_MAX))}
+            placeholder="e.g. she/her, he/him, they/them"
+          />
+          <p className="text-xs text-muted-foreground">
+            Used in bot prompts via {"{{persona_pronouns}}"} when you chat with a persona.
+          </p>
         </div>
       </GlowCard>
 

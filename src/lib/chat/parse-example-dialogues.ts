@@ -1,4 +1,5 @@
 import { InferenceMessage } from "@/lib/ai-gateway/types";
+import { substituteVariables, type VariableContext } from "./variables";
 
 const MAX_EXAMPLE_TURNS = 6;
 
@@ -55,25 +56,12 @@ export function parseExampleDialogues(raw: string): InferenceMessage[] {
   return capped;
 }
 
-const USER_PLACEHOLDER = /\{\{user\}\}/gi;
-
-export function applyPersonaToExampleMessages(
-  messages: InferenceMessage[],
-  personaName?: string | null
-): InferenceMessage[] {
-  if (!personaName?.trim()) {
-    return messages;
-  }
-
-  return messages.map((message) => ({
-    ...message,
-    content: message.content.replace(USER_PLACEHOLDER, personaName.trim()),
-  }));
-}
-
-export function parseExampleDialoguesWithPersona(
+export function parseExampleDialoguesWithVariables(
   raw: string,
-  personaName?: string | null
+  context: VariableContext
 ): InferenceMessage[] {
-  return applyPersonaToExampleMessages(parseExampleDialogues(raw), personaName);
+  return parseExampleDialogues(raw).map((message) => ({
+    ...message,
+    content: substituteVariables(message.content, context),
+  }));
 }

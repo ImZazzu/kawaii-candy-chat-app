@@ -11,6 +11,7 @@ import { CONTINUE_NUDGE, resolveConversationAiSettings } from "./conversation-se
 import { getPlatformCorePrompt, getSfwGuardrailPrompt } from "./platform-prompt";
 import { buildChatMessages } from "./prompt-builder";
 import { resolveConversationPersona, assertPersonaOwnedByUser } from "@/lib/persona/service";
+import { buildVariableContext, PersonaRequiredError } from "./variables";
 import * as repo from "./repository";
 import {
   createConversationSchema,
@@ -26,6 +27,9 @@ function streamErrorFrom(err: unknown): StreamEvent {
     return { type: "error", message: err.message, code: err.code };
   }
   if (err instanceof ContextBudgetExceededError) {
+    return { type: "error", message: err.message, code: err.code };
+  }
+  if (err instanceof PersonaRequiredError) {
     return { type: "error", message: err.message, code: err.code };
   }
   return { type: "error", message: (err as Error).message };
@@ -99,6 +103,16 @@ export async function* sendMessageStream(
     const nsfwEnabled = user.nsfwEnabled;
     const sfwGuardrail = nsfwEnabled ? null : await getSfwGuardrailPrompt();
 
+    const userPersona = await resolveConversationPersona(conversation.personaId, userId);
+    if (!userPersona) {
+      throw new PersonaRequiredError();
+    }
+
+    const variableContext = buildVariableContext({
+      bot: conversation.bot,
+      persona: userPersona,
+    });
+
     const isContinue = parsed.action === "continue";
     let userMessage: string;
     let historyBase = conversation.messages.map((m) => ({
@@ -133,8 +147,6 @@ export async function* sendMessageStream(
 
     const promptUserMessage = reinforceSfw ? `${userMessage}\n\n${SFW_REINFORCEMENT}` : userMessage;
 
-    const userPersona = await resolveConversationPersona(conversation.personaId, userId);
-
     const budgetResult = buildContextWithinBudget({
       bot: conversation.bot,
       history: historyBase,
@@ -146,6 +158,7 @@ export async function* sendMessageStream(
       customPrompt: conversation.customPrompt,
       responseReserveTokens: aiSettings.maxTokens,
       effectiveBudget: effectiveTokenBudget(maxContextTokens),
+      variableContext,
     });
 
     const messages = buildChatMessages({
@@ -158,6 +171,7 @@ export async function* sendMessageStream(
       customMemory: budgetResult.customMemory,
       customPrompt: budgetResult.customPrompt,
       examples: budgetResult.examples,
+      variableContext,
     });
 
     const stream = await generateBotResponse({

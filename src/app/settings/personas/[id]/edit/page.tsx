@@ -37,6 +37,7 @@ export default async function EditPersonaPage({ params }: { params: Promise<{ id
           personality: persona.personality,
           background: persona.background ?? "",
           speakingStyle: persona.speakingStyle ?? "",
+          pronouns: persona.pronouns ?? "",
         }}
       />
     </div>

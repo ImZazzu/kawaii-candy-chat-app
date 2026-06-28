@@ -96,6 +96,7 @@ export async function duplicatePersona(personaId: string, userId: string) {
     personality: source.personality,
     background: source.background ?? undefined,
     speakingStyle: source.speakingStyle ?? undefined,
+    pronouns: source.pronouns ?? undefined,
   };
 
   return createPersona(userId, payload);
@@ -120,6 +121,7 @@ export async function resolveConversationPersona(
     personality: persona.personality,
     background: persona.background,
     speakingStyle: persona.speakingStyle,
+    pronouns: persona.pronouns,
   };
 }
 

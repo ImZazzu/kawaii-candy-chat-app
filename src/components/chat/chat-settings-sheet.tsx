@@ -109,10 +109,7 @@ export function ChatSettingsSheet({
   const [topP, setTopP] = useState(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
 
   const personaItems = useMemo(() => {
-    const items = [
-      { value: "none", label: "None" },
-      ...personas.map((persona) => ({ value: persona.id, label: persona.name })),
-    ];
+    const items = personas.map((persona) => ({ value: persona.id, label: persona.name }));
 
     if (
       personaId &&
@@ -157,6 +154,11 @@ export function ChatSettingsSheet({
                 }))
               : []
           );
+          setPersonaId((current) => {
+            if (current) return current;
+            const first = Array.isArray(data.personas) ? data.personas[0] : null;
+            return first?.id ?? "";
+          });
         }
       })
       .catch((err) => {
@@ -179,13 +181,19 @@ export function ChatSettingsSheet({
     setLoading(true);
     setError(null);
 
+    if (!personaId) {
+      setError("Select a persona for this chat before saving.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/chats/${conversationId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim() || null,
-          personaId: personaId || null,
+          personaId: personaId,
           customMemory: customMemory.trim() || null,
           customPrompt: customPrompt.trim() || null,
           temperature,
@@ -269,15 +277,14 @@ export function ChatSettingsSheet({
                 <Label htmlFor="chat-persona">Persona for this chat</Label>
                 <Select
                   items={personaItems}
-                  value={personaId || "none"}
-                  onValueChange={(value) => setPersonaId(value === "none" ? "" : (value ?? ""))}
-                  disabled={personasLoading || loading}
+                  value={personaId}
+                  onValueChange={(value) => setPersonaId(value ?? "")}
+                  disabled={personasLoading || loading || personas.length === 0}
                 >
                   <SelectTrigger id="chat-persona" className="w-full">
                     <SelectValue placeholder={personasLoading ? "Loading..." : "Select persona"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
                     {personas.map((persona) => (
                       <SelectItem key={persona.id} value={persona.id}>
                         {persona.name}
@@ -286,8 +293,10 @@ export function ChatSettingsSheet({
                   </SelectContent>
                 </Select>
                 {!personaId ? (
-                  <p className="text-xs text-muted-foreground">
-                    Add a persona so characters know who you are in this chat.
+                  <p className="text-xs text-amber-400">
+                    {personas.length === 0
+                      ? "Create a persona before you can send messages in this chat."
+                      : "Select a persona so characters know who you are in this chat."}
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
