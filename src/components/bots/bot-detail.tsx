@@ -141,6 +141,7 @@ export function BotDetail({
                   <UserProfileLink
                     handle={bot.creator.handle}
                     name={bot.creator.name}
+                    preferHandle
                     className="text-muted-foreground"
                   />
                 </p>
@@ -316,6 +317,7 @@ export function BotDetail({
               <UserProfileLink
                 handle={bot.creator.handle}
                 name={bot.creator.name}
+                preferHandle
                 className="text-sm font-medium"
               />
             </GlowCard>

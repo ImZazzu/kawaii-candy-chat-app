@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Coins, Heart, Loader2 } from "lucide-react";
+import { Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { BotLikeButton } from "@/components/bots/bot-like-button";
 import { cn } from "@/lib/utils";
 
 interface BotSocialActionsProps {
@@ -41,27 +42,12 @@ export function BotSocialActions({
   layout = "row",
 }: BotSocialActionsProps) {
   const router = useRouter();
-  const [liked, setLiked] = useState(initialLiked);
-  const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [credits, setCredits] = useState(initialCredits);
-  const [likeLoading, setLikeLoading] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("5");
   const [tipLoading, setTipLoading] = useState(false);
   const [tipError, setTipError] = useState<string | null>(null);
   const [tipSuccess, setTipSuccess] = useState<string | null>(null);
-
-  async function toggleLike() {
-    if (!isLoggedIn) return;
-    setLikeLoading(true);
-    const res = await fetch(`/api/bots/${botId}/likes`, { method: "POST" });
-    setLikeLoading(false);
-    if (!res.ok) return;
-    const data = await res.json();
-    setLiked(data.likedByMe);
-    setLikeCount(data.count);
-    router.refresh();
-  }
 
   async function sendTip(amount: number) {
     setTipLoading(true);
@@ -89,29 +75,14 @@ export function BotSocialActions({
 
   return (
     <div className={cn("flex gap-2", layout === "stack" ? "flex-col" : "flex-wrap items-center")}>
-      {isLoggedIn ? (
-        <Button
-          variant={liked ? "default" : "outline"}
-          size="sm"
-          onClick={toggleLike}
-          disabled={likeLoading}
-          className={cn(liked && "bg-rose-600 hover:bg-rose-500")}
-        >
-          {likeLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Heart className={cn("h-4 w-4", liked && "fill-current")} />
-          )}
-          {liked ? "Liked" : "Like"} ({likeCount})
-        </Button>
-      ) : (
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/login">
-            <Heart className="h-4 w-4" />
-            Like ({likeCount})
-          </Link>
-        </Button>
-      )}
+      <BotLikeButton
+        botId={botId}
+        initialLiked={initialLiked}
+        initialCount={initialLikeCount}
+        isLoggedIn={isLoggedIn}
+        size="sm"
+        showLabel
+      />
 
       {canTip ? (
         <Dialog open={tipOpen} onOpenChange={setTipOpen}>

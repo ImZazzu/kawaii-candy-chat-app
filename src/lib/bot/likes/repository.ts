@@ -24,3 +24,16 @@ export async function toggleLike(botId: string, userId: string) {
 
   return getLikeState(botId, userId);
 }
+
+export async function getLikedBotIdsForUser(userId: string, botIds: string[]): Promise<Set<string>> {
+  if (botIds.length === 0) {
+    return new Set();
+  }
+
+  const likes = await prisma.botLike.findMany({
+    where: { userId, botId: { in: botIds } },
+    select: { botId: true },
+  });
+
+  return new Set(likes.map((like) => like.botId));
+}

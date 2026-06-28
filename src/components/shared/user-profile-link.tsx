@@ -9,6 +9,7 @@ interface UserProfileLinkProps {
   name?: string | null;
   className?: string;
   fallback?: string;
+  preferHandle?: boolean;
   stopPropagation?: boolean;
   children?: React.ReactNode;
 }
@@ -18,10 +19,13 @@ export function UserProfileLink({
   name,
   className,
   fallback = "Anonymous",
+  preferHandle = false,
   stopPropagation = false,
   children,
 }: UserProfileLinkProps) {
-  const label = children ?? name ?? fallback;
+  const label =
+    children ??
+    (preferHandle && handle ? `@${handle}` : name ?? fallback);
 
   if (!handle) {
     return <span className={className}>{label}</span>;

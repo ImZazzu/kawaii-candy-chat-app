@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { listMyBots } from "@/lib/bot/service";
+import { attachLikedByMeToBots } from "@/lib/bot/likes/enrich";
 import { getCreatorStats } from "@/lib/creator/analytics";
 import { BotList } from "@/components/bots/bot-list";
 import { CreatorStatsPanel } from "@/components/dashboard/creator-stats-panel";
@@ -16,7 +17,7 @@ export default async function MyBotsPage() {
   }
 
   const [bots, creatorStats] = await Promise.all([
-    listMyBots(session.user.id),
+    attachLikedByMeToBots(await listMyBots(session.user.id), session.user.id),
     getCreatorStats(session.user.id),
   ]);
 
@@ -38,7 +39,11 @@ export default async function MyBotsPage() {
           totalChats={creatorStats.totalChats}
           bots={creatorStats.bots}
         />
-        <BotList bots={bots} emptyMessage="You haven't created any bots yet." />
+        <BotList
+          bots={bots}
+          isLoggedIn
+          emptyMessage="You haven't created any bots yet."
+        />
       </div>
     </main>
   );

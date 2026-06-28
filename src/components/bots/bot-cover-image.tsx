@@ -51,7 +51,7 @@ export function BotCoverImage({
       ) : (
         <div
           className={cn(
-            "flex h-full w-full items-center justify-center bg-gradient-to-br text-2xl font-bold text-white sm:text-3xl",
+            "flex h-full w-full items-center justify-center bg-gradient-to-br text-xl font-bold text-white sm:text-2xl",
             gradient
           )}
         >

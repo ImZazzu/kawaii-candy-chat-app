@@ -12,7 +12,7 @@ const creatorSelect = { id: true, name: true, handle: true } as const;
 
 const publicBotInclude = {
   creator: { select: creatorSelect },
-  _count: { select: { likes: true, conversations: true } },
+  _count: { select: { likes: true, conversations: true, comments: true } },
 } as const;
 
 export function createBot(creatorId: string, data: CreateBotInput) {
@@ -24,7 +24,7 @@ export function getBotById(id: string) {
     where: { id },
     include: {
       creator: { select: creatorSelect },
-      _count: { select: { likes: true, conversations: true } },
+      _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });
 }
@@ -35,7 +35,7 @@ export function getBotsByCreator(creatorId: string) {
     orderBy: { updatedAt: "desc" },
     include: {
       creator: { select: creatorSelect },
-      _count: { select: { likes: true, conversations: true } },
+      _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });
 }
@@ -134,7 +134,7 @@ export function getFeaturedPublicBots(limit = 6) {
     take: limit,
     include: {
       creator: { select: creatorSelect },
-      _count: { select: { likes: true, conversations: true } },
+      _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });
 }
@@ -145,7 +145,7 @@ export function getRecentBotsByCreator(creatorId: string, limit = 4) {
     orderBy: { updatedAt: "desc" },
     take: limit,
     include: {
-      _count: { select: { likes: true, conversations: true } },
+      _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });
 }

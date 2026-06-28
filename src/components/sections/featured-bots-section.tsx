@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { auth } from "@/lib/auth";
 import { listFeaturedPublicBots } from "@/lib/bot/service";
+import { attachLikedByMeToBots } from "@/lib/bot/likes/enrich";
 import { BotCard } from "@/components/bots/bot-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -7,9 +9,13 @@ import { Sparkles } from "lucide-react";
 import { DISCOVER_CREATE, DISCOVER_HOME } from "@/lib/discover/paths";
 
 export async function FeaturedBotsSection() {
+  const session = await auth();
   let bots: Awaited<ReturnType<typeof listFeaturedPublicBots>> = [];
   try {
-    bots = await listFeaturedPublicBots(6);
+    bots = await attachLikedByMeToBots(
+      await listFeaturedPublicBots(6),
+      session?.user?.id
+    );
   } catch {
     // Database unavailable — show empty state instead of crashing the homepage.
   }
@@ -36,9 +42,9 @@ export async function FeaturedBotsSection() {
           />
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {bots.map((bot) => (
-                <BotCard key={bot.id} bot={bot} />
+                <BotCard key={bot.id} bot={bot} isLoggedIn={Boolean(session?.user?.id)} />
               ))}
             </div>
             <div className="mt-10 text-center">

@@ -76,7 +76,7 @@ export async function getPublicBotsByCreator(creatorId: string) {
     orderBy: { createdAt: "desc" },
     include: {
       creator: { select: { id: true, name: true, handle: true } },
-      _count: { select: { likes: true, conversations: true } },
+      _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });
 }

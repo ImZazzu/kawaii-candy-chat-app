@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { BotList } from "@/components/bots/bot-list";
 import { BotAvatar } from "@/components/shared/bot-avatar";
 import { GradientText } from "@/components/gradient-text";
+import { attachLikedByMeToBots } from "@/lib/bot/likes/enrich";
 import { getPublicBotsByCreator, getUserByHandle } from "@/lib/user/profile";
 import { getProfilePath } from "@/lib/user/handle";
 import { buildPageMetadata } from "@/lib/seo";
@@ -26,10 +28,14 @@ export async function generateMetadata({ params }: ProfilePageProps) {
 
 export default async function PublicProfilePage({ params }: ProfilePageProps) {
   const { handle } = await params;
+  const session = await auth();
   const user = await getUserByHandle(handle);
   if (!user?.handle) notFound();
 
-  const bots = await getPublicBotsByCreator(user.id);
+  const bots = await attachLikedByMeToBots(
+    await getPublicBotsByCreator(user.id),
+    session?.user?.id
+  );
   const displayName = user.name ?? user.handle;
 
   return (
@@ -54,7 +60,7 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
         ) : (
           <>
             <h2 className="mb-4 text-xl font-semibold">Creations</h2>
-            <BotList bots={bots} showCreator={false} />
+            <BotList bots={bots} showCreator={false} isLoggedIn={Boolean(session?.user?.id)} />
           </>
         )}
       </div>

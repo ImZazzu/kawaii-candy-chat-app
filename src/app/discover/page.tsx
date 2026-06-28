@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@/lib/auth";
 import { listPublicBots, listPublicBotTags } from "@/lib/bot/service";
+import { attachLikedByMeToBots } from "@/lib/bot/likes/enrich";
 import { getRecentConversationsByUser } from "@/lib/chat/repository";
 import { BotList } from "@/components/bots/bot-list";
 import { DiscoverToolbar } from "@/components/bots/discover-toolbar";
@@ -34,6 +35,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
       ? getRecentConversationsByUser(session.user.id, 3)
       : Promise.resolve([]),
   ]);
+
+  const botsWithLikes = await attachLikedByMeToBots(bots, session?.user?.id);
 
   return (
     <main className="min-h-screen bg-app-subtle">
@@ -79,7 +82,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
         </Suspense>
 
         <BotList
-          bots={bots}
+          bots={botsWithLikes}
+          isLoggedIn={Boolean(session?.user?.id)}
           emptyMessage={
             search || tag
               ? "No bots match your filters. Try different search terms or tags."
