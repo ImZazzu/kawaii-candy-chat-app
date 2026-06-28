@@ -45,3 +45,22 @@ test("buildContextWithinBudget throws when prompt cannot fit after degradation",
     })
   ).toThrow(ContextBudgetExceededError);
 });
+
+test("buildContextWithinBudget counts persona tokens in system prompt", () => {
+  const result = buildContextWithinBudget({
+    bot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: "Core platform prompt",
+    userPersona: {
+      name: "Kai",
+      appearance: "Tall",
+      personality: "Brave",
+    },
+    responseReserveTokens: 256,
+    effectiveBudget: 5000,
+  });
+
+  expect(result.userPersona?.name).toBe("Kai");
+  expect(result.degradationStage).toBe(1);
+});

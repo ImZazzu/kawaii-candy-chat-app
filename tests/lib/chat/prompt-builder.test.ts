@@ -110,3 +110,37 @@ test("message order is system, examples, history, current user", () => {
   expect(messages[4]).toEqual({ role: "assistant", content: "Previous answer" });
   expect(messages[5]).toEqual({ role: "user", content: "New message" });
 });
+
+test("injects user persona before character section", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: "PLATFORM RULES HERE",
+    userPersona: {
+      name: "Kai",
+      appearance: "Tall with silver hair",
+      personality: "Curious and brave",
+      background: "A wandering scholar",
+      speakingStyle: "Formal",
+    },
+  });
+
+  const system = messages[0].content;
+  expect(system.indexOf("[USER PERSONA]")).toBeLessThan(system.indexOf("[CHARACTER]"));
+  expect(system).toContain("Name: Kai");
+  expect(system).toContain("Appearance: Tall with silver hair");
+  expect(system).toContain("Background: A wandering scholar");
+  expect(system).toContain("Speaking style: Formal");
+});
+
+test("omits user persona section when not provided", () => {
+  const messages = buildChatMessages({
+    bot: baseBot,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
+  });
+
+  expect(messages[0].content).not.toContain("[USER PERSONA]");
+});

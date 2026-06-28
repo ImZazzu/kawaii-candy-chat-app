@@ -42,6 +42,7 @@ interface ChatInterfaceProps {
   initialMessages: ChatMessage[];
   initialModelId?: string | null;
   initialSettings: ConversationSettingsState;
+  initialPersonaName?: string | null;
   maxContextTokens: number;
 }
 
@@ -52,11 +53,13 @@ export function ChatInterface({
   initialMessages,
   initialModelId,
   initialSettings,
+  initialPersonaName,
   maxContextTokens,
 }: ChatInterfaceProps) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [settings, setSettings] = useState<ConversationSettingsState>(initialSettings);
+  const [activePersonaName, setActivePersonaName] = useState<string | null>(initialPersonaName ?? null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -257,7 +260,12 @@ export function ChatInterface({
           <BotAvatar name={botName} size="sm" />
           <div className="min-w-0">
             <p className="truncate font-semibold">{settings.title?.trim() || botName}</p>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                Playing as:{" "}
+                <span className="text-foreground/80">{activePersonaName ?? "No persona"}</span>
+              </span>
+              <span className="hidden sm:inline">·</span>
               <Link href={discoverBotPath(botId)} className="inline-flex items-center gap-1 hover:text-foreground">
                 <ArrowLeft className="h-3 w-3" />
                 Profile
@@ -274,9 +282,13 @@ export function ChatInterface({
           <ChatSettingsSheet
             conversationId={conversationId}
             initialSettings={settings}
+            initialPersonaName={activePersonaName}
             maxContextTokens={maxContextTokens}
             messageCount={messages.length}
-            onSaved={setSettings}
+            onSaved={(saved, personaName) => {
+              setSettings(saved);
+              setActivePersonaName(personaName);
+            }}
             disabled={loading}
           />
           {models.length > 0 && (

@@ -1,5 +1,7 @@
 import { Bot } from "@prisma/client";
 import { InferenceMessage } from "@/lib/ai-gateway/types";
+import type { UserPersonaPromptInput } from "@/lib/persona/prompt";
+import { buildUserPersonaPromptSection } from "@/lib/persona/prompt";
 import { parseExampleDialogues } from "./parse-example-dialogues";
 
 export type BotPromptInput = Pick<
@@ -13,6 +15,7 @@ export interface BuildChatMessagesInput {
   userMessage: string;
   corePrompt: string;
   sfwGuardrail?: string | null;
+  userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
   examples?: InferenceMessage[];
@@ -22,12 +25,14 @@ export function buildSystemPromptText({
   bot,
   corePrompt,
   sfwGuardrail,
+  userPersona,
   customMemory,
   customPrompt,
 }: {
   bot: BotPromptInput;
   corePrompt: string;
   sfwGuardrail?: string | null;
+  userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
 }): string {
@@ -35,6 +40,11 @@ export function buildSystemPromptText({
 
   if (sfwGuardrail?.trim()) {
     sections.push("", "[SFW CONTENT POLICY]", sfwGuardrail.trim());
+  }
+
+  const personaSection = buildUserPersonaPromptSection(userPersona);
+  if (personaSection) {
+    sections.push("", personaSection);
   }
 
   sections.push("", "[CHARACTER]", `Name: ${bot.name}`);
@@ -63,6 +73,7 @@ export function buildChatMessages({
   userMessage,
   corePrompt,
   sfwGuardrail,
+  userPersona,
   customMemory,
   customPrompt,
   examples,
@@ -71,6 +82,7 @@ export function buildChatMessages({
     bot,
     corePrompt,
     sfwGuardrail,
+    userPersona,
     customMemory,
     customPrompt,
   });

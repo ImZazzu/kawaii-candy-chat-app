@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { GlowCard } from "@/components/glow-card";
 import { Separator } from "@/components/ui/separator";
 import { BotImageUpload, uploadBotImage } from "@/components/bots/bot-image-upload";
-import { discoverBotPath } from "@/lib/discover/paths";
+import { DISCOVER_MINE, discoverBotPath } from "@/lib/discover/paths";
 import {
   Select,
   SelectContent,
@@ -256,9 +257,14 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save Changes" : "Create Bot"}
-          </Button>
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" className="flex-1" asChild disabled={loading}>
+              <Link href={isEdit && botId ? discoverBotPath(botId) : DISCOVER_MINE}>Cancel</Link>
+            </Button>
+            <Button type="submit" className="flex-1" disabled={loading}>
+              {loading ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save Changes" : "Create Bot"}
+            </Button>
+          </div>
         </div>
       </form>
     </GlowCard>

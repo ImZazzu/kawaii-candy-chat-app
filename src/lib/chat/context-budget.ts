@@ -6,7 +6,12 @@ import {
 } from "@/lib/chat/token-estimator";
 import type { InferenceMessage } from "@/lib/ai-gateway/types";
 import type { BotPromptInput } from "@/lib/chat/prompt-builder";
-import { buildSystemPromptText, parseExampleDialogues } from "@/lib/chat/prompt-builder";
+import { buildSystemPromptText } from "@/lib/chat/prompt-builder";
+import { parseExampleDialoguesWithPersona } from "@/lib/chat/parse-example-dialogues";
+import {
+  truncatePersonaForBudget,
+  type UserPersonaPromptInput,
+} from "@/lib/persona/prompt";
 
 export const CONTEXT_BUDGET_EXCEEDED =
   "Your custom memory and settings exceed your plan's context limit. Shorten custom memory in chat settings or upgrade your plan.";
@@ -26,6 +31,7 @@ export interface ContextBudgetInput {
   userMessage: string;
   corePrompt: string;
   sfwGuardrail?: string | null;
+  userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
   responseReserveTokens: number;
@@ -34,6 +40,7 @@ export interface ContextBudgetInput {
 
 export interface ContextBudgetResult {
   history: { role: string; content: string }[];
+  userPersona: UserPersonaPromptInput | null;
   customMemory: string | null;
   customPrompt: string | null;
   examples: InferenceMessage[];
@@ -67,6 +74,7 @@ function totalReserved(
     bot: input.bot,
     corePrompt: input.corePrompt,
     sfwGuardrail: input.sfwGuardrail,
+    userPersona: input.userPersona,
     customMemory: input.customMemory,
     customPrompt: input.customPrompt,
   });
@@ -80,9 +88,13 @@ function totalReserved(
 }
 
 export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudgetResult {
+  let userPersona = input.userPersona ?? null;
   let customMemory = input.customMemory ?? null;
   let customPrompt = input.customPrompt ?? null;
-  let examples = parseExampleDialogues(input.bot.exampleDialogues);
+  let examples = parseExampleDialoguesWithPersona(
+    input.bot.exampleDialogues,
+    userPersona?.name ?? null
+  );
   let history = input.history;
 
   const base = {
@@ -94,7 +106,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   };
 
   function reservedTotal() {
-    return totalReserved({ ...base, customMemory, customPrompt, examples });
+    return totalReserved({ ...base, userPersona, customMemory, customPrompt, examples });
   }
 
   // Stage 1: trim history to remaining budget
@@ -104,6 +116,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
     history = trimHistoryToTokenBudget(history, historyBudget);
     return {
       history,
+      userPersona,
       customMemory,
       customPrompt,
       examples,
@@ -116,6 +129,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   if (reservedTotal() <= input.effectiveBudget) {
     return {
       history,
+      userPersona,
       customMemory,
       customPrompt,
       examples,
@@ -140,9 +154,16 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
     overflow = reservedTotal() - input.effectiveBudget;
   }
 
+  if (overflow > 0 && userPersona) {
+    userPersona = truncatePersonaForBudget(userPersona, overflow, estimateTokens);
+    examples = parseExampleDialoguesWithPersona(input.bot.exampleDialogues, userPersona?.name ?? null);
+    overflow = reservedTotal() - input.effectiveBudget;
+  }
+
   if (overflow <= 0) {
     return {
       history,
+      userPersona,
       customMemory,
       customPrompt,
       examples,
@@ -158,6 +179,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   if (reservedTotal() <= input.effectiveBudget) {
     return {
       history,
+      userPersona,
       customMemory,
       customPrompt,
       examples,

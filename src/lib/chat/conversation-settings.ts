@@ -30,6 +30,7 @@ export interface ConversationSettingsState {
   temperature: number | null;
   maxTokens: number | null;
   topP: number | null;
+  personaId: string | null;
 }
 
 export function toConversationSettingsState(
@@ -42,5 +43,6 @@ export function toConversationSettingsState(
     temperature: conversation.temperature ?? null,
     maxTokens: conversation.maxTokens ?? null,
     topP: conversation.topP ?? null,
+    personaId: conversation.personaId ?? null,
   };
 }

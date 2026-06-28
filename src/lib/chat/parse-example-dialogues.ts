@@ -54,3 +54,26 @@ export function parseExampleDialogues(raw: string): InferenceMessage[] {
   }
   return capped;
 }
+
+const USER_PLACEHOLDER = /\{\{user\}\}/gi;
+
+export function applyPersonaToExampleMessages(
+  messages: InferenceMessage[],
+  personaName?: string | null
+): InferenceMessage[] {
+  if (!personaName?.trim()) {
+    return messages;
+  }
+
+  return messages.map((message) => ({
+    ...message,
+    content: message.content.replace(USER_PLACEHOLDER, personaName.trim()),
+  }));
+}
+
+export function parseExampleDialoguesWithPersona(
+  raw: string,
+  personaName?: string | null
+): InferenceMessage[] {
+  return applyPersonaToExampleMessages(parseExampleDialogues(raw), personaName);
+}

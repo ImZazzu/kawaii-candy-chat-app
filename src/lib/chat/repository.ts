@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/db";
 
-export function createConversation(userId: string, botId: string) {
+export function createConversation(userId: string, botId: string, personaId?: string | null) {
   return prisma.conversation.create({
-    data: { userId, botId },
+    data: { userId, botId, personaId: personaId ?? null },
     include: { bot: { select: { id: true, name: true } } },
   });
 }
@@ -10,7 +10,11 @@ export function createConversation(userId: string, botId: string) {
 export function getConversationById(id: string) {
   return prisma.conversation.findUnique({
     where: { id },
-    include: { bot: true, messages: { orderBy: { createdAt: "asc" } } },
+    include: {
+      bot: true,
+      persona: { select: { id: true, name: true } },
+      messages: { orderBy: { createdAt: "asc" } },
+    },
   });
 }
 
@@ -73,6 +77,7 @@ export function updateConversationSettings(
     temperature?: number | null;
     maxTokens?: number | null;
     topP?: number | null;
+    personaId?: string | null;
   }
 ) {
   return prisma.conversation.update({
@@ -86,6 +91,7 @@ export function updateConversationSettings(
       temperature: true,
       maxTokens: true,
       topP: true,
+      personaId: true,
       selectedModelId: true,
     },
   });
@@ -111,5 +117,11 @@ export function getRecentConversationsByUser(userId: string, limit = 4) {
       bot: { select: { id: true, name: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { content: true, role: true } },
     },
+  });
+}
+
+export function deleteConversation(conversationId: string, userId: string) {
+  return prisma.conversation.deleteMany({
+    where: { id: conversationId, userId },
   });
 }

@@ -46,7 +46,9 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
             temperature: conversation.temperature,
             maxTokens: conversation.maxTokens,
             topP: conversation.topP,
+            personaId: conversation.personaId,
           }}
+          initialPersonaName={conversation.persona?.name ?? null}
           maxContextTokens={maxContextTokens}
         />
       </div>

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { parseExampleDialogues } from "@/lib/chat/parse-example-dialogues";
+import { parseExampleDialogues, parseExampleDialoguesWithPersona } from "@/lib/chat/parse-example-dialogues";
 
 test("parses User/Assistant prefixed lines", () => {
   const raw = `User: Hello
@@ -73,4 +73,14 @@ test("caps at six assistant turns", () => {
   const result = parseExampleDialogues(lines.join("\n"));
   const assistantTurns = result.filter((m) => m.role === "assistant").length;
   expect(assistantTurns).toBe(6);
+});
+
+test("replaces {{user}} placeholder in example content", () => {
+  const raw = `{{user}}: Hello {{user}}
+Assistant: Hi {{user}}`;
+
+  expect(parseExampleDialoguesWithPersona(raw, "Kai")).toEqual([
+    { role: "user", content: "Hello Kai" },
+    { role: "assistant", content: "Hi Kai" },
+  ]);
 });

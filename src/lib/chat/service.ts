@@ -10,6 +10,7 @@ import { effectiveTokenBudget } from "./token-estimator";
 import { CONTINUE_NUDGE, resolveConversationAiSettings } from "./conversation-settings";
 import { getPlatformCorePrompt, getSfwGuardrailPrompt } from "./platform-prompt";
 import { buildChatMessages } from "./prompt-builder";
+import { resolveConversationPersona, assertPersonaOwnedByUser } from "@/lib/persona/service";
 import * as repo from "./repository";
 import {
   createConversationSchema,
@@ -32,7 +33,12 @@ function streamErrorFrom(err: unknown): StreamEvent {
 
 export async function startConversation(userId: string, raw: unknown) {
   const { botId } = createConversationSchema.parse(raw);
-  return repo.createConversation(userId, botId);
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { defaultPersonaId: true },
+  });
+
+  return repo.createConversation(userId, botId, user.defaultPersonaId);
 }
 
 export async function updateConversationSettings(
@@ -46,7 +52,26 @@ export async function updateConversationSettings(
   }
 
   const parsed = updateConversationSettingsSchema.parse(raw);
+
+  if (parsed.personaId) {
+    await assertPersonaOwnedByUser(parsed.personaId, userId);
+  }
+
   return repo.updateConversationSettings(conversationId, parsed);
+}
+
+export async function deleteConversation(conversationId: string, userId: string) {
+  const conversation = await repo.getConversationById(conversationId);
+  if (!conversation || conversation.userId !== userId) {
+    throw new Error("Conversation not found");
+  }
+
+  const result = await repo.deleteConversation(conversationId, userId);
+  if (result.count === 0) {
+    throw new Error("Conversation not found");
+  }
+
+  return { success: true };
 }
 
 export async function* sendMessageStream(
@@ -108,12 +133,15 @@ export async function* sendMessageStream(
 
     const promptUserMessage = reinforceSfw ? `${userMessage}\n\n${SFW_REINFORCEMENT}` : userMessage;
 
+    const userPersona = await resolveConversationPersona(conversation.personaId, userId);
+
     const budgetResult = buildContextWithinBudget({
       bot: conversation.bot,
       history: historyBase,
       userMessage: promptUserMessage,
       corePrompt,
       sfwGuardrail,
+      userPersona,
       customMemory: conversation.customMemory,
       customPrompt: conversation.customPrompt,
       responseReserveTokens: aiSettings.maxTokens,
@@ -126,6 +154,7 @@ export async function* sendMessageStream(
       userMessage: promptUserMessage,
       corePrompt,
       sfwGuardrail,
+      userPersona: budgetResult.userPersona,
       customMemory: budgetResult.customMemory,
       customPrompt: budgetResult.customPrompt,
       examples: budgetResult.examples,

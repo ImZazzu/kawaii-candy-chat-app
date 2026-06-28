@@ -22,5 +22,8 @@ export function handleServiceError(err: unknown): { error: string; status: numbe
   if (message.includes("already taken") || message.includes("already in use")) {
     return { error: message, status: 409 };
   }
+  if (message.includes("personas on your current plan")) {
+    return { error: message, status: 403 };
+  }
   return { error: message, status: 500 };
 }

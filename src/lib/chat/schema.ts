@@ -26,4 +26,5 @@ export const updateConversationSettingsSchema = z.object({
   temperature: z.number().min(0).max(2).nullable().optional(),
   maxTokens: z.number().int().min(256).max(4096).nullable().optional(),
   topP: z.number().min(0).max(1).nullable().optional(),
+  personaId: z.string().cuid().nullable().optional(),
 });

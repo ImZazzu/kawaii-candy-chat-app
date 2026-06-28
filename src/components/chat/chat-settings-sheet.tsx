@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -22,12 +30,18 @@ import {
   type ConversationSettingsState,
 } from "@/lib/chat/conversation-settings";
 
+interface PersonaOption {
+  id: string;
+  name: string;
+}
+
 interface ChatSettingsSheetProps {
   conversationId: string;
   initialSettings: ConversationSettingsState;
+  initialPersonaName?: string | null;
   maxContextTokens: number;
   messageCount: number;
-  onSaved: (settings: ConversationSettingsState) => void;
+  onSaved: (settings: ConversationSettingsState, personaName: string | null) => void;
   disabled?: boolean;
 }
 
@@ -70,6 +84,7 @@ function RangeField({
 export function ChatSettingsSheet({
   conversationId,
   initialSettings,
+  initialPersonaName,
   maxContextTokens,
   messageCount,
   onSaved,
@@ -78,8 +93,11 @@ export function ChatSettingsSheet({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [personas, setPersonas] = useState<PersonaOption[]>([]);
+  const [personasLoading, setPersonasLoading] = useState(false);
 
   const [title, setTitle] = useState(initialSettings.title ?? "");
+  const [personaId, setPersonaId] = useState(initialSettings.personaId ?? "");
   const [customMemory, setCustomMemory] = useState(initialSettings.customMemory ?? "");
   const [customPrompt, setCustomPrompt] = useState(initialSettings.customPrompt ?? "");
   const [temperature, setTemperature] = useState(
@@ -90,8 +108,26 @@ export function ChatSettingsSheet({
   );
   const [topP, setTopP] = useState(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
 
+  const personaItems = useMemo(() => {
+    const items = [
+      { value: "none", label: "None" },
+      ...personas.map((persona) => ({ value: persona.id, label: persona.name })),
+    ];
+
+    if (
+      personaId &&
+      !personas.some((persona) => persona.id === personaId) &&
+      initialPersonaName
+    ) {
+      items.push({ value: personaId, label: initialPersonaName });
+    }
+
+    return items;
+  }, [personas, personaId, initialPersonaName]);
+
   function resetForm() {
     setTitle(initialSettings.title ?? "");
+    setPersonaId(initialSettings.personaId ?? "");
     setCustomMemory(initialSettings.customMemory ?? "");
     setCustomPrompt(initialSettings.customPrompt ?? "");
     setTemperature(initialSettings.temperature ?? DEFAULT_CONVERSATION_AI_SETTINGS.temperature);
@@ -99,6 +135,45 @@ export function ChatSettingsSheet({
     setTopP(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
     setError(null);
   }
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    setPersonasLoading(true);
+
+    void fetch("/api/user/personas")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(typeof data.error === "string" ? data.error : "Failed to load personas");
+        }
+        if (!cancelled) {
+          setPersonas(
+            Array.isArray(data.personas)
+              ? data.personas.map((persona: PersonaOption) => ({
+                  id: persona.id,
+                  name: persona.name,
+                }))
+              : []
+          );
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load personas");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPersonasLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   async function handleSave() {
     setLoading(true);
@@ -110,6 +185,7 @@ export function ChatSettingsSheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim() || null,
+          personaId: personaId || null,
           customMemory: customMemory.trim() || null,
           customPrompt: customPrompt.trim() || null,
           temperature,
@@ -131,8 +207,15 @@ export function ChatSettingsSheet({
         temperature: data.temperature ?? null,
         maxTokens: data.maxTokens ?? null,
         topP: data.topP ?? null,
+        personaId: data.personaId ?? null,
       };
-      onSaved(saved);
+      const personaName =
+        saved.personaId != null
+          ? personas.find((persona) => persona.id === saved.personaId)?.name ??
+            initialPersonaName ??
+            null
+          : null;
+      onSaved(saved, personaName);
       setOpen(false);
     } catch {
       setError("Failed to save settings");
@@ -164,8 +247,11 @@ export function ChatSettingsSheet({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="chat" className="flex min-h-0 flex-1 flex-col gap-3">
+        <Tabs defaultValue="persona" className="flex min-h-0 flex-1 flex-col gap-3">
           <TabsList variant="line" className="h-7 w-fit shrink-0 gap-0.5">
+            <TabsTrigger value="persona" className="h-7 flex-none px-2.5 text-xs">
+              Persona
+            </TabsTrigger>
             <TabsTrigger value="chat" className="h-7 flex-none px-2.5 text-xs">
               Chat
             </TabsTrigger>
@@ -178,6 +264,40 @@ export function ChatSettingsSheet({
           </TabsList>
 
           <div className="mb-3 min-h-0 flex-1 overflow-y-auto pb-4">
+            <TabsContent value="persona" className="mt-0 space-y-4 pb-2">
+              <div className="space-y-2">
+                <Label htmlFor="chat-persona">Persona for this chat</Label>
+                <Select
+                  items={personaItems}
+                  value={personaId || "none"}
+                  onValueChange={(value) => setPersonaId(value === "none" ? "" : (value ?? ""))}
+                  disabled={personasLoading || loading}
+                >
+                  <SelectTrigger id="chat-persona" className="w-full">
+                    <SelectValue placeholder={personasLoading ? "Loading..." : "Select persona"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {personas.map((persona) => (
+                      <SelectItem key={persona.id} value={persona.id}>
+                        {persona.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!personaId ? (
+                  <p className="text-xs text-muted-foreground">
+                    Add a persona so characters know who you are in this chat.
+                  </p>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                  <Link href="/settings/personas" className="text-violet-300 hover:underline">
+                    Manage personas
+                  </Link>
+                </p>
+              </div>
+            </TabsContent>
+
             <TabsContent value="chat" className="mt-0 space-y-4 pb-2">
               <div className="space-y-2">
                 <Label htmlFor="chat-title">Title (optional)</Label>

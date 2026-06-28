@@ -19,11 +19,14 @@ model User {
   credits          Int       @default(0)
   emailVerified    DateTime?
   nsfwEnabled      Boolean   @default(false)
+  defaultPersonaId String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   bots                Bot[]
   conversations       Conversation[]
+  personas            UserPersona[]
+  defaultPersona      UserPersona?         @relation("UserDefaultPersona", fields: [defaultPersonaId], references: [id], onDelete: SetNull)
   likes               BotLike[]
   comments            BotComment[]
   tipsSent            BotTip[]             @relation("TipsSent")
@@ -84,14 +87,35 @@ model Conversation {
   temperature     Float?
   maxTokens       Int?
   topP            Float?
+  personaId       String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bot      Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bot      Bot          @relation(fields: [botId], references: [id], onDelete: Cascade)
+  persona  UserPersona? @relation(fields: [personaId], references: [id], onDelete: SetNull)
   messages Message[]
 
   @@map("conversations")
+}
+
+model UserPersona {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  appearance    String   @db.Text
+  personality   String   @db.Text
+  background    String?  @db.Text
+  speakingStyle String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+  defaultForUser User[]         @relation("UserDefaultPersona")
+
+  @@index([userId])
+  @@map("user_personas")
 }
 
 model Message {
