@@ -27,7 +27,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlowCard } from "@/components/glow-card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BotCoverImage } from "@/components/bots/bot-cover-image";
 import { BotCommentsSection, BotCommentItem } from "@/components/bots/bot-comments-section";
@@ -75,13 +74,15 @@ interface BotDetailProps {
 
 function ContentPanel({ label, content }: { label: string; content: string }) {
   return (
-    <div className="rounded-xl border border-border/50 bg-muted/15 p-5">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border/50 bg-muted/15 p-5">
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <ScrollArea className="max-h-96">
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{content}</p>
-      </ScrollArea>
+      <div className="max-h-96 overflow-x-hidden overflow-y-auto pr-1">
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85 [overflow-wrap:anywhere]">
+          {content}
+        </p>
+      </div>
     </div>
   );
 }
@@ -248,41 +249,46 @@ export function BotDetail({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0 space-y-6">
-          <Tabs defaultValue="personality">
-            <TabsList variant="line" className="h-7 w-fit gap-0.5">
-              <TabsTrigger value="personality" className="h-7 px-2.5 text-xs">
+          <Tabs defaultValue="personality" orientation="vertical" className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <TabsList variant="line" className="flex h-auto w-full shrink-0 flex-col items-stretch sm:w-44">
+              <TabsTrigger
+                value="personality"
+                className="h-8 w-full flex-none justify-start px-3 text-xs"
+              >
                 <Brain className="h-3.5 w-3.5" />
                 Personality
               </TabsTrigger>
               {bot.rules && (
-                <TabsTrigger value="rules" className="h-7 px-2.5 text-xs">
+                <TabsTrigger value="rules" className="h-8 w-full flex-none justify-start px-3 text-xs">
                   <Shield className="h-3.5 w-3.5" />
                   Rules
                 </TabsTrigger>
               )}
               {bot.exampleDialogues && (
-                <TabsTrigger value="examples" className="h-7 px-2.5 text-xs">
+                <TabsTrigger value="examples" className="h-8 w-full flex-none justify-start px-3 text-xs">
                   <MessagesSquare className="h-3.5 w-3.5" />
                   Examples
                 </TabsTrigger>
               )}
             </TabsList>
 
-            <TabsContent value="personality" className="mt-4">
-              <ContentPanel label="Personality" content={bot.systemPrompt} />
-            </TabsContent>
-
-            {bot.rules && (
-              <TabsContent value="rules" className="mt-4">
-                <ContentPanel label="Behavior rules" content={bot.rules} />
+            <div className="min-w-0 flex-1">
+              <TabsContent value="personality" className="mt-0">
+                <ContentPanel label="Personality" content={bot.systemPrompt} />
               </TabsContent>
-            )}
 
-            {bot.exampleDialogues && (
-              <TabsContent value="examples" className="mt-4">
-                <ContentPanel label="Example dialogues" content={bot.exampleDialogues} />
-              </TabsContent>
-            )}
+              {bot.rules && (
+                <TabsContent value="rules" className="mt-0">
+                  <ContentPanel label="Behavior rules" content={bot.rules} />
+                </TabsContent>
+              )}
+
+              {bot.exampleDialogues && (
+                <TabsContent value="examples" className="mt-0">
+                  <ContentPanel label="Example dialogues" content={bot.exampleDialogues} />
+                </TabsContent>
+              )}
+            </div>
           </Tabs>
 
           <BotCommentsSection
@@ -296,22 +302,24 @@ export function BotDetail({
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           {bot.creator && <BotCreatorCard creator={bot.creator} />}
 
-          <GlowCard className="p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Support
-            </h3>
-            <BotSocialActions
-              botId={bot.id}
-              creatorId={bot.creatorId}
-              isLoggedIn={isLoggedIn}
-              isOwner={isOwner}
-              initialLiked={likedByCurrentUser}
-              initialLikeCount={likes}
-              initialCredits={currentUserCredits}
-              layout="stack"
-              showLike={false}
-            />
-          </GlowCard>
+          {!isOwner && (
+            <GlowCard className="p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Support
+              </h3>
+              <BotSocialActions
+                botId={bot.id}
+                creatorId={bot.creatorId}
+                isLoggedIn={isLoggedIn}
+                isOwner={isOwner}
+                initialLiked={likedByCurrentUser}
+                initialLikeCount={likes}
+                initialCredits={currentUserCredits}
+                layout="stack"
+                showLike={false}
+              />
+            </GlowCard>
+          )}
 
           {isOwner && (
             <GlowCard className="p-4">
