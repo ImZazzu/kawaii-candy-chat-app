@@ -10,7 +10,7 @@ const {
   mockSyncSubscription: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/stripe", () => ({
+vi.mock("@kawaii/core/billing/stripe", () => ({
   getStripe: () => ({
     checkout: {
       sessions: {
@@ -23,7 +23,7 @@ vi.mock("@/lib/billing/stripe", () => ({
   }),
 }));
 
-vi.mock("@/lib/billing/subscription-sync", () => ({
+vi.mock("@kawaii/core/billing/subscription-sync", () => ({
   syncSubscription: mockSyncSubscription,
   resolvePlanSlugFromSubscription: vi.fn().mockResolvedValue("pro"),
 }));
@@ -31,7 +31,7 @@ vi.mock("@/lib/billing/subscription-sync", () => ({
 import {
   fulfillSubscriptionFromCheckoutSession,
   fulfillSubscriptionFromSession,
-} from "@/lib/billing/subscription-checkout";
+} from "@kawaii/core/billing/subscription-checkout";
 
 beforeEach(() => {
   vi.clearAllMocks();

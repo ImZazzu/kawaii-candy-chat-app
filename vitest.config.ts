@@ -7,7 +7,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(__dirname, "./packages/core/src"),
+      "@kawaii/core": path.resolve(__dirname, "./packages/core/src"),
+      "@kawaii/db": path.resolve(__dirname, "./packages/db/src/index.ts"),
     },
   },
 });

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { startOfDayUtc } from "@/lib/subscriptions/daily-message-limit";
+import { startOfDayUtc } from "@kawaii/core/subscriptions/daily-message-limit";
 
 test("startOfDayUtc returns midnight UTC for the given date", () => {
   const date = new Date("2026-06-25T15:30:00.000Z");

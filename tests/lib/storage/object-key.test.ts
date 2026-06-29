@@ -1,38 +1,38 @@
 import { test, expect } from "vitest";
 import {
-  botObjectKey,
-  botPublicUrl,
-  isAllowedBotMediaKey,
+  characterObjectKey,
+  characterPublicUrl,
+  isAllowedCharacterMediaKey,
   joinMediaPath,
-} from "@/lib/storage/config";
+} from "@kawaii/core/storage/config";
 
 test("accepts valid bot media keys", () => {
-  expect(isAllowedBotMediaKey("bots/clxyz123.webp")).toBe(true);
-  expect(isAllowedBotMediaKey("bots/my-bot_1.jpg")).toBe(true);
+  expect(isAllowedCharacterMediaKey("characters/clxyz123.webp")).toBe(true);
+  expect(isAllowedCharacterMediaKey("characters/my-bot_1.jpg")).toBe(true);
 });
 
 test("rejects invalid bot media keys", () => {
-  expect(isAllowedBotMediaKey("bots/../secret.txt")).toBe(false);
-  expect(isAllowedBotMediaKey("users/abc.webp")).toBe(false);
-  expect(isAllowedBotMediaKey("bots/abc.gif")).toBe(false);
-  expect(isAllowedBotMediaKey("bots/abc")).toBe(false);
+  expect(isAllowedCharacterMediaKey("characters/../secret.txt")).toBe(false);
+  expect(isAllowedCharacterMediaKey("users/abc.webp")).toBe(false);
+  expect(isAllowedCharacterMediaKey("characters/abc.gif")).toBe(false);
+  expect(isAllowedCharacterMediaKey("characters/abc")).toBe(false);
 });
 
 test("joinMediaPath validates path segments", () => {
-  expect(joinMediaPath(["bots", "abc123.webp"])).toBe("bots/abc123.webp");
-  expect(joinMediaPath(["bots", "..", "secret.txt"])).toBeNull();
+  expect(joinMediaPath(["characters", "abc123.webp"])).toBe("characters/abc123.webp");
+  expect(joinMediaPath(["characters", "..", "secret.txt"])).toBeNull();
   expect(joinMediaPath([])).toBeNull();
 });
 
-test("botObjectKey builds storage key", () => {
-  expect(botObjectKey("abc123", "webp")).toBe("bots/abc123.webp");
+test("characterObjectKey builds storage key", () => {
+  expect(characterObjectKey("abc123", "webp")).toBe("characters/abc123.webp");
 });
 
-test("botPublicUrl uses local path when bucket env is unset", () => {
+test("characterPublicUrl uses local path when bucket env is unset", () => {
   const originalEndpoint = process.env.BUCKET_ENDPOINT;
   delete process.env.BUCKET_ENDPOINT;
 
-  expect(botPublicUrl("abc123", "png")).toBe("/uploads/bots/abc123.png");
+  expect(characterPublicUrl("abc123", "png")).toBe("/uploads/characters/abc123.png");
 
   if (originalEndpoint) {
     process.env.BUCKET_ENDPOINT = originalEndpoint;

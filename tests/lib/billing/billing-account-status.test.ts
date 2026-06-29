@@ -3,7 +3,7 @@ import {
   deriveSubscriptionDisplayStatus,
   resolveAccessTierAfterSync,
   shouldSkipTierPromotionOnPastDue,
-} from "@/lib/billing/billing-account-status";
+} from "@kawaii/core/billing/billing-account-status";
 
 test("deriveSubscriptionDisplayStatus returns renewing by default", () => {
   expect(

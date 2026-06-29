@@ -1,0 +1,303 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  name             String?
+  handle           String?   @unique
+  age              Int?
+  role             String    @default("user")
+  subscriptionTier String    @default("free")
+  stripeCustomerId String?   @unique
+  credits          Int       @default(0)
+  emailVerified    DateTime?
+  nsfwEnabled      Boolean   @default(false)
+  defaultPersonaId String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  characters          Character[]
+  conversations       Conversation[]
+  personas            UserPersona[]
+  defaultPersona      UserPersona?         @relation("UserDefaultPersona", fields: [defaultPersonaId], references: [id], onDelete: SetNull)
+  likes               CharacterLike[]
+  comments            CharacterComment[]
+  tipsSent            CharacterTip[]             @relation("TipsSent")
+  tipsReceived        CharacterTip[]             @relation("TipsReceived")
+  billingSubscription BillingSubscription?
+  authTokens          AuthToken[]
+  creditTransactions  CreditTransaction[]
+
+  @@map("users")
+}
+
+model AuthToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+model Character {
+  id               String   @id @default(cuid())
+  name             String
+  description      String?
+  imageUrl         String?
+  systemPrompt     String
+  rules            String   @default("")
+  exampleDialogues String   @default("")
+  firstMessages    String   @default("")
+  visibility       String   @default("private")
+  tags             String[] @default([])
+  isFeatured       Boolean  @default(false)
+  creatorId        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  creator       User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  likes         CharacterLike[]
+  comments      CharacterComment[]
+  tips          CharacterTip[]
+
+  @@index([isFeatured, createdAt])
+  @@map("characters")
+}
+
+model Conversation {
+  id              String   @id @default(cuid())
+  userId          String
+  characterId     String
+  selectedModelId String?
+  title           String?
+  customMemory    String?  @db.Text
+  customPrompt    String?  @db.Text
+  temperature     Float?
+  maxTokens       Int?
+  topP            Float?
+  personaId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character Character    @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  persona   UserPersona? @relation(fields: [personaId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model UserPersona {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  appearance    String   @db.Text
+  personality   String   @db.Text
+  background    String?  @db.Text
+  speakingStyle String?  @db.Text
+  pronouns      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+  defaultForUser User[]         @relation("UserDefaultPersona")
+
+  @@index([userId])
+  @@map("user_personas")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  modelUsed      String?
+  tokensUsed     Int?
+  costCents      Int?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([role, createdAt])
+  @@map("messages")
+}
+
+model CharacterLike {
+  id          String   @id @default(cuid())
+  userId      String
+  characterId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, characterId])
+  @@map("character_likes")
+}
+
+model CharacterComment {
+  id          String   @id @default(cuid())
+  characterId String
+  userId      String
+  content     String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@map("character_comments")
+}
+
+model CharacterTip {
+  id          String   @id @default(cuid())
+  characterId String
+  fromUserId  String
+  toUserId    String
+  amount      Int
+  createdAt   DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  fromUser  User      @relation("TipsSent", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser    User      @relation("TipsReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@map("character_tips")
+}
+
+model AiProviderConfig {
+  id        String   @id @default(cuid())
+  provider  String   @unique
+  apiKey    String
+  baseUrl   String   @default("https://openrouter.ai/api/v1")
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_provider_configs")
+}
+
+model AiModel {
+  id           String   @id @default(cuid())
+  openRouterId String   @unique
+  name         String
+  requiredTier String   @default("free")
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_models")
+}
+
+model SubscriptionPlan {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String?
+  level           Int      @default(0)
+  priceCents      Int?
+  billingInterval String?
+  stripeProductId String?
+  stripePriceId   String?  @unique
+  isDefault       Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  maxContextTokens   Int      @default(6000)
+  maxMessagesPerDay  Int      @default(0)
+  featureBullets     String[] @default([])
+  creditsIncluded    Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("subscription_plans")
+}
+
+model BillingSubscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  planSlug             String
+  stripeSubscriptionId String    @unique
+  status               String
+  source               String    @default("stripe")
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  pendingPlanSlug      String?
+  stripeScheduleId     String?
+  paymentFailedAt      DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("billing_subscriptions")
+}
+
+model ProcessedStripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
+
+  @@map("processed_stripe_events")
+}
+
+model PlatformPromptConfig {
+  id                 String   @id @default("default")
+  corePrompt         String
+  sfwGuardrailPrompt String?  @db.Text
+  updatedAt          DateTime @updatedAt
+
+  @@map("platform_prompt_config")
+}
+
+model CreditTopUpPack {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String?
+  credits         Int
+  priceCents      Int
+  stripeProductId String?
+  stripePriceId   String?  @unique
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("credit_top_up_packs")
+}
+
+model CreditTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Int
+  type        String
+  referenceId String?
+  description String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([type, referenceId])
+  @@index([userId, createdAt])
+  @@map("credit_transactions")
+}
+
+model PlatformSettings {
+  id        String   @id @default("default")
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_settings")
+}

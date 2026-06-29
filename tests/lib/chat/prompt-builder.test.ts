@@ -1,9 +1,9 @@
 import { test, expect } from "vitest";
-import { DEFAULT_PLATFORM_CORE_PROMPT } from "@/lib/chat/platform-prompt";
-import { buildChatMessages } from "@/lib/chat/prompt-builder";
-import { buildVariableContext } from "@/lib/chat/variables";
+import { DEFAULT_PLATFORM_CORE_PROMPT } from "@kawaii/core/chat/platform-prompt";
+import { buildChatMessages } from "@kawaii/core/chat/prompt-builder";
+import { buildVariableContext } from "@kawaii/core/chat/variables";
 
-const baseBot = {
+const baseCharacter = {
   name: "Luna",
   description: "A rogue mage",
   systemPrompt: "You are Luna, witty and mysterious.",
@@ -13,7 +13,7 @@ const baseBot = {
 
 test("platform core appears before bot systemPrompt", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: "PLATFORM RULES HERE",
@@ -21,12 +21,12 @@ test("platform core appears before bot systemPrompt", () => {
 
   expect(messages[0].role).toBe("system");
   const system = messages[0].content;
-  expect(system.indexOf("PLATFORM RULES HERE")).toBeLessThan(system.indexOf(baseBot.systemPrompt));
+  expect(system.indexOf("PLATFORM RULES HERE")).toBeLessThan(system.indexOf(baseCharacter.systemPrompt));
 });
 
 test("includes name, description, and rules in system message", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
@@ -41,7 +41,7 @@ test("includes name, description, and rules in system message", () => {
 
 test("omits behavior rules section when empty", () => {
   const messages = buildChatMessages({
-    bot: { ...baseBot, rules: "" },
+    character: { ...baseCharacter, rules: "" },
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
@@ -52,7 +52,7 @@ test("omits behavior rules section when empty", () => {
 
 test("uses em dash for missing description", () => {
   const messages = buildChatMessages({
-    bot: { ...baseBot, description: null },
+    character: { ...baseCharacter, description: null },
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
@@ -63,7 +63,7 @@ test("uses em dash for missing description", () => {
 
 test("injects sfw guardrail after platform core prompt", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: "PLATFORM RULES HERE",
@@ -78,7 +78,7 @@ test("injects sfw guardrail after platform core prompt", () => {
 
 test("injects custom memory and prompt into system message", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
@@ -95,7 +95,7 @@ test("injects custom memory and prompt into system message", () => {
 
 test("message order is system, examples, history, current user", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [
       { role: "user", content: "Previous question" },
       { role: "assistant", content: "Previous answer" },
@@ -114,7 +114,7 @@ test("message order is system, examples, history, current user", () => {
 
 test("injects user persona before character section", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: "PLATFORM RULES HERE",
@@ -137,7 +137,7 @@ test("injects user persona before character section", () => {
 
 test("resolves {{char}} in system prompt at inference time", () => {
   const variableContext = buildVariableContext({
-    bot: { ...baseBot, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
+    character: { ...baseCharacter, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
     persona: {
       name: "Kai",
       appearance: "Tall",
@@ -146,7 +146,7 @@ test("resolves {{char}} in system prompt at inference time", () => {
   });
 
   const messages = buildChatMessages({
-    bot: { ...baseBot, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
+    character: { ...baseCharacter, systemPrompt: "You are {{char}}, always introduce yourself as {{char}}." },
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,
@@ -163,7 +163,7 @@ test("resolves {{char}} in system prompt at inference time", () => {
 
 test("omits user persona section when not provided", () => {
   const messages = buildChatMessages({
-    bot: baseBot,
+    character: baseCharacter,
     history: [],
     userMessage: "Hello",
     corePrompt: DEFAULT_PLATFORM_CORE_PROMPT,

@@ -7,7 +7,7 @@ const mockProductsCreate = vi.fn();
 const mockProductsUpdate = vi.fn();
 const mockPlanUpdate = vi.fn();
 
-vi.mock("@/lib/billing/stripe", () => ({
+vi.mock("@kawaii/core/billing/stripe", () => ({
   getStripe: () => ({
     prices: {
       retrieve: mockPricesRetrieve,
@@ -21,7 +21,7 @@ vi.mock("@/lib/billing/stripe", () => ({
   }),
 }));
 
-vi.mock("@/lib/db", () => ({
+vi.mock("@kawaii/db", () => ({
   prisma: {
     subscriptionPlan: {
       update: mockPlanUpdate,
@@ -58,7 +58,7 @@ describe("syncPlanToStripe", () => {
   });
 
   it("creates a new price when cents change and deactivates the old price", async () => {
-    const { syncPlanToStripe } = await import("@/lib/billing/stripe-catalog");
+    const { syncPlanToStripe } = await import("@kawaii/core/billing/stripe-catalog");
 
     const result = await syncPlanToStripe(basePlan);
 
@@ -84,7 +84,7 @@ describe("syncPlanToStripe", () => {
       active: true,
     });
 
-    const { syncPlanToStripe } = await import("@/lib/billing/stripe-catalog");
+    const { syncPlanToStripe } = await import("@kawaii/core/billing/stripe-catalog");
     const result = await syncPlanToStripe(basePlan);
 
     expect(mockPricesCreate).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe("syncPlanToStripe", () => {
       stripePriceId: "price_new",
     });
 
-    const { syncPlanToStripe } = await import("@/lib/billing/stripe-catalog");
+    const { syncPlanToStripe } = await import("@kawaii/core/billing/stripe-catalog");
     await syncPlanToStripe({
       ...basePlan,
       stripeProductId: null,
@@ -114,7 +114,7 @@ describe("syncPlanToStripe", () => {
   });
 
   it("replaces a numeric stripePriceId with a real Stripe price", async () => {
-    const { syncPlanToStripe } = await import("@/lib/billing/stripe-catalog");
+    const { syncPlanToStripe } = await import("@kawaii/core/billing/stripe-catalog");
 
     await syncPlanToStripe({
       ...basePlan,

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { substituteVariables } from "@/lib/chat/variables/substitute";
+import { substituteVariables } from "@kawaii/core/chat/variables/substitute";
 
 const context = {
   char: "Luna",

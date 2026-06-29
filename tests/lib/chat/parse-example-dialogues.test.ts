@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { parseExampleDialogues, parseExampleDialoguesWithVariables } from "@/lib/chat/parse-example-dialogues";
+import { parseExampleDialogues, parseExampleDialoguesWithVariables } from "@kawaii/core/chat/parse-example-dialogues";
 
 test("parses User/Assistant prefixed lines", () => {
   const raw = `User: Hello

@@ -1,8 +1,8 @@
 import { test, expect } from "vitest";
-import { buildVariableContext } from "@/lib/chat/variables/context";
-import { PersonaRequiredError } from "@/lib/chat/variables/errors";
+import { buildVariableContext } from "@kawaii/core/chat/variables/context";
+import { PersonaRequiredError } from "@kawaii/core/chat/variables/errors";
 
-const bot = {
+const character = {
   name: "Luna",
   description: "A rogue mage",
   systemPrompt: "You are mysterious.",
@@ -20,7 +20,7 @@ const persona = {
 };
 
 test("maps bot and persona fields to variable context", () => {
-  const context = buildVariableContext({ bot, persona });
+  const context = buildVariableContext({ character, persona });
 
   expect(context.char).toBe("Luna");
   expect(context.user).toBe("Kai Morgan");
@@ -34,7 +34,7 @@ test("maps bot and persona fields to variable context", () => {
 
 test("uses empty strings for optional persona fields", () => {
   const context = buildVariableContext({
-    bot: { ...bot, description: null },
+    character: { ...character, description: null },
     persona: {
       name: "Alex",
       appearance: "Short",
@@ -51,7 +51,7 @@ test("uses empty strings for optional persona fields", () => {
 test("throws PersonaRequiredError when persona name is missing", () => {
   expect(() =>
     buildVariableContext({
-      bot,
+      character,
       persona: { name: "  ", appearance: "x", personality: "y" },
     })
   ).toThrow(PersonaRequiredError);

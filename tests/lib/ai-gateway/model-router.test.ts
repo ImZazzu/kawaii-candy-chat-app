@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { getCostPerToken } from "@/lib/ai-gateway/model-router";
+import { getCostPerToken } from "@kawaii/core/ai-gateway/model-router";
 
 test("getCostPerToken returns higher cost for claude models", () => {
   expect(getCostPerToken("anthropic/claude-3.5-sonnet")).toBeGreaterThan(

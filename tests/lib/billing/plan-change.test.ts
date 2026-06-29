@@ -18,27 +18,27 @@ const {
   mockUpdateUserSubscriptionTier: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", () => ({
+vi.mock("@kawaii/core/billing/repository", () => ({
   getUserWithBilling: mockGetUserWithBilling,
   upsertBillingSubscription: mockUpsertBillingSubscription,
   updateUserSubscriptionTier: mockUpdateUserSubscriptionTier,
 }));
 
-vi.mock("@/lib/subscriptions/plans", () => ({
+vi.mock("@kawaii/core/subscriptions/plans", () => ({
   listActivePlans: mockListActivePlans,
   getDefaultPlanSlug: mockGetDefaultPlanSlug,
 }));
 
-vi.mock("@/lib/billing/stripe-catalog", () => ({
+vi.mock("@kawaii/core/billing/stripe-catalog", () => ({
   ensurePlanStripePrice: mockEnsurePlanStripePrice,
   isValidStripePriceId: (id: string | null) => Boolean(id?.startsWith("price_")),
 }));
 
-vi.mock("@/lib/billing/stripe", () => ({
+vi.mock("@kawaii/core/billing/stripe", () => ({
   getStripe: mockGetStripe,
 }));
 
-import { validatePlanChange, changeSubscriptionPlan } from "@/lib/billing/plan-change";
+import { validatePlanChange, changeSubscriptionPlan } from "@kawaii/core/billing/plan-change";
 
 const plans = [
   {

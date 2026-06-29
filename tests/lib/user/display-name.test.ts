@@ -4,7 +4,7 @@ const { mockUserFindFirst } = vi.hoisted(() => ({
   mockUserFindFirst: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({
+vi.mock("@kawaii/db", () => ({
   prisma: {
     user: {
       findFirst: mockUserFindFirst,
@@ -12,8 +12,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { isDisplayNameAvailable } from "@/lib/user/profile";
-import { updateProfile } from "@/lib/user/service";
+import { isDisplayNameAvailable } from "@kawaii/core/user/profile";
+import { updateProfile } from "@kawaii/core/user/service";
 
 beforeEach(() => {
   vi.clearAllMocks();

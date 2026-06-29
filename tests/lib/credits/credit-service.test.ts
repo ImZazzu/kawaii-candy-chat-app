@@ -15,7 +15,7 @@ const {
   mockCreditTransactionCreate: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({
+vi.mock("@kawaii/db", () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => Promise<unknown>) => mockTransaction(fn),
     user: {
@@ -29,7 +29,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { grantCredits, deductCredits } from "@/lib/credits/credit-service";
+import { grantCredits, deductCredits } from "@kawaii/core/credits/credit-service";
 
 beforeEach(() => {
   vi.clearAllMocks();

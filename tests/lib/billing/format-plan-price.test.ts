@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { formatPlanPrice } from "@/lib/billing/format-plan-price";
+import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
 
 test("formatPlanPrice shows dollar amount for free plans", () => {
   expect(formatPlanPrice(0, null)).toBe("$0");

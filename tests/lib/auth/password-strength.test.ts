@@ -3,7 +3,7 @@ import {
   getPasswordChecks,
   getPasswordStrength,
   isPasswordValid,
-} from "@/lib/auth/password-strength";
+} from "@kawaii/core/auth/password-strength";
 
 describe("password-strength", () => {
   it("validates password requirements", () => {

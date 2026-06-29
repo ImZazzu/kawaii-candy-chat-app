@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAppUrl, normalizeAppUrl } from "@/lib/billing/app-url";
+import { getAppUrl, normalizeAppUrl } from "@kawaii/core/config/app-url";
 
 describe("normalizeAppUrl", () => {
   it("normalizes production domain with https", () => {
@@ -49,7 +49,7 @@ describe("getAppUrl", () => {
 
 describe("getStripeSyncStatus", () => {
   it("classifies free, synced, pending, and needs_interval plans", async () => {
-    const { getStripeSyncStatus } = await import("@/lib/billing/stripe-sync-status");
+    const { getStripeSyncStatus } = await import("@kawaii/core/billing/stripe-sync-status");
     expect(
       getStripeSyncStatus({ priceCents: null, billingInterval: null, stripePriceId: null })
     ).toBe("free");

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { formatPersonaForPrompt, buildUserPersonaPromptSection } from "@/lib/persona/prompt";
+import { formatPersonaForPrompt, buildUserPersonaPromptSection } from "@kawaii/core/persona/prompt";
 
 test("formatPersonaForPrompt includes required fields", () => {
   const text = formatPersonaForPrompt({

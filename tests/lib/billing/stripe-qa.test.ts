@@ -1,13 +1,13 @@
 import { test, expect, vi, beforeEach } from "vitest";
-import { isFailedSubscriptionStatus } from "@/lib/billing/subscription-lifecycle";
+import { isFailedSubscriptionStatus } from "@kawaii/core/billing/subscription-lifecycle";
 
 const { mockIsEventProcessed, mockRecordEventProcessed } = vi.hoisted(() => ({
   mockIsEventProcessed: vi.fn(),
   mockRecordEventProcessed: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/billing/repository")>();
+vi.mock("@kawaii/core/billing/repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kawaii/core/billing/repository")>();
   return {
     ...actual,
     isEventProcessed: mockIsEventProcessed,
@@ -15,7 +15,7 @@ vi.mock("@/lib/billing/repository", async (importOriginal) => {
   };
 });
 
-import { handleWebhookEvent } from "@/lib/billing/service";
+import { handleWebhookEvent } from "@kawaii/core/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();

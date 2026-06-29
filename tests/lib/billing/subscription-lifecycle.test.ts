@@ -12,22 +12,22 @@ const {
   mockSubscriptionsCancel: vi.fn(),
 }));
 
-vi.mock("@/lib/subscriptions/plans", () => ({
+vi.mock("@kawaii/core/subscriptions/plans", () => ({
   getDefaultPlanSlug: mockGetDefaultPlanSlug,
 }));
 
-vi.mock("@/lib/billing/repository", () => ({
+vi.mock("@kawaii/core/billing/repository", () => ({
   upsertBillingSubscription: mockUpsertBillingSubscription,
   updateUserSubscriptionTier: mockUpdateUserSubscriptionTier,
 }));
 
-vi.mock("@/lib/billing/stripe", () => ({
+vi.mock("@kawaii/core/billing/stripe", () => ({
   getStripe: () => ({
     subscriptions: { cancel: mockSubscriptionsCancel },
   }),
 }));
 
-import { downgradeAfterPaymentFailure } from "@/lib/billing/subscription-lifecycle";
+import { downgradeAfterPaymentFailure } from "@kawaii/core/billing/subscription-lifecycle";
 
 beforeEach(() => {
   vi.clearAllMocks();

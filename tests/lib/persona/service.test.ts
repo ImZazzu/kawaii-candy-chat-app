@@ -1,8 +1,8 @@
 import { test, expect, vi, beforeEach } from "vitest";
-import { PersonaLimitError, duplicatePersona, createPersona } from "@/lib/persona/service";
-import { getMaxPersonasForTier } from "@/lib/persona/limits";
+import { PersonaLimitError, duplicatePersona, createPersona } from "@kawaii/core/persona/service";
+import { getMaxPersonasForTier } from "@kawaii/core/persona/limits";
 
-vi.mock("@/lib/persona/repository", () => ({
+vi.mock("@kawaii/core/persona/repository", () => ({
   listPersonasByUser: vi.fn(),
   countPersonasByUser: vi.fn(),
   getPersonaByIdForUser: vi.fn(),
@@ -13,11 +13,11 @@ vi.mock("@/lib/persona/repository", () => ({
   setUserDefaultPersonaId: vi.fn(),
 }));
 
-vi.mock("@/lib/subscriptions/plans", () => ({
+vi.mock("@kawaii/core/subscriptions/plans", () => ({
   normalizeUserTier: vi.fn(async (tier: string) => tier),
 }));
 
-vi.mock("@/lib/db", () => ({
+vi.mock("@kawaii/db", () => ({
   prisma: {
     user: {
       findUniqueOrThrow: vi.fn(),
@@ -25,9 +25,9 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import * as repo from "@/lib/persona/repository";
-import { normalizeUserTier } from "@/lib/subscriptions/plans";
-import { prisma } from "@/lib/db";
+import * as repo from "@kawaii/core/persona/repository";
+import { normalizeUserTier } from "@kawaii/core/subscriptions/plans";
+import { prisma } from "@kawaii/db";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -66,6 +66,7 @@ test("duplicatePersona appends copy suffix to name", async () => {
     personality: "Brave",
     background: null,
     speakingStyle: null,
+    pronouns: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

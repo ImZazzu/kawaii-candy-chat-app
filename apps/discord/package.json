@@ -1,0 +1,17 @@
+{
+  "name": "discord",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kawaii/core": "workspace:*",
+    "@kawaii/db": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

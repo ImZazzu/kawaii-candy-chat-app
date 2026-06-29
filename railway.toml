@@ -1,6 +1,6 @@
 [build]
-buildCommand = "npm run build"
+buildCommand = "pnpm run build"
 
 [deploy]
-preDeployCommand = ["npm run db:migrate"]
-startCommand = "npm start"
+preDeployCommand = ["pnpm run db:migrate"]
+startCommand = "pnpm run start"

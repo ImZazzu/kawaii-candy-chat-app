@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
-import { parseOpeningMessages, parseOpeningMessagesWithVariables } from "@/lib/chat/parse-example-dialogues";
-import { buildFirstMessageVariableContext } from "@/lib/chat/variables";
+import { parseOpeningMessages, parseOpeningMessagesWithVariables } from "@kawaii/core/chat/parse-example-dialogues";
+import { buildFirstMessageVariableContext } from "@kawaii/core/chat/variables";
 
 test("parseOpeningMessages treats plain text as a single assistant message", () => {
   expect(parseOpeningMessages("Hello {{user}}! I am {{char}}.")).toEqual([

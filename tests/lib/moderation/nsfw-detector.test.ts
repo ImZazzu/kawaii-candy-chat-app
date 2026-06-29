@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
-import { detectNsfwContent } from "@/lib/moderation/nsfw-detector";
-import { canEnableNsfw } from "@/lib/user/content-preferences";
+import { detectNsfwContent } from "@kawaii/core/moderation/nsfw-detector";
+import { canEnableNsfw } from "@kawaii/core/user/content-preferences";
 
 test("detectNsfwContent flags explicit terms", () => {
   expect(detectNsfwContent("send me nudes")).toBe(true);

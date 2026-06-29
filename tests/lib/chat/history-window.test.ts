@@ -1,11 +1,11 @@
 import { test, expect } from "vitest";
-import { trimHistoryToTokenBudget } from "@/lib/chat/context-budget";
+import { trimHistoryToTokenBudget } from "@kawaii/core/chat/context-budget";
 import {
   estimateMessageTokens,
   estimateTokens,
   effectiveTokenBudget,
   truncateTextToTokenBudget,
-} from "@/lib/chat/token-estimator";
+} from "@kawaii/core/chat/token-estimator";
 
 const makeMessages = (count: number) =>
   Array.from({ length: count }, (_, i) => ({

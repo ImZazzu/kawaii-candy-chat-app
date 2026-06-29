@@ -10,8 +10,8 @@ const {
   mockFulfillSubscriptionFromSession: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/billing/repository")>();
+vi.mock("@kawaii/core/billing/repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kawaii/core/billing/repository")>();
   return {
     ...actual,
     isEventProcessed: mockIsEventProcessed,
@@ -19,11 +19,11 @@ vi.mock("@/lib/billing/repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/billing/subscription-checkout", () => ({
+vi.mock("@kawaii/core/billing/subscription-checkout", () => ({
   fulfillSubscriptionFromSession: mockFulfillSubscriptionFromSession,
 }));
 
-import { handleWebhookEvent } from "@/lib/billing/service";
+import { handleWebhookEvent } from "@kawaii/core/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();

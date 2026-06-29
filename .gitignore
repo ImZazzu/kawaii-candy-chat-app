@@ -39,3 +39,14 @@ next-env.d.ts
 # uploaded bot images
 /public/uploads/bots/*
 !/public/uploads/bots/.gitkeep
+
+# Next.js
+/.next/
+**/.next/
+**/.next/**
+/out/
+**/out/
+
+**/node_modules/
+.turbo/
+**/.turbo/

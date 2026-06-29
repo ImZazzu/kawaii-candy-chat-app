@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { parseChatMessageMarkup } from "@/lib/chat/parse-message-markup";
+import { parseChatMessageMarkup } from "@kawaii/core/chat/parse-message-markup";
 
 test("parses a single thought section", () => {
   expect(parseChatMessageMarkup("Hello. **she thinks quietly**")).toEqual([

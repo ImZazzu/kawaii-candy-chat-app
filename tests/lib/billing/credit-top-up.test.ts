@@ -12,8 +12,8 @@ const {
   mockFulfillCreditTopUp: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/billing/repository")>();
+vi.mock("@kawaii/core/billing/repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kawaii/core/billing/repository")>();
   return {
     ...actual,
     isEventProcessed: mockIsEventProcessed,
@@ -21,19 +21,19 @@ vi.mock("@/lib/billing/repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/credits/credit-service", () => ({
+vi.mock("@kawaii/core/credits/credit-service", () => ({
   grantCredits: mockGrantCredits,
 }));
 
-vi.mock("@/lib/billing/credit-top-up", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/billing/credit-top-up")>();
+vi.mock("@kawaii/core/billing/credit-top-up", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kawaii/core/billing/credit-top-up")>();
   return {
     ...actual,
     fulfillCreditTopUp: mockFulfillCreditTopUp,
   };
 });
 
-import { handleWebhookEvent } from "@/lib/billing/service";
+import { handleWebhookEvent } from "@kawaii/core/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -95,8 +95,8 @@ test("checkout.session.completed grants top-up credits from session metadata", a
 
 test("fulfillCreditTopUp skips invalid metadata", async () => {
   const { fulfillCreditTopUp: actualFulfill } = await vi.importActual<
-    typeof import("@/lib/billing/credit-top-up")
-  >("@/lib/billing/credit-top-up");
+    typeof import("@kawaii/core/billing/credit-top-up")
+  >("@kawaii/core/billing/credit-top-up");
 
   const result = await actualFulfill({
     userId: "",

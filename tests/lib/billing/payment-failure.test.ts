@@ -12,7 +12,7 @@ const {
   mockDowngradeAfterPaymentFailure: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/repository", () => ({
+vi.mock("@kawaii/core/billing/repository", () => ({
   isEventProcessed: mockIsEventProcessed,
   recordEventProcessed: mockRecordEventProcessed,
   getBillingSubscriptionByStripeId: mockGetBillingSubscriptionByStripeId,
@@ -20,17 +20,17 @@ vi.mock("@/lib/billing/repository", () => ({
   getUserByStripeCustomerId: vi.fn(),
 }));
 
-vi.mock("@/lib/billing/subscription-lifecycle", () => ({
+vi.mock("@kawaii/core/billing/subscription-lifecycle", () => ({
   downgradeAfterPaymentFailure: mockDowngradeAfterPaymentFailure,
   isFailedSubscriptionStatus: (status: string) =>
     ["past_due", "unpaid", "incomplete_expired"].includes(status),
 }));
 
-vi.mock("@/lib/credits/credit-service", () => ({
+vi.mock("@kawaii/core/credits/credit-service", () => ({
   grantCredits: vi.fn(),
 }));
 
-import { handleWebhookEvent } from "@/lib/billing/service";
+import { handleWebhookEvent } from "@kawaii/core/billing/service";
 
 beforeEach(() => {
   vi.clearAllMocks();

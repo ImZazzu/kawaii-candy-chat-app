@@ -1,9 +1,10 @@
 # Kawaii Candy
 
-AI character chat and creator platform — build bots, chat with streaming AI, earn credit tips, and subscribe via Stripe.
+AI character chat and creator platform — build characters, chat with streaming AI, earn credit tips, and subscribe via Stripe.
 
 ## Stack
 
+- **pnpm monorepo** — `apps/web`, `packages/core`, `packages/db`
 - **Next.js 16** (App Router) + React 19 + TypeScript
 - **PostgreSQL** + Prisma 7
 - **NextAuth** (credentials)
@@ -12,34 +13,37 @@ AI character chat and creator platform — build bots, chat with streaming AI, e
 - **Resend** (email)
 - Deployed on **Railway** (`railway.toml`)
 
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries.
+
 ## Local development
 
 ```bash
 cp .env.example .env.local
 # Fill in DATABASE_URL, NEXTAUTH_SECRET, Stripe test keys, etc.
 
-npm install
-npx prisma migrate deploy
-npm run dev
+pnpm install
+pnpm db:migrate
+pnpm dev
 ```
 
 Use **one** dev server at `http://localhost:3000`. After Prisma schema changes:
 
 ```bash
-npx prisma generate
-npm run dev:clean   # clears .next and restarts dev
+pnpm db:generate
+pnpm dev:clean   # clears .next and restarts dev
 ```
 
 ## Scripts
 
 | Command | Purpose |
 |---------|---------|
-| `npm run dev` | Start dev server |
-| `npm run dev:clean` | Remove `.next` and start dev (fixes stale Prisma/cache issues) |
-| `npm run build` | Production build |
-| `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
-| `npm test` | Vitest unit tests |
-| `npm run typecheck` | TypeScript check |
+| `pnpm dev` | Start web dev server |
+| `pnpm dev:clean` | Remove `.next` and start dev |
+| `pnpm build` | Generate Prisma client + production build |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm db:generate` | Regenerate Prisma client |
+| `pnpm test` | Vitest unit tests |
+| `pnpm typecheck` | TypeScript check (web + core) |
 
 ## Stripe
 
@@ -69,12 +73,11 @@ Verification and password-reset emails build links from `APP_URL` → `NEXTAUTH_
 
 ## Project layout
 
-- `src/app/` — routes and API
-- `src/lib/billing/` — Stripe subscriptions, plan changes, webhooks
-- `src/lib/chat/` — streaming, token budget, daily caps
-- `src/components/` — UI
-- `prisma/` — schema and migrations
-- `tests/` — Vitest unit tests
+- `apps/web/` — Next.js app (routes, components, NextAuth)
+- `packages/core/` — domain services (`@kawaii/core`)
+- `packages/db/` — Prisma schema and client (`@kawaii/db`)
+- `tests/` — Vitest unit tests (alias to `@kawaii/core`)
+- `apps/discord/`, `apps/mobile/` — placeholders for future clients
 
 ## Billing behavior
 

@@ -1,8 +1,8 @@
 import { test, expect } from "vitest";
-import { buildContextWithinBudget, ContextBudgetExceededError } from "@/lib/chat/context-budget";
-import { buildVariableContext } from "@/lib/chat/variables";
+import { buildContextWithinBudget, ContextBudgetExceededError } from "@kawaii/core/chat/context-budget";
+import { buildVariableContext } from "@kawaii/core/chat/variables";
 
-const bot = {
+const character = {
   name: "Test Bot",
   description: "A test character",
   systemPrompt: "You are helpful.",
@@ -11,7 +11,7 @@ const bot = {
 };
 
 const defaultContext = buildVariableContext({
-  bot,
+  character,
   persona: { name: "Test User", appearance: "Average", personality: "Friendly" },
 });
 
@@ -28,7 +28,7 @@ test("buildContextWithinBudget trims history under normal conditions", () => {
   }));
 
   const result = withContext({
-    bot,
+    character,
     history,
     userMessage: "Hello",
     corePrompt: "Core platform prompt",
@@ -43,8 +43,8 @@ test("buildContextWithinBudget trims history under normal conditions", () => {
 test("buildContextWithinBudget throws when prompt cannot fit after degradation", () => {
   expect(() =>
     withContext({
-      bot: {
-        ...bot,
+      character: {
+        ...character,
         exampleDialogues: `User: ${"a".repeat(2000)}\nAssistant: ${"b".repeat(2000)}`,
       },
       history: [],
@@ -66,14 +66,14 @@ test("buildContextWithinBudget counts persona tokens in system prompt", () => {
   };
 
   const result = buildContextWithinBudget({
-    bot,
+    character,
     history: [],
     userMessage: "Hello",
     corePrompt: "Core platform prompt",
     userPersona,
     responseReserveTokens: 256,
     effectiveBudget: 5000,
-    variableContext: buildVariableContext({ bot, persona: userPersona }),
+    variableContext: buildVariableContext({ character, persona: userPersona }),
   });
 
   expect(result.userPersona?.name).toBe("Kai");
