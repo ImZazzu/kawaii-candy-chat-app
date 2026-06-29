@@ -30,6 +30,7 @@ export interface BotFormValues {
   systemPrompt: string;
   rules: string;
   exampleDialogues: string;
+  firstMessages: string;
   visibility: string;
   tags: string[];
   imageUrl?: string | null;
@@ -50,6 +51,7 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
   const [systemPrompt, setSystemPrompt] = useState(initialValues?.systemPrompt ?? "");
   const [rules, setRules] = useState(initialValues?.rules ?? "");
   const [exampleDialogues, setExampleDialogues] = useState(initialValues?.exampleDialogues ?? "");
+  const [firstMessages, setFirstMessages] = useState(initialValues?.firstMessages ?? "");
   const [visibility, setVisibility] = useState(initialValues?.visibility ?? "private");
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
@@ -81,6 +83,7 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
       systemPrompt,
       rules,
       exampleDialogues,
+      firstMessages,
       visibility,
       tags,
     };
@@ -206,6 +209,26 @@ export function BotForm({ mode = "create", botId, initialValues }: BotFormProps)
               placeholder={`User: Hey, who are you?\nAssistant: I'm Luna, a rogue mage from the northern wastes.\nUser: Tell me about your magic.\nAssistant: *leans in* Fire and shadow—nothing subtle.`}
               value={exampleDialogues}
               onChange={(e) => setExampleDialogues(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="firstMessages">Opening Messages</Label>
+            <p className="text-sm text-muted-foreground">
+              Shown automatically when someone starts a new chat. Plain text works (treated as the
+              bot speaking). For multiple messages, separate paragraphs with a blank line, or use{" "}
+              <code className="text-xs">Assistant:</code> / <code className="text-xs">User:</code>{" "}
+              prefixes. Variables like <code className="text-xs">{`{{char}}`}</code> and{" "}
+              <code className="text-xs">{`{{user}}`}</code> are supported.
+            </p>
+            <Textarea
+              id="firstMessages"
+              name="firstMessages"
+              maxLength={4000}
+              rows={6}
+              placeholder={`Assistant: *looks up from her book* Oh—hello, {{user}}. I wasn't expecting company.\nAssistant: *smiles softly* Stay a while?`}
+              value={firstMessages}
+              onChange={(e) => setFirstMessages(e.target.value)}
             />
           </div>
 

@@ -6,9 +6,16 @@ import { prisma } from "@/lib/db";
 import { normalizeUserTier } from "@/lib/subscriptions/plans";
 import { getMaxContextTokensForTier } from "@/lib/subscriptions/plan-limits";
 
-export default async function ChatPage({ params }: { params: Promise<{ conversationId: string }> }) {
+export default async function ChatPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ conversationId: string }>;
+  searchParams: Promise<{ opening?: string }>;
+}) {
   const session = await auth();
   const { conversationId } = await params;
+  const { opening } = await searchParams;
 
   if (!session?.user?.id) {
     redirect("/login");
@@ -50,6 +57,7 @@ export default async function ChatPage({ params }: { params: Promise<{ conversat
           }}
           initialPersonaName={conversation.persona?.name ?? null}
           maxContextTokens={maxContextTokens}
+          animateOpening={opening === "1" && initialMessages.length > 0}
         />
       </div>
     </main>

@@ -1,9 +1,44 @@
 import { prisma } from "@/lib/db";
+import { parseOpeningMessagesWithVariables } from "@/lib/chat/parse-example-dialogues";
+import { buildFirstMessageVariableContext } from "@/lib/chat/variables";
+import { resolveConversationPersona } from "@/lib/persona/service";
 
-export function createConversation(userId: string, botId: string, personaId?: string | null) {
-  return prisma.conversation.create({
-    data: { userId, botId, personaId: personaId ?? null },
-    include: { bot: { select: { id: true, name: true } } },
+export async function createConversation(userId: string, botId: string, personaId?: string | null) {
+  const bot = await prisma.bot.findUniqueOrThrow({
+    where: { id: botId },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      systemPrompt: true,
+      rules: true,
+      firstMessages: true,
+    },
+  });
+
+  const persona = await resolveConversationPersona(personaId, userId);
+  const openingMessages = parseOpeningMessagesWithVariables(
+    bot.firstMessages,
+    buildFirstMessageVariableContext(bot, persona)
+  );
+
+  return prisma.$transaction(async (tx) => {
+    const conversation = await tx.conversation.create({
+      data: { userId, botId, personaId: personaId ?? null },
+      include: { bot: { select: { id: true, name: true } } },
+    });
+
+    if (openingMessages.length > 0) {
+      await tx.message.createMany({
+        data: openingMessages.map((message) => ({
+          conversationId: conversation.id,
+          role: message.role,
+          content: message.content,
+        })),
+      });
+    }
+
+    return conversation;
   });
 }
 

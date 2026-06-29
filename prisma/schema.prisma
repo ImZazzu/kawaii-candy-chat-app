@@ -59,6 +59,7 @@ model Bot {
   systemPrompt     String
   rules            String   @default("")
   exampleDialogues String   @default("")
+  firstMessages    String   @default("")
   visibility       String   @default("private")
   tags             String[] @default([])
   isFeatured       Boolean  @default(false)

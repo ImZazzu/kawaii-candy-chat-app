@@ -26,6 +26,39 @@ export function buildVariableContext({ bot, persona }: BuildVariableContextInput
     throw new PersonaRequiredError();
   }
 
+  return buildVariableContextFromParts(bot, persona);
+}
+
+export function buildFirstMessageVariableContext(
+  bot: VariableContextBotInput,
+  persona: UserPersonaPromptInput | null
+): VariableContext {
+  if (persona?.name?.trim()) {
+    return buildVariableContextFromParts(bot, persona);
+  }
+
+  const charName = bot.name.trim();
+  return {
+    char: charName,
+    char_name: charName,
+    user: "You",
+    user_first_name: "You",
+    persona_name: "You",
+    char_description: bot.description?.trim() ?? "",
+    char_personality: bot.systemPrompt.trim(),
+    char_rules: bot.rules.trim(),
+    persona_appearance: "",
+    persona_personality: "",
+    persona_background: "",
+    persona_speaking_style: "",
+    persona_pronouns: "",
+  };
+}
+
+function buildVariableContextFromParts(
+  bot: VariableContextBotInput,
+  persona: UserPersonaPromptInput
+): VariableContext {
   const charName = bot.name.trim();
   const userName = persona.name.trim();
   const charDescription = bot.description?.trim() ?? "";

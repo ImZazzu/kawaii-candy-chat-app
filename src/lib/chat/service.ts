@@ -42,7 +42,7 @@ export async function startConversation(userId: string, raw: unknown) {
     select: { defaultPersonaId: true },
   });
 
-  return repo.createConversation(userId, botId, user.defaultPersonaId);
+  return await repo.createConversation(userId, botId, user.defaultPersonaId);
 }
 
 export async function updateConversationSettings(

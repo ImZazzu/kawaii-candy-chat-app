@@ -2,11 +2,37 @@ import { InferenceMessage } from "@/lib/ai-gateway/types";
 import { substituteVariables, type VariableContext } from "./variables";
 
 const MAX_EXAMPLE_TURNS = 6;
+const MAX_OPENING_MESSAGES = 10;
 
 const USER_PREFIX = /^(?:user|{{user}})\s*:\s*/i;
 const ASSISTANT_PREFIX = /^(?:assistant|{{assistant}}|{{char}}|character)\s*:\s*/i;
 
 export function parseExampleDialogues(raw: string): InferenceMessage[] {
+  return parseDialogueMessages(raw, MAX_EXAMPLE_TURNS);
+}
+
+export function parseOpeningMessages(raw: string): InferenceMessage[] {
+  if (!raw.trim()) return [];
+
+  const hasRolePrefix = raw.split("\n").some((line) => {
+    const trimmed = line.trim();
+    return trimmed && (USER_PREFIX.test(trimmed) || ASSISTANT_PREFIX.test(trimmed));
+  });
+
+  if (!hasRolePrefix) {
+    const messages = raw
+      .split(/\n\s*\n/)
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean)
+      .map((content) => ({ role: "assistant" as const, content }));
+
+    return messages.slice(0, MAX_OPENING_MESSAGES);
+  }
+
+  return parseDialogueMessages(raw, MAX_OPENING_MESSAGES).slice(0, MAX_OPENING_MESSAGES);
+}
+
+function parseDialogueMessages(raw: string, maxAssistantTurns: number): InferenceMessage[] {
   if (!raw.trim()) return [];
 
   const messages: InferenceMessage[] = [];
@@ -44,16 +70,26 @@ export function parseExampleDialogues(raw: string): InferenceMessage[] {
   flush();
 
   const turnCount = messages.filter((m) => m.role === "assistant").length;
-  if (turnCount <= MAX_EXAMPLE_TURNS) return messages;
+  if (turnCount <= maxAssistantTurns) return messages;
 
   const capped: InferenceMessage[] = [];
   let turns = 0;
   for (const msg of messages) {
     if (msg.role === "assistant") turns++;
-    if (turns > MAX_EXAMPLE_TURNS) break;
+    if (turns > maxAssistantTurns) break;
     capped.push(msg);
   }
   return capped;
+}
+
+export function parseOpeningMessagesWithVariables(
+  raw: string,
+  context: VariableContext
+): InferenceMessage[] {
+  return parseOpeningMessages(raw).map((message) => ({
+    ...message,
+    content: substituteVariables(message.content, context),
+  }));
 }
 
 export function parseExampleDialoguesWithVariables(

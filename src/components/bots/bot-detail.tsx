@@ -126,7 +126,7 @@ export function BotDetail({
     }
 
     const conversation = await res.json();
-    router.push(`/chat/${conversation.id}`);
+    router.push(`/chat/${conversation.id}?opening=1`);
   }
 
   async function deleteBot() {

@@ -36,6 +36,7 @@ export default async function EditBotPage({ params }: { params: Promise<{ id: st
             systemPrompt: bot.systemPrompt,
             rules: bot.rules,
             exampleDialogues: bot.exampleDialogues,
+            firstMessages: bot.firstMessages,
             visibility: bot.visibility,
             tags: bot.tags,
             imageUrl: bot.imageUrl,

@@ -8,6 +8,7 @@ export const createBotSchema = z.object({
   systemPrompt: z.string().min(1).max(8000),
   rules: z.string().max(4000).default(""),
   exampleDialogues: z.string().max(4000).default(""),
+  firstMessages: z.string().max(4000).default(""),
   visibility: visibilitySchema.default("private"),
   tags: z.array(z.string().max(30)).max(10).default([]),
 });

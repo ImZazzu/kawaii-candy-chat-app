@@ -1,5 +1,5 @@
 export { PersonaRequiredError } from "./errors";
-export { buildVariableContext, type VariableContext } from "./context";
+export { buildVariableContext, buildFirstMessageVariableContext, type VariableContext } from "./context";
 export { substituteVariables, substituteOptionalText } from "./substitute";
 export {
   VARIABLE_DEFINITIONS,

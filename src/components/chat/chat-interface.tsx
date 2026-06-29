@@ -45,6 +45,7 @@ interface ChatInterfaceProps {
   initialSettings: ConversationSettingsState;
   initialPersonaName?: string | null;
   maxContextTokens: number;
+  animateOpening?: boolean;
 }
 
 export function ChatInterface({
@@ -56,9 +57,13 @@ export function ChatInterface({
   initialSettings,
   initialPersonaName,
   maxContextTokens,
+  animateOpening = false,
 }: ChatInterfaceProps) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [revealedCount, setRevealedCount] = useState(
+    animateOpening && initialMessages.length > 0 ? 0 : initialMessages.length
+  );
   const [settings, setSettings] = useState<ConversationSettingsState>(initialSettings);
   const [activePersonaName, setActivePersonaName] = useState<string | null>(initialPersonaName ?? null);
   const [input, setInput] = useState("");
@@ -85,7 +90,40 @@ export function ChatInterface({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streamError, loading]);
+  }, [messages, revealedCount, streamError, loading]);
+
+  useEffect(() => {
+    if (!animateOpening || initialMessages.length === 0) {
+      setRevealedCount(initialMessages.length);
+      return;
+    }
+
+    let count = 0;
+    let timeoutId: number | undefined;
+
+    const revealNext = () => {
+      count += 1;
+      setRevealedCount(count);
+      if (count < initialMessages.length) {
+        timeoutId = window.setTimeout(revealNext, 350);
+      }
+    };
+
+    timeoutId = window.setTimeout(revealNext, 200);
+    return () => {
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [animateOpening, initialMessages.length]);
+
+  useEffect(() => {
+    if (messages.length > revealedCount) {
+      setRevealedCount(messages.length);
+    }
+  }, [messages.length, revealedCount]);
+
+  const displayedMessages = messages.slice(0, revealedCount);
 
   const streamResponse = useCallback(
     async (options: {
@@ -351,7 +389,7 @@ export function ChatInterface({
           )}
 
           <div className="space-y-3">
-            {messages.map((message) => {
+            {displayedMessages.map((message) => {
               const showTypingInBubble =
                 isTyping && message.id === lastMessage?.id && message.role === "assistant";
 
