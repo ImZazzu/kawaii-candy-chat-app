@@ -9,18 +9,25 @@ import {
 } from "../storage/config";
 import { getStorageProvider } from "../storage/server";
 
-export async function saveCharacterImage(characterId: string, creatorId: string, file: File) {
+async function persistCharacterImageBuffer(
+  characterId: string,
+  creatorId: string,
+  buffer: Buffer,
+  contentType: string
+) {
   const character = await prisma.character.findFirst({ where: { id: characterId, creatorId } });
   if (!character) throw new Error("Not found or not owner");
 
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
     throw new Error("Invalid file type. Use JPEG, PNG, or WebP.");
   }
-  if (file.size > MAX_IMAGE_BYTES) {
+  if (buffer.byteLength > MAX_IMAGE_BYTES) {
     throw new Error("Image must be 2MB or smaller.");
   }
 
-  const ext = getExtensionForContentType(file.type)!;
+  const ext = getExtensionForContentType(contentType);
+  if (!ext) throw new Error("Invalid file type. Use JPEG, PNG, or WebP.");
+
   const storage = getStorageProvider();
 
   for (const existingExt of ALLOWED_IMAGE_EXTENSIONS) {
@@ -29,10 +36,21 @@ export async function saveCharacterImage(characterId: string, creatorId: string,
     }
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const imageUrl = await storage.putObject(characterObjectKey(characterId, ext), buffer, file.type);
-
+  const imageUrl = await storage.putObject(characterObjectKey(characterId, ext), buffer, contentType);
   await prisma.character.update({ where: { id: characterId }, data: { imageUrl } });
-
   return imageUrl;
+}
+
+export async function saveCharacterImage(characterId: string, creatorId: string, file: File) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  return persistCharacterImageBuffer(characterId, creatorId, buffer, file.type);
+}
+
+export async function saveCharacterImageFromBuffer(
+  characterId: string,
+  creatorId: string,
+  buffer: Buffer,
+  contentType: string
+) {
+  return persistCharacterImageBuffer(characterId, creatorId, buffer, contentType);
 }

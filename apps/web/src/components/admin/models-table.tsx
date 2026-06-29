@@ -9,11 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 
+export type AdminModelKind = "chat" | "image";
+
 export interface AdminModel {
   id: string;
   openRouterId: string;
   name: string;
+  modelKind: AdminModelKind;
   requiredTier: string;
+  creditCost: number;
   isActive: boolean;
   sortOrder: number;
 }
@@ -21,6 +25,19 @@ export interface AdminModel {
 interface PlanOption {
   slug: string;
   name: string;
+}
+
+const defaultForm = {
+  openRouterId: "",
+  name: "",
+  modelKind: "chat" as AdminModelKind,
+  requiredTier: "free",
+  creditCost: 0,
+  sortOrder: 0,
+};
+
+function kindLabel(kind: AdminModelKind) {
+  return kind === "image" ? "Image" : "Chat";
 }
 
 export function ModelsTable({
@@ -32,14 +49,12 @@ export function ModelsTable({
 }) {
   const router = useRouter();
   const [models, setModels] = useState(initialModels);
-  const [form, setForm] = useState({
-    openRouterId: "",
-    name: "",
-    requiredTier: "free",
-    sortOrder: 0,
-  });
+  const [form, setForm] = useState(defaultForm);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const chatModels = models.filter((model) => model.modelKind === "chat");
+  const imageModels = models.filter((model) => model.modelKind === "image");
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +69,7 @@ export function ModelsTable({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to add model");
       setModels((prev) => [...prev, data]);
-      setForm({ openRouterId: "", name: "", requiredTier: "free", sortOrder: 0 });
+      setForm({ ...defaultForm, modelKind: form.modelKind });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -83,18 +98,102 @@ export function ModelsTable({
     router.refresh();
   }
 
+  function renderModelCard(model: AdminModel) {
+    return (
+      <AdminEntityCard
+        key={model.id}
+        title={model.name}
+        subtitle={model.openRouterId}
+        badges={
+          <>
+            <Badge variant="outline">{kindLabel(model.modelKind)}</Badge>
+            <Badge variant={model.isActive ? "default" : "secondary"}>
+              {model.isActive ? "active" : "inactive"}
+            </Badge>
+          </>
+        }
+        meta={[
+          { label: "Plan", value: model.requiredTier },
+          { label: "Priority", value: model.sortOrder },
+          ...(model.modelKind === "image"
+            ? [{ label: "Credit cost", value: model.creditCost }]
+            : []),
+        ]}
+        actions={
+          <>
+            <select
+              value={model.requiredTier}
+              onChange={(e) => updateModel(model.id, { requiredTier: e.target.value })}
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            >
+              {planOptions.map((plan) => (
+                <option key={plan.slug} value={plan.slug}>
+                  {plan.name}
+                </option>
+              ))}
+            </select>
+            {model.modelKind === "image" ? (
+              <Input
+                type="number"
+                min={0}
+                value={model.creditCost}
+                onChange={(e) =>
+                  updateModel(model.id, { creditCost: parseInt(e.target.value, 10) || 0 })
+                }
+                className="h-8 w-24 text-xs"
+                aria-label="Credit cost"
+              />
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => updateModel(model.id, { isActive: !model.isActive })}
+            >
+              {model.isActive ? "Disable" : "Enable"}
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => removeModel(model.id)}>
+              Delete
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-8">
       <GlowCard className="p-6">
         <h2 className="mb-4 text-lg font-semibold">Add OpenRouter Model</h2>
         <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-2">
           <div>
+            <Label htmlFor="modelKind">Model type</Label>
+            <select
+              id="modelKind"
+              value={form.modelKind}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  modelKind: e.target.value as AdminModelKind,
+                  creditCost: e.target.value === "image" ? form.creditCost : 0,
+                })
+              }
+              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="chat">Chat (conversation)</option>
+              <option value="image">Image generation (avatars)</option>
+            </select>
+          </div>
+          <div>
             <Label htmlFor="openRouterId">OpenRouter Model ID</Label>
             <Input
               id="openRouterId"
               value={form.openRouterId}
               onChange={(e) => setForm({ ...form, openRouterId: e.target.value })}
-              placeholder="openai/gpt-4o-mini"
+              placeholder={
+                form.modelKind === "image"
+                  ? "black-forest-labs/flux.2-pro"
+                  : "openai/gpt-4o-mini"
+              }
               required
             />
           </div>
@@ -104,7 +203,7 @@ export function ModelsTable({
               id="name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="GPT-4o Mini"
+              placeholder={form.modelKind === "image" ? "Flux 2 Pro" : "GPT-4o Mini"}
               required
             />
           </div>
@@ -123,6 +222,20 @@ export function ModelsTable({
               ))}
             </select>
           </div>
+          {form.modelKind === "image" ? (
+            <div>
+              <Label htmlFor="creditCost">Credit cost per generation</Label>
+              <Input
+                id="creditCost"
+                type="number"
+                min={0}
+                value={form.creditCost}
+                onChange={(e) =>
+                  setForm({ ...form, creditCost: parseInt(e.target.value, 10) || 0 })
+                }
+              />
+            </div>
+          ) : null}
           <div>
             <Label htmlFor="sortOrder">Priority (higher = preferred default)</Label>
             <Input
@@ -141,45 +254,29 @@ export function ModelsTable({
         </form>
       </GlowCard>
 
-      <div className="space-y-3">
-        {models.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No models yet. Add your first OpenRouter model above.</p>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Chat models</h2>
+        <p className="text-sm text-muted-foreground">
+          Used in conversations. Image models never appear in the chat model picker.
+        </p>
+        {chatModels.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No chat models yet.</p>
         ) : (
-          models.map((model) => (
-            <AdminEntityCard
-              key={model.id}
-              title={model.name}
-              subtitle={model.openRouterId}
-              badges={
-                <Badge variant={model.isActive ? "default" : "secondary"}>
-                  {model.isActive ? "active" : "inactive"}
-                </Badge>
-              }
-              meta={[
-                { label: "Plan", value: model.requiredTier },
-                { label: "Priority", value: model.sortOrder },
-              ]}
-              actions={
-                <>
-                  <select
-                    value={model.requiredTier}
-                    onChange={(e) => updateModel(model.id, { requiredTier: e.target.value })}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    {planOptions.map((plan) => (
-                      <option key={plan.slug} value={plan.slug}>{plan.name}</option>
-                    ))}
-                  </select>
-                  <Button size="sm" variant="outline" onClick={() => updateModel(model.id, { isActive: !model.isActive })}>
-                    {model.isActive ? "Disable" : "Enable"}
-                  </Button>
-                  <Button size="sm" variant="destructive" onClick={() => removeModel(model.id)}>Delete</Button>
-                </>
-              }
-            />
-          ))
+          chatModels.map(renderModelCard)
         )}
-      </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Image generation models</h2>
+        <p className="text-sm text-muted-foreground">
+          Used for character avatar generation during bot create/edit.
+        </p>
+        {imageModels.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No image models yet.</p>
+        ) : (
+          imageModels.map(renderModelCard)
+        )}
+      </section>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { InferenceRequest, InferenceResult } from "./types";
 import { getCostPerToken } from "./model-router";
 import { getDecryptedApiKey } from "../admin/provider-config/service";
 
-async function getClient(): Promise<OpenAI> {
+export async function getOpenRouterApiKey(): Promise<string> {
   let apiKey = await getDecryptedApiKey("openrouter");
   if (!apiKey) {
     apiKey = process.env.OPENROUTER_API_KEY ?? null;
@@ -11,7 +11,11 @@ async function getClient(): Promise<OpenAI> {
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not configured");
   }
+  return apiKey;
+}
 
+async function getClient(): Promise<OpenAI> {
+  const apiKey = await getOpenRouterApiKey();
   return new OpenAI({
     baseURL: "https://openrouter.ai/api/v1",
     apiKey,

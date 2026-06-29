@@ -11,7 +11,7 @@ import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GlowCard } from "@/components/glow-card";
 import { Separator } from "@/components/ui/separator";
-import { CharacterImageUpload, uploadCharacterImage } from "@/components/characters/character-image-upload";
+import { CharacterAvatarPicker, uploadCharacterImage } from "@/components/characters/character-avatar-picker";
 import { CharacterVariablesReference } from "@/components/characters/character-variables-reference";
 import { DISCOVER_MINE, discoverCharacterPath } from "@kawaii/core/navigation/paths";
 import {
@@ -128,8 +128,9 @@ export function CharacterForm({ mode = "create", characterId, initialValues }: C
       </CardHeader>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-4">
-          <CharacterImageUpload
+          <CharacterAvatarPicker
             characterName={name}
+            characterDescription={description}
             currentImageUrl={initialValues?.imageUrl}
             onFileChange={setImageFile}
           />

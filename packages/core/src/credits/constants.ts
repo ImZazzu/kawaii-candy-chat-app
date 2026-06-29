@@ -7,6 +7,7 @@ export const CREDIT_TRANSACTION_TYPES = {
   tipSent: "tip_sent",
   tipReceived: "tip_received",
   adminAdjustment: "admin_adjustment",
+  avatarGeneration: "avatar_generation",
 } as const;
 
 export type CreditTransactionType =

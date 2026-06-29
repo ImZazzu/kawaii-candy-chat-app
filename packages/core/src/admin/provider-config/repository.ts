@@ -7,6 +7,26 @@ export function getActiveProviderConfig(provider: string) {
   });
 }
 
+export function listProviderConfigs() {
+  return prisma.aiProviderConfig.findMany({
+    orderBy: { provider: "asc" },
+    select: {
+      id: true,
+      provider: true,
+      baseUrl: true,
+      isActive: true,
+      updatedAt: true,
+      apiKey: true,
+    },
+  });
+}
+
+export async function deleteProviderConfig(provider: string) {
+  return prisma.aiProviderConfig.delete({
+    where: { provider },
+  });
+}
+
 export async function getDecryptedApiKey(provider: string): Promise<string | null> {
   const config = await getActiveProviderConfig(provider);
   if (!config) return null;

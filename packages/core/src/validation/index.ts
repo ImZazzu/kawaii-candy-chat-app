@@ -21,6 +21,9 @@ export function handleServiceError(err: unknown): { error: string; status: numbe
   if (message.includes("Unauthorized") || message.includes("not found")) {
     return { error: message, status: 401 };
   }
+  if (message.includes("Insufficient credits")) {
+    return { error: message, status: 402 };
+  }
   if (message.includes("subscription") || message.includes("not available")) {
     return { error: message, status: 403 };
   }

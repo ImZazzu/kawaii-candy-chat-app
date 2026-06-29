@@ -1,22 +1,33 @@
 import { prisma } from "@kawaii/db";
+import type { AiModelKind } from "@prisma/client";
 import { getAccessibleTierSlugs } from "../../subscriptions/plans";
 
 export function listAllModels() {
   return prisma.aiModel.findMany({ orderBy: [{ sortOrder: "desc" }, { name: "asc" }] });
 }
 
-export async function listModelsForTier(userTier: string) {
+async function listModelsForTierAndKind(userTier: string, modelKind: AiModelKind) {
   const allowed = await getAccessibleTierSlugs(userTier);
   return prisma.aiModel.findMany({
-    where: { isActive: true, requiredTier: { in: allowed } },
+    where: { isActive: true, modelKind, requiredTier: { in: allowed } },
     orderBy: [{ sortOrder: "desc" }, { name: "asc" }],
   });
+}
+
+export function listModelsForTier(userTier: string) {
+  return listModelsForTierAndKind(userTier, "chat");
+}
+
+export function listImageModelsForTier(userTier: string) {
+  return listModelsForTierAndKind(userTier, "image");
 }
 
 export function createModel(data: {
   openRouterId: string;
   name: string;
+  modelKind?: AiModelKind;
   requiredTier: string;
+  creditCost?: number;
   isActive?: boolean;
   sortOrder?: number;
 }) {
@@ -25,7 +36,14 @@ export function createModel(data: {
 
 export function updateModel(
   id: string,
-  data: Partial<{ name: string; requiredTier: string; isActive: boolean; sortOrder: number }>
+  data: Partial<{
+    name: string;
+    modelKind: AiModelKind;
+    requiredTier: string;
+    creditCost: number;
+    isActive: boolean;
+    sortOrder: number;
+  }>
 ) {
   return prisma.aiModel.update({ where: { id }, data });
 }
@@ -38,17 +56,43 @@ export function getModelByOpenRouterId(openRouterId: string) {
   return prisma.aiModel.findUnique({ where: { openRouterId } });
 }
 
-export async function resolveModelForUser(userTier: string, preferredOpenRouterId?: string | null) {
+async function resolveModelForUserByKind(
+  userTier: string,
+  modelKind: AiModelKind,
+  preferredOpenRouterId?: string | null
+) {
   const allowed = await getAccessibleTierSlugs(userTier);
 
   if (preferredOpenRouterId) {
     const model = await getModelByOpenRouterId(preferredOpenRouterId);
-    if (!model || !model.isActive) throw new Error("Selected model is not available");
-    if (!allowed.includes(model.requiredTier)) throw new Error("Model requires a higher subscription plan");
-    return model;
+    if (
+      model &&
+      model.isActive &&
+      model.modelKind === modelKind &&
+      allowed.includes(model.requiredTier)
+    ) {
+      return model;
+    }
   }
 
-  const models = await listModelsForTier(userTier);
-  if (!models.length) throw new Error("No AI models configured. Ask an admin to add models.");
+  const models = await listModelsForTierAndKind(userTier, modelKind);
+  if (!models.length) {
+    throw new Error(
+      modelKind === "chat"
+        ? "No AI models configured. Ask an admin to add models."
+        : "No image generation models configured. Ask an admin to add image models."
+    );
+  }
   return models[0];
+}
+
+export async function resolveModelForUser(userTier: string, preferredOpenRouterId?: string | null) {
+  return resolveModelForUserByKind(userTier, "chat", preferredOpenRouterId);
+}
+
+export async function resolveImageModelForUser(
+  userTier: string,
+  preferredOpenRouterId?: string | null
+) {
+  return resolveModelForUserByKind(userTier, "image", preferredOpenRouterId);
 }
