@@ -1,5 +1,5 @@
 [build]
-buildCommand = "pnpm run build"
+buildCommand = "pnpm install && pnpm run build"
 
 [deploy]
 preDeployCommand = ["pnpm run db:migrate"]

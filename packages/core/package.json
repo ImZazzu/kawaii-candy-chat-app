@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@kawaii/db": "workspace:*",
+    "@prisma/client": "^7.8.0",
+    "@stripe/stripe-js": "^9.8.0",
     "@aws-sdk/client-s3": "^3.1073.0",
     "bcryptjs": "^3.0.3",
     "openai": "^6.44.0",
