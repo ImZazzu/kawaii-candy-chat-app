@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
+import { resolvePlanDisplayBullets } from "@kawaii/core/marketing/plan-benefits-core";
 
 export interface BillingPlan {
   slug: string;
@@ -33,24 +34,6 @@ interface PlanComparisonProps {
   onChangePlan: (slug: string) => void;
 }
 
-function formatTokenBudget(tokens: number) {
-  if (tokens >= 1000) {
-    return `Up to ${Math.round(tokens / 1000)}k tokens of chat memory`;
-  }
-  return `Up to ${tokens.toLocaleString()} tokens of chat memory`;
-}
-
-function defaultBullets(plan: BillingPlan): string[] {
-  const bullets = [`Access level ${plan.level}`, formatTokenBudget(plan.maxContextTokens)];
-  if (plan.maxMessagesPerDay > 0) {
-    bullets.push(`${plan.maxMessagesPerDay} messages per day`);
-  }
-  if (plan.creditsIncluded > 0) {
-    bullets.push(`${plan.creditsIncluded.toLocaleString()} credits per billing period`);
-  }
-  return bullets;
-}
-
 export function PlanComparison({
   plans,
   currentLevel,
@@ -61,6 +44,9 @@ export function PlanComparison({
   onUpgrade,
   onChangePlan,
 }: PlanComparisonProps) {
+  const freePlan = plans.find((plan) => plan.level === 0) ?? plans[0];
+  const baselineTokens = freePlan?.maxContextTokens ?? 0;
+
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {plans.map((plan) => {
@@ -68,7 +54,20 @@ export function PlanComparison({
         const isLowerPaidPlan = plan.level < currentLevel && plan.purchasable;
         const isFreePlan = plan.level === 0;
         const isPending = pendingPlanSlug === plan.slug;
-        const bullets = plan.featureBullets.length > 0 ? plan.featureBullets : defaultBullets(plan);
+        const bullets = resolvePlanDisplayBullets(
+          {
+            slug: plan.slug,
+            name: plan.name,
+            level: plan.level,
+            maxContextTokens: plan.maxContextTokens,
+            maxMessagesPerDay: plan.maxMessagesPerDay,
+            featureBullets: plan.featureBullets,
+          },
+          baselineTokens
+        );
+        if (plan.creditsIncluded > 0) {
+          bullets.push(`${plan.creditsIncluded.toLocaleString()} credits per billing period`);
+        }
 
         return (
           <GlowCard

@@ -1,9 +1,7 @@
 import { BRAND_NAME } from "@kawaii/core/config/brand";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
-import {
-  getPlanMarketingBullets,
-  type MarketingPlanContext,
-} from "@kawaii/core/marketing/plan-benefits";
+import { resolvePlanDisplayBullets } from "@kawaii/core/marketing/plan-benefits-core";
+import type { MarketingPlanContext } from "@kawaii/core/marketing/plan-benefits";
 import { listActivePlans } from "@kawaii/core/subscriptions/plans";
 import type { ComparePage, CompetitorPricingTier } from "@kawaii/core/marketing/compare";
 import { GlowCard } from "@/components/glow-card";
@@ -91,13 +89,14 @@ export async function ComparePricing({ page, planContext }: ComparePricingProps)
                   </p>
                   <Separator className="my-4 bg-border/50" />
                   <ul className="space-y-1.5 text-sm text-muted-foreground">
-                    {getPlanMarketingBullets(
+                    {resolvePlanDisplayBullets(
                       {
                         slug: plan.slug,
                         name: plan.name,
                         level: plan.level,
                         maxContextTokens: plan.maxContextTokens,
                         maxMessagesPerDay: plan.maxMessagesPerDay,
+                        featureBullets: plan.featureBullets,
                       },
                       baselineTokens
                     ).map((bullet) => (

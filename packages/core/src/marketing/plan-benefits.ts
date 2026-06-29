@@ -1,13 +1,17 @@
 import { formatPlanPrice } from "../billing/format-plan-price";
 import { listActivePlans } from "../subscriptions/plans";
+import {
+  formatMemoryMultiplier,
+  type PlanMarketingInput,
+} from "./plan-benefits-core";
 
-export interface PlanMarketingInput {
-  slug: string;
-  name?: string;
-  level: number;
-  maxContextTokens: number;
-  maxMessagesPerDay: number;
-}
+export type { PlanMarketingInput } from "./plan-benefits-core";
+export {
+  formatMemoryBenefit,
+  formatMemoryMultiplier,
+  getPlanMarketingBullets,
+  resolvePlanDisplayBullets,
+} from "./plan-benefits-core";
 
 export interface MarketingPlanContext {
   freePlan: PlanMarketingInput;
@@ -27,39 +31,6 @@ export interface MarketingPlanContext {
   memoryTooltip: string;
 }
 
-function formatMultiplier(baseline: number, value: number): string | null {
-  if (value <= baseline) return null;
-  const mult = value / baseline;
-  const rounded =
-    mult >= 10 ? Math.round(mult * 10) / 10 : Math.round(mult * 10) / 10;
-  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-  return `${text}x longer memory`;
-}
-
-function formatMultiplierShort(baseline: number, value: number, planName: string): string {
-  const mult = formatMultiplier(baseline, value);
-  if (!mult) return "Standard memory";
-  return `${mult.replace(" memory", "")} on ${planName}`;
-}
-
-export function formatMemoryBenefit(
-  maxContextTokens: number,
-  baselineTokens: number
-): string {
-  if (maxContextTokens <= baselineTokens) {
-    return "Standard memory";
-  }
-  return formatMultiplier(baselineTokens, maxContextTokens) ?? "Longer memory";
-}
-
-export function formatMemoryMultiplier(
-  maxContextTokens: number,
-  baselineTokens: number
-): string | null {
-  if (maxContextTokens <= baselineTokens) return null;
-  return formatMultiplier(baselineTokens, maxContextTokens);
-}
-
 function formatDailyChats(maxMessagesPerDay: number): string {
   if (maxMessagesPerDay <= 0) {
     return "Unlimited chats";
@@ -74,37 +45,10 @@ function formatDailyChatsShort(maxMessagesPerDay: number): string {
   return `${maxMessagesPerDay.toLocaleString()} per day`;
 }
 
-function modelBullets(level: number): string[] {
-  if (level >= 2) {
-    return ["All AI models unlocked"];
-  }
-  if (level >= 1) {
-    return ["Pro AI models"];
-  }
-  return ["Free-tier AI models"];
-}
-
-export function getPlanMarketingBullets(
-  plan: PlanMarketingInput,
-  baselineTokens: number
-): string[] {
-  const bullets: string[] = [
-    formatDailyChats(plan.maxMessagesPerDay),
-    formatMemoryBenefit(plan.maxContextTokens, baselineTokens),
-  ];
-  bullets.push(...modelBullets(plan.level));
-
-  if (plan.slug === "pro") {
-    bullets.push("Best value for daily roleplay");
-  }
-  if (plan.slug === "premium") {
-    bullets.push("Best for epic long-form stories");
-  }
-  if (plan.slug === "free" || plan.level === 0) {
-    bullets.push("No credit card required");
-  }
-
-  return bullets;
+function formatMultiplierShort(baseline: number, value: number, planName: string): string {
+  const mult = formatMemoryMultiplier(value, baseline);
+  if (!mult) return "Standard memory";
+  return `${mult.replace(" memory", "")} on ${planName}`;
 }
 
 export async function getMarketingPlanContext(): Promise<MarketingPlanContext> {
