@@ -4,7 +4,11 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { characterPublicUrl } from "./config";
+import {
+  CHARACTER_MEDIA_PREFIX,
+  characterPublicUrl,
+  mediaKeysForRead,
+} from "./config";
 import type { StorageObject, StorageProvider } from "./types";
 
 function createS3Client(): S3Client {
@@ -32,7 +36,7 @@ function getBucketName(): string {
 }
 
 function parseCharacterKey(key: string): { characterId: string; ext: string } | null {
-  const match = key.match(/^characters\/([a-zA-Z0-9_-]+)\.([a-z]+)$/);
+  const match = key.match(/^(?:characters|bots)\/([a-zA-Z0-9_-]+)\.([a-z]+)$/);
   if (!match) return null;
   return { characterId: match[1], ext: match[2] };
 }
@@ -42,6 +46,9 @@ export class S3StorageProvider implements StorageProvider {
   private bucket = getBucketName();
 
   async putObject(key: string, body: Buffer, contentType: string): Promise<string> {
+    if (!key.startsWith(CHARACTER_MEDIA_PREFIX)) {
+      throw new Error("Invalid storage key");
+    }
     const parsed = parseCharacterKey(key);
     if (!parsed) throw new Error("Invalid storage key");
 
@@ -70,7 +77,7 @@ export class S3StorageProvider implements StorageProvider {
     }
   }
 
-  async getObject(key: string): Promise<StorageObject | null> {
+  private async tryGetObject(key: string): Promise<StorageObject | null> {
     try {
       const result = await this.client.send(
         new GetObjectCommand({
@@ -89,5 +96,13 @@ export class S3StorageProvider implements StorageProvider {
     } catch {
       return null;
     }
+  }
+
+  async getObject(key: string): Promise<StorageObject | null> {
+    for (const candidate of mediaKeysForRead(key)) {
+      const object = await this.tryGetObject(candidate);
+      if (object) return object;
+    }
+    return null;
   }
 }

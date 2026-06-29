@@ -6,6 +6,7 @@ import {
   characterObjectKey,
   getExtensionForContentType,
   getStorageProvider,
+  mediaKeysForDelete,
 } from "../storage";
 
 export async function saveCharacterImage(characterId: string, creatorId: string, file: File) {
@@ -23,7 +24,9 @@ export async function saveCharacterImage(characterId: string, creatorId: string,
   const storage = getStorageProvider();
 
   for (const existingExt of ALLOWED_IMAGE_EXTENSIONS) {
-    await storage.deleteObject(characterObjectKey(characterId, existingExt));
+    for (const key of mediaKeysForDelete(characterId, existingExt)) {
+      await storage.deleteObject(key);
+    }
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());

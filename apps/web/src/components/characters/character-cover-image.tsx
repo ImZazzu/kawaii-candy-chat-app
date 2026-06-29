@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getCharacterAvatarGradient, getCharacterInitials } from "@kawaii/core/characters/avatar-utils";
+import { normalizeCharacterImageUrl } from "@kawaii/core/storage";
 
 interface CharacterCoverImageProps {
   name: string;
@@ -23,12 +24,12 @@ export function CharacterCoverImage({
   const gradient = getCharacterAvatarGradient(name);
   const initials = getCharacterInitials(name);
   const [imageError, setImageError] = useState(false);
+  const resolvedImageUrl = normalizeCharacterImageUrl(imageUrl);
+  const showImage = Boolean(resolvedImageUrl) && !imageError;
 
   useEffect(() => {
     setImageError(false);
-  }, [imageUrl]);
-
-  const showImage = Boolean(imageUrl) && !imageError;
+  }, [resolvedImageUrl]);
 
   return (
     <div
@@ -40,7 +41,7 @@ export function CharacterCoverImage({
     >
       {showImage ? (
         <Image
-          src={imageUrl!}
+          src={resolvedImageUrl!}
           alt={name}
           fill
           priority={priority}
