@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getCharacter } from "@kawaii/core/characters/service";
-import { CharacterForm } from "@/components/characters/character-form";
-import { PageHeader } from "@/components/shared/page-header";
+import { CharacterCreateClient } from "@/components/characters/character-create-client";
 import { DISCOVER_MINE, discoverCharacterPath } from "@kawaii/core/navigation/paths";
 
 export default async function EditCharacterPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,25 +23,20 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <main className="min-h-screen bg-app-subtle">
-      <div className="container mx-auto px-4 py-8">
-        <PageHeader title={`Edit ${character.name}`} description="Update your character's settings." />
-        <CharacterForm
-          mode="edit"
-          characterId={character.id}
-          initialValues={{
-            name: character.name,
-            description: character.description ?? "",
-            systemPrompt: character.systemPrompt,
-            rules: character.rules,
-            exampleDialogues: character.exampleDialogues,
-            firstMessages: character.firstMessages,
-            visibility: character.visibility,
-            tags: character.tags,
-            imageUrl: character.imageUrl,
-          }}
-        />
-      </div>
-    </main>
+    <CharacterCreateClient
+      mode="edit"
+      characterId={character.id}
+      initialValues={{
+        name: character.name,
+        description: character.description ?? "",
+        systemPrompt: character.systemPrompt,
+        rules: character.rules,
+        exampleDialogues: character.exampleDialogues,
+        firstMessages: character.firstMessages,
+        visibility: character.visibility,
+        tags: character.tags,
+        imageUrl: character.imageUrl,
+      }}
+    />
   );
 }

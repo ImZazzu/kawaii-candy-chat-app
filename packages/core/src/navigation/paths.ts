@@ -2,6 +2,14 @@ export const DISCOVER_HOME = "/discover";
 export const DISCOVER_MINE = "/discover/mine";
 export const DISCOVER_CREATE = "/discover/create";
 
+export const GUIDES_HOME = "/guides";
+export const GUIDE_CHARACTER_CREATION = "/guides/character-creation";
+
+export function guideCharacterCreationPath(slug?: string): string {
+  if (!slug) return GUIDE_CHARACTER_CREATION;
+  return `${GUIDE_CHARACTER_CREATION}/${slug}`;
+}
+
 export function discoverCharacterPath(id: string): string {
   return `/discover/${id}`;
 }

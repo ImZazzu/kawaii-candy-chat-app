@@ -1,4 +1,14 @@
+import type { VariableFormField } from "./form-fields";
+
 export type VariableGroup = "system" | "character" | "persona";
+
+const ALL_FORM_FIELDS: VariableFormField[] = [
+  "description",
+  "systemPrompt",
+  "rules",
+  "exampleDialogues",
+  "firstMessages",
+];
 
 export interface VariableDefinition {
   key: string;
@@ -6,6 +16,8 @@ export interface VariableDefinition {
   label: string;
   description: string;
   group: VariableGroup;
+  formFields: VariableFormField[];
+  runtimeSource: string;
 }
 
 export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
@@ -15,6 +27,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "char",
     description: "Character display name",
     group: "system",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Character name",
   },
   {
     key: "user",
@@ -22,6 +36,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "user",
     description: "Active persona display name",
     group: "system",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Active persona name",
   },
   {
     key: "user_first_name",
@@ -29,6 +45,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "user_first_name",
     description: "First word of the persona display name",
     group: "system",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "First word of persona name",
   },
   {
     key: "char_name",
@@ -36,6 +54,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "char_name",
     description: "Character display name (alias of char)",
     group: "character",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Character name",
   },
   {
     key: "char_description",
@@ -43,6 +63,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "char_description",
     description: "Character description field",
     group: "character",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Character description",
   },
   {
     key: "char_personality",
@@ -50,6 +72,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "char_personality",
     description: "Character personality / system prompt field",
     group: "character",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Character system prompt",
   },
   {
     key: "char_rules",
@@ -57,6 +81,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "char_rules",
     description: "Character behavior rules field",
     group: "character",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Character behavior rules",
   },
   {
     key: "persona_name",
@@ -64,6 +90,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_name",
     description: "Active persona display name (alias of user)",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Active persona name",
   },
   {
     key: "persona_appearance",
@@ -71,6 +99,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_appearance",
     description: "Persona appearance field",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Persona appearance",
   },
   {
     key: "persona_personality",
@@ -78,6 +108,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_personality",
     description: "Persona personality field",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Persona personality",
   },
   {
     key: "persona_background",
@@ -85,6 +117,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_background",
     description: "Persona background field",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Persona background",
   },
   {
     key: "persona_speaking_style",
@@ -92,6 +126,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_speaking_style",
     description: "Persona speaking style field",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Persona speaking style",
   },
   {
     key: "persona_pronouns",
@@ -99,6 +135,8 @@ export const VARIABLE_DEFINITIONS: VariableDefinition[] = [
     label: "persona_pronouns",
     description: "Persona pronouns field",
     group: "persona",
+    formFields: ALL_FORM_FIELDS,
+    runtimeSource: "Persona pronouns",
   },
 ];
 

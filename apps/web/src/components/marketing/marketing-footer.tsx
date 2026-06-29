@@ -7,10 +7,11 @@ import {
   TERMS_PATH,
 } from "@kawaii/core/marketing/legal";
 import { SiteLogo } from "@/components/brand/site-logo";
-import { DISCOVER_HOME } from "@kawaii/core/navigation/paths";
+import { DISCOVER_HOME, GUIDES_HOME } from "@kawaii/core/navigation/paths";
 
 const productLinks = [
   { href: DISCOVER_HOME, label: "Discover" },
+  { href: GUIDES_HOME, label: "Guides" },
   { href: "/register", label: "Sign Up" },
   { href: "/login", label: "Sign In" },
 ];

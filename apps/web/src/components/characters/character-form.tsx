@@ -1,19 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GlowCard } from "@/components/glow-card";
-import { Separator } from "@/components/ui/separator";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { CharacterAvatarPicker, uploadCharacterImage } from "@/components/characters/character-avatar-picker";
-import { CharacterVariablesReference } from "@/components/characters/character-variables-reference";
-import { DISCOVER_MINE, discoverCharacterPath } from "@kawaii/core/navigation/paths";
+import { FormSection } from "@/components/characters/form-section";
+import { VariableFieldChips } from "@/components/characters/variable-field-chips";
+import {
+  DISCOVER_MINE,
+  discoverCharacterPath,
+  guideCharacterCreationPath,
+} from "@kawaii/core/navigation/paths";
 import {
   Select,
   SelectContent,
@@ -23,6 +32,15 @@ import {
 } from "@/components/ui/select";
 
 const VISIBILITY_OPTIONS = ["private", "unlisted", "public"] as const;
+
+const LIMITS = {
+  name: 100,
+  description: 1000,
+  systemPrompt: 8000,
+  rules: 4000,
+  exampleDialogues: 4000,
+  firstMessages: 4000,
+} as const;
 
 export interface CharacterFormValues {
   name: string;
@@ -40,11 +58,40 @@ interface CharacterFormProps {
   mode?: "create" | "edit";
   characterId?: string;
   initialValues?: CharacterFormValues;
+  onPreviewChange?: (state: {
+    name: string;
+    description: string;
+    systemPrompt: string;
+    rules: string;
+    firstMessages: string;
+    visibility: string;
+    tags: string[];
+    imagePreviewUrl: string | null;
+  }) => void;
 }
 
-export function CharacterForm({ mode = "create", characterId, initialValues }: CharacterFormProps) {
+function CharCounter({ value, max }: { value: number; max: number }) {
+  return (
+    <span className="text-xs text-muted-foreground">
+      {value}/{max}
+    </span>
+  );
+}
+
+export function CharacterForm({
+  mode = "create",
+  characterId,
+  initialValues,
+  onPreviewChange,
+}: CharacterFormProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
+
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const systemPromptRef = useRef<HTMLTextAreaElement>(null);
+  const rulesRef = useRef<HTMLTextAreaElement>(null);
+  const exampleDialoguesRef = useRef<HTMLTextAreaElement>(null);
+  const firstMessagesRef = useRef<HTMLTextAreaElement>(null);
 
   const [name, setName] = useState(initialValues?.name ?? "");
   const [description, setDescription] = useState(initialValues?.description ?? "");
@@ -56,20 +103,60 @@ export function CharacterForm({ mode = "create", characterId, initialValues }: C
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  function syncPreview(
+    overrides: Partial<{
+      name: string;
+      description: string;
+      systemPrompt: string;
+      rules: string;
+      firstMessages: string;
+      visibility: string;
+      tags: string[];
+      imagePreviewUrl: string | null;
+    }> = {}
+  ) {
+    onPreviewChange?.({
+      name,
+      description,
+      systemPrompt,
+      rules,
+      firstMessages,
+      visibility,
+      tags,
+      imagePreviewUrl: imagePreviewUrl ?? initialValues?.imageUrl ?? null,
+      ...overrides,
+    });
+  }
+
+  function handleImageFileChange(file: File | null) {
+    setImageFile(file);
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setImagePreviewUrl(url);
+      syncPreview({ imagePreviewUrl: url });
+    } else {
+      setImagePreviewUrl(null);
+      syncPreview({ imagePreviewUrl: initialValues?.imageUrl ?? null });
+    }
+  }
+
   function addTag() {
     const value = tagInput.trim().toLowerCase();
-    if (!value) return;
-    if (tags.includes(value)) return;
-    if (tags.length >= 10) return;
-    setTags([...tags, value]);
+    if (!value || tags.includes(value) || tags.length >= 10) return;
+    const next = [...tags, value];
+    setTags(next);
     setTagInput("");
+    syncPreview({ tags: next });
   }
 
   function removeTag(tag: string) {
-    setTags(tags.filter((t) => t !== tag));
+    const next = tags.filter((t) => t !== tag);
+    setTags(next);
+    syncPreview({ tags: next });
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -100,7 +187,7 @@ export function CharacterForm({ mode = "create", characterId, initialValues }: C
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || (isEdit ? "Failed to update bot" : "Failed to create bot"));
+        throw new Error(data.error || (isEdit ? "Failed to update character" : "Failed to create character"));
       }
 
       const character = await res.json();
@@ -116,184 +203,289 @@ export function CharacterForm({ mode = "create", characterId, initialValues }: C
     }
   }
 
+  const cancelHref =
+    isEdit && characterId ? discoverCharacterPath(characterId) : DISCOVER_MINE;
+
   return (
-    <GlowCard className="w-full max-w-2xl p-6">
-      <CardHeader className="px-0 pt-0">
-        <CardTitle className="text-xl">{isEdit ? "Edit Bot" : "Create Bot"}</CardTitle>
-        <CardDescription>
-          {isEdit
-            ? "Update your character's personality, rules, and visibility."
-            : "Define your character's personality and share it with the community."}
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-4">
-          <CharacterAvatarPicker
-            characterName={name}
-            characterDescription={description}
-            currentImageUrl={initialValues?.imageUrl}
-            onFileChange={setImageFile}
-          />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <FormSection
+        title="Identity"
+        description="Name, description, and cover image shown on Discover."
+        guideHref={guideCharacterCreationPath()}
+        guideLabel="Getting started"
+      >
+        <CharacterAvatarPicker
+          characterName={name}
+          characterDescription={description}
+          currentImageUrl={initialValues?.imageUrl}
+          onFileChange={handleImageFileChange}
+        />
 
-          <Separator />
-
-          <div className="space-y-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
             <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              name="name"
-              required
-              maxLength={100}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+            <CharCounter value={name.length} max={LIMITS.name} />
           </div>
+          <Input
+            id="name"
+            name="name"
+            required
+            maxLength={LIMITS.name}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              syncPreview({ name: e.target.value });
+            }}
+          />
+        </div>
 
-          <div className="space-y-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
             <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              name="description"
-              maxLength={1000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+            <CharCounter value={description.length} max={LIMITS.description} />
           </div>
+          <Textarea
+            id="description"
+            ref={descriptionRef}
+            name="description"
+            maxLength={LIMITS.description}
+            rows={3}
+            value={description}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              syncPreview({ description: e.target.value });
+            }}
+          />
+          <VariableFieldChips field="description" textareaRef={descriptionRef} />
+        </div>
+      </FormSection>
 
-          <Separator />
-
-          <div className="space-y-2">
-            <Label htmlFor="systemPrompt">System Prompt</Label>
-            <p className="text-sm text-muted-foreground">
-              Defines personality and backstory. Combined with your bot&apos;s name, description, and
-              rules when chatting.
-            </p>
-            <Textarea
-              id="systemPrompt"
-              name="systemPrompt"
-              required
-              maxLength={8000}
-              rows={6}
-              value={systemPrompt}
-              onChange={(e) => setSystemPrompt(e.target.value)}
-            />
+      <FormSection
+        title="Personality"
+        description="Core voice and behavior constraints injected into every chat."
+        guideHref={guideCharacterCreationPath("personality")}
+      >
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="systemPrompt">System prompt</Label>
+            <CharCounter value={systemPrompt.length} max={LIMITS.systemPrompt} />
           </div>
+          <Textarea
+            id="systemPrompt"
+            ref={systemPromptRef}
+            name="systemPrompt"
+            required
+            maxLength={LIMITS.systemPrompt}
+            rows={6}
+            placeholder="Describe personality, backstory, tone, and how the character speaks..."
+            value={systemPrompt}
+            onChange={(e) => {
+              setSystemPrompt(e.target.value);
+              syncPreview({ systemPrompt: e.target.value });
+            }}
+          />
+          <VariableFieldChips field="systemPrompt" textareaRef={systemPromptRef} />
+        </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="rules">Behavior Rules</Label>
-            <p className="text-sm text-muted-foreground">
-              Do/don&apos;t constraints for your character. Injected into the system message at chat
-              time—not just shown on the detail page.
-            </p>
-            <Textarea
-              id="rules"
-              name="rules"
-              maxLength={4000}
-              rows={4}
-              value={rules}
-              onChange={(e) => setRules(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="exampleDialogues">Example Dialogues</Label>
-            <p className="text-sm text-muted-foreground">
-              Few-shot examples prepended to each chat request. Use{" "}
-              <code className="text-xs">User:</code> and <code className="text-xs">Assistant:</code>{" "}
-              prefixes on each line.
-            </p>
-            <Textarea
-              id="exampleDialogues"
-              name="exampleDialogues"
-              maxLength={4000}
-              rows={6}
-              placeholder={`User: Hey, who are you?\nAssistant: I'm Luna, a rogue mage from the northern wastes.\nUser: Tell me about your magic.\nAssistant: *leans in* Fire and shadow—nothing subtle.`}
-              value={exampleDialogues}
-              onChange={(e) => setExampleDialogues(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="firstMessages">Opening Messages</Label>
-            <p className="text-sm text-muted-foreground">
-              Shown automatically when someone starts a new chat. Plain text works (treated as the
-              bot speaking). For multiple messages, separate paragraphs with a blank line, or use{" "}
-              <code className="text-xs">Assistant:</code> / <code className="text-xs">User:</code>{" "}
-              prefixes. Variables like <code className="text-xs">{`{{char}}`}</code> and{" "}
-              <code className="text-xs">{`{{user}}`}</code> are supported.
-            </p>
-            <Textarea
-              id="firstMessages"
-              name="firstMessages"
-              maxLength={4000}
-              rows={6}
-              placeholder={`Assistant: *looks up from her book* Oh—hello, {{user}}. I wasn't expecting company.\nAssistant: *smiles softly* Stay a while?`}
-              value={firstMessages}
-              onChange={(e) => setFirstMessages(e.target.value)}
-            />
-          </div>
-
-          <CharacterVariablesReference />
-
-          <Separator />
-
-          <div className="space-y-2">
-            <Label htmlFor="visibility">Visibility</Label>
-            <Select value={visibility} onValueChange={(v) => v && setVisibility(v)}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select visibility" />
-              </SelectTrigger>
-              <SelectContent>
-                {VISIBILITY_OPTIONS.map((option) => (
-                  <SelectItem key={option} value={option} className="capitalize">
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="tags">Tags</Label>
-            <div className="flex gap-2">
-              <Input
-                id="tags"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addTag();
-                  }
+        <Accordion className="rounded-lg border border-border/50 px-4">
+          <AccordionItem value="rules" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Behavior rules (optional)
+            </AccordionTrigger>
+            <AccordionContent className="space-y-2 pb-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="rules">Rules</Label>
+                <CharCounter value={rules.length} max={LIMITS.rules} />
+              </div>
+              <Textarea
+                id="rules"
+                ref={rulesRef}
+                name="rules"
+                maxLength={LIMITS.rules}
+                rows={4}
+                placeholder="Hard do/don't constraints for the AI..."
+                value={rules}
+                onChange={(e) => {
+                  setRules(e.target.value);
+                  syncPreview({ rules: e.target.value });
                 }}
-                maxLength={30}
-                placeholder="Add a tag and press Enter"
               />
-              <Button type="button" variant="secondary" onClick={addTag}>
-                Add
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2 pt-2">
+              <VariableFieldChips field="rules" textareaRef={rulesRef} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </FormSection>
+
+      <FormSection
+        title="Conversation"
+        description="Few-shot examples and opening messages for stronger first impressions."
+        guideHref={guideCharacterCreationPath("dialogues")}
+        guideLabel="Dialogues guide"
+      >
+        <Accordion className="rounded-lg border border-border/50 px-4">
+          <AccordionItem value="examples" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Example dialogues (optional)
+            </AccordionTrigger>
+            <AccordionContent className="space-y-2 pb-4">
+              <p className="text-xs text-muted-foreground">
+                Use <code className="text-[10px]">User:</code> and{" "}
+                <code className="text-[10px]">Assistant:</code> prefixes.{" "}
+                <Link
+                  href={guideCharacterCreationPath("dialogues")}
+                  className="text-violet-300 hover:underline"
+                >
+                  Format guide
+                </Link>
+              </p>
+              <Textarea
+                id="exampleDialogues"
+                ref={exampleDialoguesRef}
+                name="exampleDialogues"
+                maxLength={LIMITS.exampleDialogues}
+                rows={6}
+                placeholder={`User: Hey, who are you?\nAssistant: I'm Luna, a rogue mage from the northern wastes.`}
+                value={exampleDialogues}
+                onChange={(e) => setExampleDialogues(e.target.value)}
+              />
+              <VariableFieldChips field="exampleDialogues" textareaRef={exampleDialoguesRef} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="firstMessages">Opening messages</Label>
+            <CharCounter value={firstMessages.length} max={LIMITS.firstMessages} />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Shown when a user starts a new chat.{" "}
+            <Link
+              href={guideCharacterCreationPath("greetings")}
+              className="text-violet-300 hover:underline"
+            >
+              Greetings guide
+            </Link>
+          </p>
+          <Textarea
+            id="firstMessages"
+            ref={firstMessagesRef}
+            name="firstMessages"
+            maxLength={LIMITS.firstMessages}
+            rows={5}
+            placeholder={`Assistant: *looks up* Oh—hello, {{user}}. Stay a while?`}
+            value={firstMessages}
+            onChange={(e) => {
+              setFirstMessages(e.target.value);
+              syncPreview({ firstMessages: e.target.value });
+            }}
+          />
+          <VariableFieldChips field="firstMessages" textareaRef={firstMessagesRef} />
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          <Link
+            href={guideCharacterCreationPath("variables")}
+            className="text-violet-300 hover:underline"
+          >
+            View complete variable reference
+          </Link>
+        </p>
+      </FormSection>
+
+      <FormSection
+        title="Publish"
+        description="Control who can find and chat with your character."
+        guideHref={guideCharacterCreationPath("publishing")}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="visibility">Visibility</Label>
+          <Select
+            value={visibility}
+            onValueChange={(v) => {
+              if (v) {
+                setVisibility(v);
+                syncPreview({ visibility: v });
+              }
+            }}
+          >
+            <SelectTrigger id="visibility" className="w-full">
+              <SelectValue placeholder="Select visibility" />
+            </SelectTrigger>
+            <SelectContent>
+              {VISIBILITY_OPTIONS.map((option) => (
+                <SelectItem key={option} value={option} className="capitalize">
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="tags">Tags</Label>
+          <div className="flex gap-2">
+            <Input
+              id="tags"
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addTag();
+                }
+              }}
+              maxLength={30}
+              placeholder="Add a tag and press Enter"
+            />
+            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={addTag}>
+              Add
+            </Button>
+          </div>
+          {tags.length > 0 ? (
+            <div className="flex flex-wrap gap-2 pt-1">
               {tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="cursor-pointer" onClick={() => removeTag(tag)}>
-                  {tag} x
+                <Badge
+                  key={tag}
+                  variant="secondary"
+                  className="gap-1 pr-1 capitalize"
+                >
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag)}
+                    className="rounded-sm p-0.5 hover:bg-muted"
+                    aria-label={`Remove tag ${tag}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
-          </div>
-
-          {error && <p className="text-sm text-red-500">{error}</p>}
-
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" asChild disabled={loading}>
-              <Link href={isEdit && characterId ? discoverCharacterPath(characterId) : DISCOVER_MINE}>Cancel</Link>
-            </Button>
-            <Button type="submit" className="flex-1" disabled={loading}>
-              {loading ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save Changes" : "Create Bot"}
-            </Button>
-          </div>
+          ) : null}
         </div>
-      </form>
-    </GlowCard>
+      </FormSection>
+
+      {error ? <p className="text-sm text-red-400">{error}</p> : null}
+
+      <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/50 bg-background/95 px-1 py-4 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={loading}>
+            {loading ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save changes" : "Create character"}
+          </Button>
+          <Button type="button" variant="outline" asChild disabled={loading}>
+            <Link href={cancelHref}>Cancel</Link>
+          </Button>
+          {!isEdit ? (
+            <Link
+              href={guideCharacterCreationPath()}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Read the creation guide
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </form>
   );
 }

@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Check, Copy } from "lucide-react";
+import {
+  CHAT_SETTINGS_FIELD_LABELS,
+  CHAT_SETTINGS_VARIABLE_FIELDS,
+  VARIABLE_DEFINITIONS,
+  VARIABLE_GROUPS,
+  getSubstitutionFieldMatrix,
+  getVariablesByGroup,
+} from "@kawaii/core/chat/variables";
+import { guideCharacterCreationPath } from "@kawaii/core/navigation/paths";
+import { Button } from "@/components/ui/button";
+import { GlowCard } from "@/components/glow-card";
+
+function CopyTokenButton({ token }: { token: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(token);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore
+    }
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7 shrink-0"
+      onClick={handleCopy}
+      aria-label={`Copy ${token}`}
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+    </Button>
+  );
+}
+
+export function VariablesReference() {
+  const fieldMatrix = getSubstitutionFieldMatrix();
+
+  return (
+    <div className="space-y-10">
+      <section id="all-tokens" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">All tokens</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Every placeholder below is defined in the platform registry. Substitution runs at chat send
+          time using the active persona and character fields.
+        </p>
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border/50">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-b border-border/50 bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-medium">Token</th>
+                <th className="px-4 py-3 font-medium">Group</th>
+                <th className="px-4 py-3 font-medium">Runtime source</th>
+                <th className="px-4 py-3 font-medium">Description</th>
+                <th className="px-4 py-3 font-medium" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {VARIABLE_DEFINITIONS.map((definition) => (
+                <tr key={definition.key} className="bg-background/40">
+                  <td className="px-4 py-3 font-mono text-xs text-violet-200">{definition.token}</td>
+                  <td className="px-4 py-3 capitalize text-muted-foreground">{definition.group}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{definition.runtimeSource}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{definition.description}</td>
+                  <td className="px-4 py-3">
+                    <CopyTokenButton token={definition.token} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="field-matrix" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">Character form fields</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Which tokens you can insert in each character creation field (auto-exposed as chips in the
+          form).
+        </p>
+        <div className="mt-4 space-y-3">
+          {fieldMatrix.map((row) => (
+            <GlowCard key={row.field} className="p-4">
+              <p className="text-sm font-medium text-foreground">{row.label}</p>
+              <p className="mt-2 flex flex-wrap gap-1.5">
+                {row.tokens.map((token) => (
+                  <code
+                    key={token}
+                    className="rounded-md border border-border/50 bg-muted/30 px-2 py-0.5 font-mono text-xs text-violet-200"
+                  >
+                    {token}
+                  </code>
+                ))}
+              </p>
+            </GlowCard>
+          ))}
+        </div>
+      </section>
+
+      <section id="chat-settings" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">Per-chat settings</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          These fields are configured per conversation in chat settings. They support the same tokens
+          as character fields.
+        </p>
+        <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+          {CHAT_SETTINGS_VARIABLE_FIELDS.map((field) => (
+            <li key={field} className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+              {CHAT_SETTINGS_FIELD_LABELS[field]}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="groups" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">By group</h2>
+        <div className="mt-4 space-y-6">
+          {VARIABLE_GROUPS.map((group) => (
+            <div key={group.id}>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                {group.title}
+              </h3>
+              <ul className="mt-3 space-y-2">
+                {getVariablesByGroup(group.id).map((definition) => (
+                  <li
+                    key={definition.key}
+                    className="flex items-start gap-2 rounded-md border border-border/50 bg-background/40 px-3 py-2"
+                  >
+                    <code className="shrink-0 font-mono text-xs text-violet-200">
+                      {definition.token}
+                    </code>
+                    <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+                      {definition.description}
+                    </span>
+                    <CopyTokenButton token={definition.token} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="runtime" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">Runtime behavior</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>Live chat requires an active persona; tokens like {"{{user}}"} use that persona&apos;s name.</li>
+          <li>
+            Opening message previews use a fallback: {"{{user}}"} becomes &quot;You&quot; when no persona
+            is selected.
+          </li>
+          <li>Unknown {"{{tokens}}"} are left unchanged in the text.</li>
+          <li>Empty optional persona fields substitute as an empty string.</li>
+        </ul>
+      </section>
+
+      <section id="examples" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">Examples</h2>
+        <div className="mt-4 space-y-4">
+          <GlowCard className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Opening message</p>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
+              {`Assistant: *looks up* Oh—hello, {{user}}. I wasn't expecting company.`}
+            </pre>
+          </GlowCard>
+          <GlowCard className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Behavior rule</p>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
+              {`Always address {{user}} by name. Use {{persona_pronouns}} when referring to them.`}
+            </pre>
+          </GlowCard>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          <Link href={guideCharacterCreationPath("greetings")} className="text-violet-300 hover:underline">
+            Opening messages guide
+          </Link>
+          {" · "}
+          <Link href={guideCharacterCreationPath("dialogues")} className="text-violet-300 hover:underline">
+            Example dialogues guide
+          </Link>
+        </p>
+      </section>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAppUrl } from "@kawaii/core/config/app-url";
 import { listComparePages } from "@kawaii/core/marketing/compare";
+import { listGuideSitemapPaths } from "@kawaii/core/marketing/guides";
 import { DISCOVER_HOME } from "@kawaii/core/navigation/paths";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -22,6 +23,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
+  const guideEntries: MetadataRoute.Sitemap = listGuideSitemapPaths().map((path) => ({
+    url: `${base}${path}`,
+    lastModified,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+
   return [
     { url: base, lastModified, changeFrequency: "weekly", priority: 1 },
     { url: `${base}${DISCOVER_HOME}`, lastModified, changeFrequency: "daily", priority: 0.9 },
@@ -29,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/login`, lastModified, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/terms`, lastModified, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/privacy`, lastModified, changeFrequency: "monthly", priority: 0.6 },
+    ...guideEntries,
     ...compareEntries,
   ];
 }
