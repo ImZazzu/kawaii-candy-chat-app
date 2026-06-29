@@ -7,11 +7,15 @@ export const siteName = BRAND_NAME;
 export const defaultTitle = `${BRAND_NAME} — Create & Chat with AI Characters`;
 
 export const defaultDescription =
-  "Create any AI character on Kawaii Candy. Chat in real time, discover community bots, earn credits from fan tips, and grow your creator audience. Free to start.";
+  "Create any AI character on Kawaii Candy. Chat in real time, discover community bots, earn real money from fan tips, and grow your creator audience. Free to start.";
 
 export const siteKeywords = [
   "AI character chat",
   "AI roleplay",
+  "AI roleplay chat",
+  "AI girlfriend",
+  "AI girlfriend chat",
+  "character ai alternative",
   "create AI characters",
   "character creator",
   "Kawaii Candy",
@@ -36,6 +40,7 @@ interface PageMetadataOptions {
   description?: string;
   path?: string;
   noIndex?: boolean;
+  keywords?: string[];
 }
 
 export function buildPageMetadata({
@@ -43,6 +48,7 @@ export function buildPageMetadata({
   description = defaultDescription,
   path = "/",
   noIndex = false,
+  keywords = siteKeywords,
 }: PageMetadataOptions = {}): Metadata {
   const url = absoluteUrl(path);
   const imageUrl = absoluteUrl(ogImagePath);
@@ -54,7 +60,7 @@ export function buildPageMetadata({
       template: `%s | ${siteName}`,
     },
     description,
-    keywords: siteKeywords,
+    keywords,
     alternates: { canonical: url },
     openGraph: {
       type: "website",

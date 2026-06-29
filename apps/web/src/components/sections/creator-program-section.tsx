@@ -10,12 +10,12 @@ const bullets = [
     text: "Publish characters and grow a fanbase with likes and comments",
   },
   {
-    icon: Heart,
-    text: "Receive credit tips when fans support your most popular bots",
+    icon: Wallet,
+    text: "Earn real money when fans tip your most popular characters",
   },
   {
-    icon: Wallet,
-    text: "Track tips, chats, and likes from your My Bots page",
+    icon: Heart,
+    text: "Track tips, chats, and likes from your creator dashboard",
   },
   {
     icon: MessageSquare,
@@ -38,7 +38,7 @@ export function CreatorProgramSection() {
             </h2>
             <p className="mt-4 text-muted-foreground">
               Kawaii Candy is built for creators — not just players. Share your characters, build an
-              audience, and earn when fans show their support.
+              audience, and earn real money when fans show their support.
             </p>
             <ul className="mt-8 space-y-4">
               {bullets.map((item) => (
@@ -58,7 +58,7 @@ export function CreatorProgramSection() {
               </Button>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Tips are sent as in-app credits. Cash payouts are not available yet.
+              Fans tip your public characters — you earn real money.
             </p>
           </div>
 
@@ -70,8 +70,8 @@ export function CreatorProgramSection() {
             <p className="mt-1 text-sm text-muted-foreground">by @mooncraft · 1.2k chats</p>
             <div className="mt-6 space-y-3 rounded-lg border border-border/50 bg-background/50 p-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Tips received</span>
-                <span className="font-medium text-violet-300">+340 credits</span>
+                <span className="text-muted-foreground">Tips earned</span>
+                <span className="font-medium text-violet-300">$127.50</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Likes</span>

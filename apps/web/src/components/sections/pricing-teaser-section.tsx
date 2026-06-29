@@ -3,32 +3,13 @@ import { Button } from "@/components/ui/button";
 import { GlowCard } from "@/components/glow-card";
 import { Badge } from "@/components/ui/badge";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
+import { getMarketingPlanContext, getPlanMarketingBullets } from "@kawaii/core/marketing/plan-benefits";
 import { listActivePlans } from "@kawaii/core/subscriptions/plans";
 
-function formatTokenBudget(tokens: number) {
-  if (tokens >= 1000) {
-    return `${Math.round(tokens / 1000)}k token context`;
-  }
-  return `${tokens.toLocaleString()} token context`;
-}
-
-function planHighlights(plan: {
-  maxContextTokens: number;
-  featureBullets: string[];
-  level: number;
-  creditsIncluded: number;
-}) {
-  if (plan.featureBullets.length > 0) return plan.featureBullets;
-  const bullets = [`Access level ${plan.level}`, formatTokenBudget(plan.maxContextTokens)];
-  if (plan.creditsIncluded > 0) {
-    bullets.push(`${plan.creditsIncluded.toLocaleString()} credits per billing period`);
-  }
-  return bullets;
-}
-
 export async function PricingTeaserSection() {
-  const plans = await listActivePlans();
+  const [plans, planContext] = await Promise.all([listActivePlans(), getMarketingPlanContext()]);
   const teaserPlans = plans.filter((p) => p.level <= 1).slice(0, 2);
+  const baselineTokens = planContext.freePlan.maxContextTokens;
 
   return (
     <section aria-labelledby="pricing-heading" className="px-4 py-24">
@@ -60,7 +41,16 @@ export async function PricingTeaserSection() {
                   <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
                 ) : null}
                 <ul className="mt-6 space-y-2 text-sm text-muted-foreground">
-                  {planHighlights(plan).map((item) => (
+                  {getPlanMarketingBullets(
+                    {
+                      slug: plan.slug,
+                      name: plan.name,
+                      level: plan.level,
+                      maxContextTokens: plan.maxContextTokens,
+                      maxMessagesPerDay: plan.maxMessagesPerDay,
+                    },
+                    baselineTokens
+                  ).map((item) => (
                     <li key={item}>· {item}</li>
                   ))}
                 </ul>

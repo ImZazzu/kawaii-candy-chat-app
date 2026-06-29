@@ -7,7 +7,7 @@ export const homepageFaq: FaqItem[] = [
   {
     question: "Is Kawaii Candy free?",
     answer:
-      "Yes. You can sign up for free, create characters, and start chatting without a credit card. Paid plans unlock more AI models and deeper chat memory.",
+      "Yes. You can sign up for free, create characters, and start chatting without a credit card. Paid plans unlock more AI models and much longer chat memory.",
   },
   {
     question: "How do I create a character?",
@@ -22,17 +22,17 @@ export const homepageFaq: FaqItem[] = [
   {
     question: "How do creator tips work?",
     answer:
-      "Fans can tip your public characters with in-app credits. When someone tips your bot, those credits are added to your account. Cash withdrawals are not available yet — tips stay in the credit economy.",
+      "Fans can tip your public characters to show support. When someone tips your character, you earn real money through the Kawaii Candy creator program.",
   },
   {
     question: "Can I earn money from my characters?",
     answer:
-      "You earn in-app credits from tips today. Cash payouts are planned for a future creator program once the credit economy matures.",
+      "Yes. Publish public characters, grow your audience with likes and chats, and earn real money when fans tip your most popular creations.",
   },
   {
     question: "What AI models are available?",
     answer:
-      "Free accounts access free-tier models. Pro and Premium plans unlock additional models and a larger token context window so conversations stay in character longer.",
+      "Free accounts access free-tier models with standard memory. Paid plans unlock more models and progressively longer chat memory so conversations stay in character longer.",
   },
   {
     question: "Is my data private?",
