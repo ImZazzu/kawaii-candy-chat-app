@@ -26,6 +26,9 @@ const registerSchema = z.object({
     .transform((value) => normalizeHandle(value))
     .refine((value) => !getHandleValidationError(value), "Invalid handle"),
   age: z.coerce.number().int().min(1).max(120),
+  acceptedTerms: z.literal(true, {
+    error: "You must agree to the Terms of Service and Privacy Policy",
+  }),
 });
 
 export async function POST(req: Request) {

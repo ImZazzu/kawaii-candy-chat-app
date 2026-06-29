@@ -27,6 +27,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}${DISCOVER_HOME}`, lastModified, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/register`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/login`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}/terms`, lastModified, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/privacy`, lastModified, changeFrequency: "monthly", priority: 0.6 },
     ...compareEntries,
   ];
 }

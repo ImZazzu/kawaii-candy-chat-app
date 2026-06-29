@@ -17,6 +17,8 @@ import {
   registerHandleHint,
   registerSuccessMessage,
 } from "@kawaii/core/marketing/register-copy";
+import { registerTermsConsentError } from "@kawaii/core/marketing/legal";
+import { RegisterTermsConsent } from "@/components/auth/register/register-terms-consent";
 import {
   getHandleValidationError,
   getProfilePath,
@@ -43,6 +45,7 @@ export function RegisterFormWizard() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [agreedToLegal, setAgreedToLegal] = useState(false);
 
   const passwordChecks = getPasswordChecks(password);
   const progress = step === 1 ? 50 : 100;
@@ -170,6 +173,7 @@ export function RegisterFormWizard() {
     if (!Number.isInteger(ageValue)) return "Enter your age";
     if (ageValue < 1) return "Enter a valid age";
     if (ageValue > 120) return "Enter a valid age";
+    if (!agreedToLegal) return registerTermsConsentError;
 
     return null;
   }
@@ -195,6 +199,7 @@ export function RegisterFormWizard() {
           name: name.trim() || undefined,
           handle: normalizedHandle,
           age: Number(age),
+          acceptedTerms: true,
         }),
       });
 
@@ -435,6 +440,8 @@ export function RegisterFormWizard() {
               Free forever on the starter plan. No credit card.
             </div>
 
+            <RegisterTermsConsent checked={agreedToLegal} onCheckedChange={setAgreedToLegal} />
+
             {error && (
               <p className="text-sm text-red-400" role="alert">
                 {error}
@@ -448,7 +455,7 @@ export function RegisterFormWizard() {
               <Button
                 type="submit"
                 className="flex-1 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
-                disabled={loading}
+                disabled={loading || !agreedToLegal}
               >
                 {loading ? "Setting up your world..." : "Create My Account"}
               </Button>
