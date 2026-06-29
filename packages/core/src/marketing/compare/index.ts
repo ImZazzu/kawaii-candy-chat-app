@@ -93,7 +93,14 @@ export function buildCompareStructuredData(page: ComparePage) {
   };
 }
 
-export type { ComparePage, CompareRow, CompareCategory, CompareIconKey, KawaiiDynamicField } from "./types";
+export type {
+  ComparePage,
+  CompareRow,
+  CompareCategory,
+  CompareIconKey,
+  KawaiiDynamicField,
+  CompetitorPricingTier,
+} from "./types";
 export { getMarketingPlanContext } from "../plan-benefits";
 export { resolveComparePage } from "./resolve";
 export type { MarketingPlanContext } from "../plan-benefits";
