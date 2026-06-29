@@ -42,9 +42,14 @@ export async function FeaturedCharactersSection() {
           />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {characters.map((character) => (
-                <CharacterCard key={character.id} character={character} isLoggedIn={Boolean(session?.user?.id)} />
+                <CharacterCard
+                  key={character.id}
+                  character={character}
+                  isLoggedIn={Boolean(session?.user?.id)}
+                  className="h-full"
+                />
               ))}
             </div>
             <div className="mt-10 text-center">

@@ -31,7 +31,7 @@ export function CharacterList({
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {characters.map((character) => (
         <CharacterCard
           key={character.id}
@@ -39,6 +39,7 @@ export function CharacterList({
           variant={variant}
           showCreator={showCreator}
           isLoggedIn={isLoggedIn}
+          className="h-full"
         />
       ))}
     </div>

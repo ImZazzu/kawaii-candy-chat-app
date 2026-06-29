@@ -54,11 +54,19 @@ export function CharacterCard({
   const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, maxVisibleTags);
 
   return (
-    <GlowCard className={cn("group flex h-full flex-col", isCompact ? "p-2.5" : "p-3", className)}>
-      <div className="flex flex-1 flex-col">
+    <GlowCard
+      className={cn("group h-full", isCompact ? "p-2.5" : "p-3", className)}
+      innerClassName="flex h-full min-h-0 flex-col"
+    >
+      <div className="flex min-h-0 flex-1 flex-col">
         <Link href={characterHref} className="flex flex-col outline-none">
           <div className="mb-2 flex items-start justify-between gap-2">
-            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
+            <h3
+              className={cn(
+                "min-w-0 flex-1 truncate font-semibold leading-tight",
+                isCompact ? "text-sm" : "text-base"
+              )}
+            >
               {character.name}
             </h3>
             <CharacterStatusBadges
@@ -125,7 +133,7 @@ export function CharacterCard({
         />
       </div>
 
-      <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5">
+      <div className="mt-auto flex shrink-0 items-center justify-between border-t border-border/50 pt-2.5">
         <div className="flex items-center gap-1.5">
           <CharacterLikeButton
             characterId={character.id}
