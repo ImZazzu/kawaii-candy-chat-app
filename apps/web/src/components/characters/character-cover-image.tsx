@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getCharacterAvatarGradient, getCharacterInitials } from "@kawaii/core/characters/avatar-utils";
-import { normalizeCharacterImageUrl } from "@kawaii/core/storage";
+import { normalizeCharacterImageUrl } from "@kawaii/core/storage/config";
 
 interface CharacterCoverImageProps {
   name: string;

@@ -1,4 +1,4 @@
-import { getStorageProvider, joinMediaPath } from "@kawaii/core/storage";
+import { getStorageProvider, joinMediaPath } from "@kawaii/core/storage/server";
 
 export const runtime = "nodejs";
 

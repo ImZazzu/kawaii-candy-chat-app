@@ -5,9 +5,9 @@ import {
   MAX_IMAGE_BYTES,
   characterObjectKey,
   getExtensionForContentType,
-  getStorageProvider,
   mediaKeysForDelete,
-} from "../storage";
+} from "../storage/config";
+import { getStorageProvider } from "../storage/server";
 
 export async function saveCharacterImage(characterId: string, creatorId: string, file: File) {
   const character = await prisma.character.findFirst({ where: { id: characterId, creatorId } });
