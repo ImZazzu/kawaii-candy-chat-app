@@ -179,6 +179,10 @@ export function CharacterForm({
     const method = isEdit ? "PATCH" : "POST";
 
     try {
+      if (isEdit && characterId && imageFile) {
+        await uploadCharacterImage(characterId, imageFile);
+      }
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -193,7 +197,7 @@ export function CharacterForm({
       const character = await res.json();
       const targetId = (isEdit && characterId ? characterId : character.id) as string;
 
-      if (imageFile) {
+      if (!isEdit && imageFile) {
         await uploadCharacterImage(targetId, imageFile);
       }
 

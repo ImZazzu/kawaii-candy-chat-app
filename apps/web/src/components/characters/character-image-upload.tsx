@@ -66,10 +66,11 @@ async function uploadCharacterImage(characterId: string, file: File) {
   const formData = new FormData();
   formData.append("file", file);
   const res = await fetch(`/api/characters/${characterId}/image`, { method: "POST", body: formData });
+  const data = (await res.json()) as { imageUrl?: string; error?: string };
   if (!res.ok) {
-    const data = await res.json();
     throw new Error(data.error || "Failed to upload image");
   }
+  return data.imageUrl;
 }
 
 export { uploadCharacterImage };
