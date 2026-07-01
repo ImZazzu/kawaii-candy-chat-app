@@ -6,6 +6,7 @@ import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -68,14 +69,15 @@ function RangeField({
         <Label>{label}</Label>
         <span className="text-xs text-muted-foreground">{displayValue}</span>
       </div>
-      <input
-        type="range"
+      <Slider
         min={min}
         max={max}
         step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-violet-500"
+        value={[value]}
+        onValueChange={(values) => {
+          const next = Array.isArray(values) ? values[0] : values;
+          if (typeof next === "number") onChange(next);
+        }}
       />
     </div>
   );
@@ -247,15 +249,15 @@ export function ChatSettingsSheet({
           </Button>
         }
       />
-      <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden px-5 py-3 sm:max-w-lg">
-        <DialogHeader className="shrink-0 space-y-1.5 pb-1.5">
+      <DialogContent className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto px-5 py-4 sm:max-w-lg">
+        <DialogHeader className="shrink-0 space-y-1.5">
           <DialogTitle>Chat settings</DialogTitle>
           <DialogDescription>
             Tune this conversation&apos;s AI behavior and add memory the character should remember.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="persona" className="flex min-h-0 flex-1 flex-col gap-3">
+        <Tabs defaultValue="persona" className="flex flex-col gap-3">
           <TabsList variant="line" className="h-7 w-fit shrink-0 gap-0.5">
             <TabsTrigger value="persona" className="h-7 flex-none px-2.5 text-xs">
               Persona
@@ -271,9 +273,8 @@ export function ChatSettingsSheet({
             </TabsTrigger>
           </TabsList>
 
-          <div className="mb-3 min-h-0 flex-1 overflow-y-auto pb-4">
-            <TabsContent value="persona" className="mt-0 space-y-4 pb-2">
-              <div className="space-y-2">
+          <TabsContent value="persona" className="mt-0 flex flex-col gap-4">
+            <div className="space-y-2">
                 <Label htmlFor="chat-persona">Persona for this chat</Label>
                 <Select
                   items={personaItems}
@@ -304,11 +305,11 @@ export function ChatSettingsSheet({
                     Manage personas
                   </Link>
                 </p>
-              </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
 
-            <TabsContent value="chat" className="mt-0 space-y-4 pb-2">
-              <div className="space-y-2">
+          <TabsContent value="chat" className="mt-0 flex flex-col gap-4">
+            <div className="space-y-2">
                 <Label htmlFor="chat-title">Title (optional)</Label>
                 <Input
                   id="chat-title"
@@ -316,11 +317,11 @@ export function ChatSettingsSheet({
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Late night chat"
                 />
-              </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
 
-            <TabsContent value="ai" className="mt-0 space-y-4 pb-2">
-              <RangeField
+          <TabsContent value="ai" className="mt-0 flex flex-col gap-4">
+            <RangeField
                 label="Temperature"
                 value={temperature}
                 min={0}
@@ -346,54 +347,53 @@ export function ChatSettingsSheet({
                 step={0.05}
                 displayValue={topP.toFixed(2)}
                 onChange={setTopP}
+            />
+            <div className="space-y-2 border-t border-border/50 pt-4">
+              <Label htmlFor="custom-prompt">Custom instructions (this chat only)</Label>
+              <Textarea
+                id="custom-prompt"
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="e.g. Stay in character as a fantasy innkeeper..."
+                rows={4}
               />
-              <div className="space-y-2">
-                <Label htmlFor="custom-prompt">Custom instructions (this chat only)</Label>
-                <Textarea
-                  id="custom-prompt"
-                  value={customPrompt}
-                  onChange={(e) => setCustomPrompt(e.target.value)}
-                  placeholder="e.g. Stay in character as a fantasy innkeeper..."
-                  rows={4}
-                />
-              </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
 
-            <TabsContent value="context" className="mt-0 space-y-4 pb-2">
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Your plan allows up to <strong>{maxContextTokens.toLocaleString()}</strong> tokens in
-                  the active context window. This conversation has <strong>{messageCount}</strong> total
-                  messages.
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Older messages may be trimmed automatically when you chat. Use custom memory below to
-                  keep important facts persistent.
-                </p>
+          <TabsContent value="context" className="mt-0 flex flex-col gap-4">
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Your plan allows up to <strong>{maxContextTokens.toLocaleString()}</strong> tokens in
+                the active context window. This conversation has <strong>{messageCount}</strong> total
+                messages.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Older messages may be trimmed automatically when you chat. Use custom memory below to
+                keep important facts persistent.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="custom-memory">Custom memory</Label>
+                <span className="text-xs text-muted-foreground">
+                  {customMemory.length}/{MAX_CUSTOM_MEMORY_CHARS}
+                </span>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="custom-memory">Custom memory</Label>
-                  <span className="text-xs text-muted-foreground">
-                    {customMemory.length}/{MAX_CUSTOM_MEMORY_CHARS}
-                  </span>
-                </div>
-                <Textarea
-                  id="custom-memory"
-                  value={customMemory}
-                  onChange={(e) => setCustomMemory(e.target.value.slice(0, MAX_CUSTOM_MEMORY_CHARS))}
-                  placeholder="Things the AI should remember in this conversation..."
-                  rows={5}
-                  maxLength={MAX_CUSTOM_MEMORY_CHARS}
-                />
-              </div>
-            </TabsContent>
-          </div>
+              <Textarea
+                id="custom-memory"
+                value={customMemory}
+                onChange={(e) => setCustomMemory(e.target.value.slice(0, MAX_CUSTOM_MEMORY_CHARS))}
+                placeholder="Things the AI should remember in this conversation..."
+                rows={5}
+                maxLength={MAX_CUSTOM_MEMORY_CHARS}
+              />
+            </div>
+          </TabsContent>
         </Tabs>
 
-        {error ? <p className="shrink-0 pb-1 text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="shrink-0 text-sm text-red-400">{error}</p> : null}
 
-        <DialogFooter className="!-mx-0 !-mb-0 shrink-0 gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 sm:flex-row sm:justify-end">
+        <DialogFooter className="!-mx-0 !-mb-0 mt-1 shrink-0 gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>
             Cancel
           </Button>

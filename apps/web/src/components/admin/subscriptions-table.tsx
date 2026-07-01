@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { GlowCard } from "@/components/glow-card";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { AdminEditSheet } from "@/components/admin/admin-edit-sheet";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -384,11 +385,19 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                 </div>
                 <div>
                   <Label>Interval</Label>
-                  <select value={editingPlan.billingInterval ?? ""} onChange={(e) => patchPlanLocal(editingPlan.id, { billingInterval: e.target.value || null })} className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="">—</option>
-                    <option value="month">month</option>
-                    <option value="year">year</option>
-                  </select>
+                  <AdminSelect
+                    value={editingPlan.billingInterval ?? ""}
+                    onValueChange={(billingInterval) =>
+                      patchPlanLocal(editingPlan.id, { billingInterval: billingInterval || null })
+                    }
+                    options={[
+                      { value: "", label: "—" },
+                      { value: "month", label: "month" },
+                      { value: "year", label: "year" },
+                    ]}
+                    className="mt-1"
+                    size="default"
+                  />
                 </div>
               </div>
               {getStripeSyncStatus(editingPlan) === "pending" ? (

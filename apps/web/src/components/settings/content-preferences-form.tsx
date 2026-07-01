@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { GlowCard } from "@/components/glow-card";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,15 +53,15 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
     }
   }
 
-  async function handleToggle() {
+  async function handleCheckedChange(checked: boolean) {
     if (!userCanEnableNsfw || loading) return;
 
-    if (nsfwEnabled) {
-      await savePreference(false);
+    if (checked) {
+      setConfirmOpen(true);
       return;
     }
 
-    setConfirmOpen(true);
+    await savePreference(false);
   }
 
   async function confirmEnable() {
@@ -79,27 +80,12 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
               Allow mature content in your conversations.
             </p>
           </div>
-          <button
+          <Switch
             id="nsfw-toggle"
-            type="button"
-            role="switch"
-            aria-checked={nsfwEnabled}
+            checked={nsfwEnabled}
             disabled={!userCanEnableNsfw || loading}
-            onClick={handleToggle}
-            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              !userCanEnableNsfw || loading
-                ? "cursor-not-allowed border-border/50 bg-muted opacity-50"
-                : nsfwEnabled
-                  ? "border-violet-500 bg-violet-600"
-                  : "border-border bg-muted"
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 translate-y-0.5 rounded-full bg-background shadow transition-transform ${
-                nsfwEnabled ? "translate-x-5" : "translate-x-0.5"
-              }`}
-            />
-          </button>
+            onCheckedChange={handleCheckedChange}
+          />
         </div>
 
         {!userCanEnableNsfw && (
@@ -108,7 +94,11 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
           </p>
         )}
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

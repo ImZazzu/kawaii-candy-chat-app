@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminDataToolbar } from "@/components/admin/admin-data-toolbar";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -162,20 +163,20 @@ export function UsersTable({ planOptions }: { planOptions: { slug: string; name:
               ]}
               actions={
                 <>
-                  <select
-                    defaultValue={user.role}
+                  <AdminSelect
+                    value={user.role}
                     disabled={savingId === user.id}
-                    onChange={(e) => updateUser(user.id, { role: e.target.value })}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    <option value="user">user</option>
-                    <option value="admin">admin</option>
-                  </select>
-                  <select
-                    defaultValue={user.subscriptionTier}
+                    onValueChange={(role) => updateUser(user.id, { role })}
+                    options={[
+                      { value: "user", label: "user" },
+                      { value: "admin", label: "admin" },
+                    ]}
+                    triggerClassName="w-[5.5rem] text-xs"
+                  />
+                  <AdminSelect
+                    value={user.subscriptionTier}
                     disabled={savingId === user.id}
-                    onChange={(e) => {
-                      const slug = e.target.value;
+                    onValueChange={(slug) => {
                       const plan = planOptions.find((p) => p.slug === slug);
                       const isPaid = (plan?.level ?? 0) > 0;
                       const body: Record<string, unknown> = { subscriptionTier: slug };
@@ -188,12 +189,9 @@ export function UsersTable({ planOptions }: { planOptions: { slug: string; name:
                       }
                       updateUser(user.id, body);
                     }}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    {planOptions.map((p) => (
-                      <option key={p.slug} value={p.slug}>{p.name}</option>
-                    ))}
-                  </select>
+                    options={planOptions.map((p) => ({ value: p.slug, label: p.name }))}
+                    triggerClassName="min-w-[6rem] text-xs"
+                  />
                   <Input
                     type="number"
                     min={1}

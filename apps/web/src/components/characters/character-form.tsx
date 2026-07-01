@@ -453,14 +453,16 @@ export function CharacterForm({
                   className="gap-1 pr-1 capitalize"
                 >
                   {tag}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-5 rounded-sm"
                     onClick={() => removeTag(tag)}
-                    className="rounded-sm p-0.5 hover:bg-muted"
                     aria-label={`Remove tag ${tag}`}
                   >
                     <X className="h-3 w-3" />
-                  </button>
+                  </Button>
                 </Badge>
               ))}
             </div>

@@ -18,6 +18,7 @@ import {
   Settings,
   Home,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export interface AdminNavItem {
   href: string;
@@ -93,33 +94,37 @@ export function AdminNav({ onNavigate, className }: AdminNavProps) {
           ) : null}
           <div className="flex flex-col gap-0.5">
             {group.items.map((item) => (
-              <Link
+              <Button
                 key={item.href}
-                href={item.href}
-                onClick={onNavigate}
+                variant="ghost"
+                asChild
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "h-auto w-full justify-start gap-3 px-3 py-2 text-sm font-medium",
                   isActive(pathname, item)
-                    ? "bg-violet-500/10 text-violet-300"
+                    ? "bg-violet-500/10 text-violet-300 hover:bg-violet-500/10 hover:text-violet-300"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
+                <Link href={item.href} onClick={onNavigate}>
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+              </Button>
             ))}
           </div>
         </div>
       ))}
       <div className="border-t border-border/50 pt-4">
-        <Link
-          href="/discover"
-          onClick={onNavigate}
-          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        <Button
+          variant="ghost"
+          asChild
+          className="h-auto w-full justify-start gap-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <Home className="h-4 w-4" />
-          Back to Site
-        </Link>
+          <Link href="/discover" onClick={onNavigate}>
+            <Home className="h-4 w-4" />
+            Back to Site
+          </Link>
+        </Button>
       </div>
     </nav>
   );

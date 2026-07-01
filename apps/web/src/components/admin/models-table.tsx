@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlowCard } from "@/components/glow-card";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,17 +122,12 @@ export function ModelsTable({
         ]}
         actions={
           <>
-            <select
+            <AdminSelect
               value={model.requiredTier}
-              onChange={(e) => updateModel(model.id, { requiredTier: e.target.value })}
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-            >
-              {planOptions.map((plan) => (
-                <option key={plan.slug} value={plan.slug}>
-                  {plan.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={(requiredTier) => updateModel(model.id, { requiredTier })}
+              options={planOptions.map((plan) => ({ value: plan.slug, label: plan.name }))}
+              triggerClassName="min-w-[6rem] text-xs"
+            />
             {model.modelKind === "image" ? (
               <Input
                 type="number"
@@ -167,21 +163,23 @@ export function ModelsTable({
         <form onSubmit={handleAdd} className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="modelKind">Model type</Label>
-            <select
+            <AdminSelect
               id="modelKind"
               value={form.modelKind}
-              onChange={(e) =>
+              onValueChange={(modelKind) =>
                 setForm({
                   ...form,
-                  modelKind: e.target.value as AdminModelKind,
-                  creditCost: e.target.value === "image" ? form.creditCost : 0,
+                  modelKind: modelKind as AdminModelKind,
+                  creditCost: modelKind === "image" ? form.creditCost : 0,
                 })
               }
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              <option value="chat">Chat (conversation)</option>
-              <option value="image">Image generation (avatars)</option>
-            </select>
+              options={[
+                { value: "chat", label: "Chat (conversation)" },
+                { value: "image", label: "Image generation (avatars)" },
+              ]}
+              className="mt-1"
+              size="default"
+            />
           </div>
           <div>
             <Label htmlFor="openRouterId">OpenRouter Model ID</Label>
@@ -209,18 +207,14 @@ export function ModelsTable({
           </div>
           <div>
             <Label htmlFor="requiredTier">Required Plan</Label>
-            <select
+            <AdminSelect
               id="requiredTier"
               value={form.requiredTier}
-              onChange={(e) => setForm({ ...form, requiredTier: e.target.value })}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              {planOptions.map((plan) => (
-                <option key={plan.slug} value={plan.slug}>
-                  {plan.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={(requiredTier) => setForm({ ...form, requiredTier })}
+              options={planOptions.map((plan) => ({ value: plan.slug, label: plan.name }))}
+              className="mt-1"
+              size="default"
+            />
           </div>
           {form.modelKind === "image" ? (
             <div>

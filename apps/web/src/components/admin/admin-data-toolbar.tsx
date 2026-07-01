@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { Search } from "lucide-react";
 
 export interface ToolbarFilter {
@@ -45,33 +46,25 @@ export function AdminDataToolbar({
           </div>
         ) : null}
         {filters.map((filter) => (
-          <select
+          <AdminSelect
             key={filter.id}
             value={filter.value}
-            onChange={(e) => filter.onChange(e.target.value)}
+            onValueChange={filter.onChange}
+            options={filter.options}
             aria-label={filter.label}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            {filter.options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            size="default"
+            triggerClassName="min-w-[8rem]"
+          />
         ))}
         {sort ? (
-          <select
+          <AdminSelect
             value={sort.value}
-            onChange={(e) => sort.onChange(e.target.value)}
+            onValueChange={sort.onChange}
+            options={sort.options}
             aria-label={sort.label}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            {sort.options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            size="default"
+            triggerClassName="min-w-[8rem]"
+          />
         ) : null}
         {children}
       </div>

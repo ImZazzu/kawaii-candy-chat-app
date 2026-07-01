@@ -71,14 +71,16 @@ export function CharacterLikeButton({
     }
 
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={toggleLike}
         disabled={loading}
         aria-pressed={liked}
         aria-label={liked ? "Unlike" : "Like"}
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors",
+          "h-auto gap-1 rounded-full px-2 py-0.5 text-xs",
           liked
             ? "border-rose-500/50 bg-rose-600/20 text-rose-200 hover:bg-rose-600/30"
             : "border-border/60 bg-muted/40 text-muted-foreground hover:border-rose-500/40 hover:text-foreground",
@@ -89,7 +91,7 @@ export function CharacterLikeButton({
         <span className={cn("font-medium", liked ? "text-rose-100" : "text-foreground")}>
           {likeCount}
         </span>
-      </button>
+      </Button>
     );
   }
 

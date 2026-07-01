@@ -53,14 +53,16 @@ export function VerifyEmailBanner() {
               {loading ? "Sending..." : "Resend verification email"}
             </Button>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0 text-violet-400 hover:text-violet-300"
             onClick={() => setDismissed(true)}
-            className="shrink-0 text-violet-400 hover:text-violet-300"
             aria-label="Dismiss"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </GlowCard>
       </div>
     </div>

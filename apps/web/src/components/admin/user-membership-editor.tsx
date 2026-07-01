@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { DEFAULT_ADMIN_MEMBERSHIP_DAYS } from "@kawaii/core/admin/users/membership-constants";
 
 interface PlanOption {
@@ -55,19 +56,15 @@ export function UserMembershipEditor({
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       <div>
         <Label htmlFor="admin-plan">Plan</Label>
-        <select
+        <AdminSelect
           id="admin-plan"
           value={planSlug}
           disabled={loading}
-          onChange={(e) => setPlanSlug(e.target.value)}
-          className="mt-1 flex h-9 w-full min-w-[10rem] rounded-md border border-input bg-background px-3 text-sm"
-        >
-          {planOptions.map((p) => (
-            <option key={p.slug} value={p.slug}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={setPlanSlug}
+          options={planOptions.map((p) => ({ value: p.slug, label: p.name }))}
+          className="mt-1 min-w-[10rem]"
+          size="default"
+        />
       </div>
       {isPaidPlan ? (
         <div>

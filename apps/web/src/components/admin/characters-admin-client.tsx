@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { AdminDataToolbar } from "@/components/admin/admin-data-toolbar";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
+import { AdminSelect } from "@/components/admin/admin-select";
 import { CharacterStatusBadges } from "@/components/characters/character-meta-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -179,15 +180,16 @@ export function CharactersAdminClient() {
                       View
                     </Link>
                   </Button>
-                  <select
+                  <AdminSelect
                     value={character.visibility}
-                    onChange={(e) => patchCharacter(character.id, { visibility: e.target.value })}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    <option value="public">public</option>
-                    <option value="private">private</option>
-                    <option value="unlisted">unlisted</option>
-                  </select>
+                    onValueChange={(visibility) => patchCharacter(character.id, { visibility })}
+                    options={[
+                      { value: "public", label: "public" },
+                      { value: "private", label: "private" },
+                      { value: "unlisted", label: "unlisted" },
+                    ]}
+                    triggerClassName="min-w-[6rem] text-xs"
+                  />
                   <Button
                     size="sm"
                     variant={character.isFeatured ? "default" : "outline"}

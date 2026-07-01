@@ -1,4 +1,9 @@
-import { getPasswordStrength, getPasswordStrengthLabel, getPasswordStrengthSegments } from "@kawaii/core/auth/password-strength";
+import {
+  getPasswordStrength,
+  getPasswordStrengthLabel,
+  getPasswordStrengthSegments,
+} from "@kawaii/core/auth/password-strength";
+import { Progress, ProgressIndicator, ProgressTrack } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 interface PasswordStrengthProps {
@@ -12,25 +17,21 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
 
   if (!password) return null;
 
+  const progressValue = (segments / 4) * 100;
+
   return (
     <div className="space-y-2">
-      <div className="flex gap-1">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
+      <Progress value={progressValue} className="w-full gap-0">
+        <ProgressTrack>
+          <ProgressIndicator
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors",
-              index < segments
-                ? level === "weak"
-                  ? "bg-red-400"
-                  : level === "fair"
-                    ? "bg-yellow-400"
-                    : "bg-green-400"
-                : "bg-muted"
+              level === "weak" && "bg-red-400",
+              level === "fair" && "bg-yellow-400",
+              (level === "strong") && "bg-green-400"
             )}
           />
-        ))}
-      </div>
+        </ProgressTrack>
+      </Progress>
       <p
         className={cn(
           "text-xs",
