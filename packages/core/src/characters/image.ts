@@ -37,8 +37,9 @@ async function persistCharacterImageBuffer(
   }
 
   const imageUrl = await storage.putObject(characterObjectKey(characterId, ext), buffer, contentType);
-  await prisma.character.update({ where: { id: characterId }, data: { imageUrl } });
-  return imageUrl;
+  const versionedImageUrl = `${imageUrl}?v=${Date.now()}`;
+  await prisma.character.update({ where: { id: characterId }, data: { imageUrl: versionedImageUrl } });
+  return versionedImageUrl;
 }
 
 export async function saveCharacterImage(characterId: string, creatorId: string, file: File) {

@@ -30,6 +30,22 @@ test("preserves newlines inside thought sections", () => {
   ]);
 });
 
+test("parses single-asterisk emphasis as italic thought styling", () => {
+  expect(parseChatMessageMarkup("*smiles warmly* Hello there.")).toEqual([
+    { type: "thought", content: "smiles warmly" },
+    { type: "text", content: " Hello there." },
+  ]);
+});
+
+test("parses double-asterisk before single-asterisk segments", () => {
+  expect(parseChatMessageMarkup("Hi *waves* and **thinks**")).toEqual([
+    { type: "text", content: "Hi " },
+    { type: "thought", content: "waves" },
+    { type: "text", content: " and " },
+    { type: "thought", content: "thinks" },
+  ]);
+});
+
 test("returns plain text when no markup is present", () => {
   expect(parseChatMessageMarkup("Hello {{user}}. I hope they do not notice I am nervous.")).toEqual([
     { type: "text", content: "Hello {{user}}. I hope they do not notice I am nervous." },

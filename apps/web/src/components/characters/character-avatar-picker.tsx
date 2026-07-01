@@ -168,7 +168,11 @@ export function CharacterAvatarPicker({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="hidden"
-              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                handleFileChange(file);
+                e.target.value = "";
+              }}
             />
             <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
               {displayUrl ? "Change image" : "Upload image"}

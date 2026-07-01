@@ -9,6 +9,7 @@ import { StatPill } from "@/components/shared/stat-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getVisibleTagCount, splitTagsForDisplay } from "@kawaii/core/characters/card-meta";
+import { substituteCharacterDisplayText } from "@kawaii/core/characters/display-text";
 import { discoverCharacterPath } from "@kawaii/core/navigation/paths";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,12 @@ export function CharacterCard({
   const characterHref = discoverCharacterPath(character.id);
   const maxVisibleTags = getVisibleTagCount(isCompact);
   const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, maxVisibleTags);
+  const displayDescription = substituteCharacterDisplayText(character.description, {
+    name: character.name,
+    description: character.description,
+    systemPrompt: "",
+    rules: "",
+  });
 
   return (
     <GlowCard
@@ -85,7 +92,7 @@ export function CharacterCard({
 
           {!isCompact && (
             <p className="mb-2.5 line-clamp-2 text-sm text-muted-foreground">
-              {character.description || "No description provided."}
+              {displayDescription || "No description provided."}
             </p>
           )}
         </Link>

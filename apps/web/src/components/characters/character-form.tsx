@@ -191,12 +191,14 @@ export function CharacterForm({
       }
 
       const character = await res.json();
+      const targetId = (isEdit && characterId ? characterId : character.id) as string;
 
       if (imageFile) {
-        await uploadCharacterImage(character.id, imageFile);
+        await uploadCharacterImage(targetId, imageFile);
       }
 
-      router.push(discoverCharacterPath(character.id));
+      router.push(discoverCharacterPath(targetId));
+      router.refresh();
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);

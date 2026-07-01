@@ -38,6 +38,7 @@ import { GradientText } from "@/components/gradient-text";
 import { StatPill } from "@/components/shared/stat-pill";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
 import { splitTagsForDisplay } from "@kawaii/core/characters/card-meta";
+import { substituteCharacterDisplayText } from "@kawaii/core/characters/display-text";
 import {
   DISCOVER_HOME,
   DISCOVER_MINE,
@@ -106,6 +107,14 @@ export function CharacterDetail({
   const comments = character._count?.comments ?? commentCount;
   const tags = character.tags ?? [];
   const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, 4);
+  const displayDescription = character.description
+    ? substituteCharacterDisplayText(character.description, {
+        name: character.name,
+        description: character.description,
+        systemPrompt: character.systemPrompt,
+        rules: character.rules,
+      })
+    : null;
 
   async function startChat() {
     setStartingChat(true);
@@ -190,9 +199,9 @@ export function CharacterDetail({
               )}
             </div>
 
-            {character.description && (
-              <p className="text-sm leading-relaxed text-foreground/80">{character.description}</p>
-            )}
+            {displayDescription ? (
+              <p className="text-sm leading-relaxed text-foreground/80">{displayDescription}</p>
+            ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
               <CharacterLikeButton

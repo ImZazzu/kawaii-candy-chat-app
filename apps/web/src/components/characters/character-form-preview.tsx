@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { substituteVariables, buildFirstMessageVariableContext } from "@kawaii/core/chat/variables";
 import { parseOpeningMessages } from "@kawaii/core/chat/parse-example-dialogues";
+import { substituteCharacterDisplayText } from "@kawaii/core/characters/display-text";
 import { CharacterCard } from "@/components/characters/character-card";
 import { GlowCard } from "@/components/glow-card";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,13 @@ export function CharacterFormPreview({
   className,
 }: CharacterFormPreviewProps) {
   const displayName = name.trim() || "Untitled character";
+  const cardDescription =
+    substituteCharacterDisplayText(description, {
+      name: displayName,
+      description,
+      systemPrompt,
+      rules,
+    }) || "No description yet.";
 
   const openingPreview = useMemo(() => {
     if (!firstMessages.trim()) {
@@ -72,7 +80,7 @@ export function CharacterFormPreview({
         character={{
           id: "preview",
           name: displayName,
-          description: description.trim() || "No description yet.",
+          description: cardDescription,
           imageUrl: imagePreviewUrl,
           visibility,
           tags,
