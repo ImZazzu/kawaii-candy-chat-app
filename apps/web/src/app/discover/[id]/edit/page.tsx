@@ -33,9 +33,26 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
         rules: character.rules,
         exampleDialogues: character.exampleDialogues,
         firstMessages: character.firstMessages,
+        scenario: character.scenario ?? "",
+        worldInformation: character.worldInformation ?? "",
+        characterRelationships: character.characterRelationships ?? "",
+        authorsNotes: character.authorsNotes ?? "",
+        jailbreakResistance: character.jailbreakResistance ?? "",
+        imageGenPrompt: character.imageGenPrompt ?? "",
         visibility: character.visibility,
         tags: character.tags,
         imageUrl: character.imageUrl,
+        loreEntries: character.loreEntries.map((e) => ({
+          id: e.id,
+          title: e.title,
+          category: e.category,
+          content: e.content,
+          keywords: e.keywords,
+          priority: e.priority,
+          sortOrder: e.sortOrder,
+          isActive: e.isActive,
+          source: e.source,
+        })),
       }}
     />
   );

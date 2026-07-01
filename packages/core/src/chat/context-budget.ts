@@ -16,6 +16,8 @@ import {
   truncatePersonaForBudget,
   type UserPersonaPromptInput,
 } from "../persona/prompt";
+import type { AllocatedMemoryPrompt } from "../memory/types";
+import { degradeMemoryPrompt, estimateAllocatedMemoryTokens } from "../memory/allocator";
 
 export const CONTEXT_BUDGET_EXCEEDED =
   "Your custom memory and settings exceed your plan's context limit. Shorten custom memory in chat settings or upgrade your plan.";
@@ -38,6 +40,7 @@ export interface ContextBudgetInput {
   userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
+  memoryPrompt?: AllocatedMemoryPrompt | null;
   responseReserveTokens: number;
   effectiveBudget: number;
   variableContext: VariableContext;
@@ -48,6 +51,7 @@ export interface ContextBudgetResult {
   userPersona: UserPersonaPromptInput | null;
   customMemory: string | null;
   customPrompt: string | null;
+  memoryPrompt: AllocatedMemoryPrompt | null;
   examples: InferenceMessage[];
   degradationStage: number;
 }
@@ -82,6 +86,7 @@ function totalReserved(
     userPersona: input.userPersona,
     customMemory: input.customMemory,
     customPrompt: input.customPrompt,
+    memoryPrompt: input.memoryPrompt,
     variableContext: input.variableContext,
   });
 
@@ -97,6 +102,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   let userPersona = input.userPersona ?? null;
   let customMemory = input.customMemory ?? null;
   let customPrompt = input.customPrompt ?? null;
+  let memoryPrompt = input.memoryPrompt ?? null;
   let variableContext = input.variableContext;
   let examples = parseExampleDialoguesWithVariables(input.character.exampleDialogues, variableContext);
   let history = input.history;
@@ -116,7 +122,15 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   }
 
   function reservedTotal() {
-    return totalReserved({ ...base, variableContext, userPersona, customMemory, customPrompt, examples });
+    return totalReserved({
+      ...base,
+      variableContext,
+      userPersona,
+      customMemory,
+      customPrompt,
+      memoryPrompt,
+      examples,
+    });
   }
 
   // Stage 1: trim history to remaining budget
@@ -129,6 +143,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       userPersona,
       customMemory,
       customPrompt,
+      memoryPrompt,
       examples,
       degradationStage: 1,
     };
@@ -142,13 +157,38 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       userPersona,
       customMemory,
       customPrompt,
+      memoryPrompt,
+      examples,
+      degradationStage: 2,
+    };
+  }
+
+  // Stage 2b: degrade structured memory sections
+  let overflow = reservedTotal() - input.effectiveBudget;
+  if (overflow > 0 && memoryPrompt) {
+    const memoryTokens = estimateAllocatedMemoryTokens(memoryPrompt);
+    const { allocated, remainingOverflow } = degradeMemoryPrompt(memoryPrompt, overflow);
+    memoryPrompt = allocated;
+    overflow = remainingOverflow;
+    if (memoryTokens > 0 && overflow > 0) {
+      overflow = reservedTotal() - input.effectiveBudget;
+    }
+  }
+
+  if (overflow <= 0) {
+    return {
+      history,
+      userPersona,
+      customMemory,
+      customPrompt,
+      memoryPrompt,
       examples,
       degradationStage: 2,
     };
   }
 
   // Stage 3: truncate custom fields from end
-  let overflow = reservedTotal() - input.effectiveBudget;
+  overflow = reservedTotal() - input.effectiveBudget;
 
   if (customPrompt?.trim()) {
     const promptTokens = estimateTokens(customPrompt);
@@ -177,6 +217,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       userPersona,
       customMemory,
       customPrompt,
+      memoryPrompt,
       examples,
       degradationStage: 3,
     };
@@ -193,6 +234,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       userPersona,
       customMemory,
       customPrompt,
+      memoryPrompt,
       examples,
       degradationStage: 4,
     };

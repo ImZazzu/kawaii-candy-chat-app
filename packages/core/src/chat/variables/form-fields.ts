@@ -6,7 +6,13 @@ export type VariableFormField =
   | "systemPrompt"
   | "rules"
   | "exampleDialogues"
-  | "firstMessages";
+  | "firstMessages"
+  | "scenario"
+  | "worldInformation"
+  | "characterRelationships"
+  | "authorsNotes"
+  | "jailbreakResistance"
+  | "imageGenPrompt";
 
 export type ChatSettingsVariableField = "customMemory" | "customPrompt";
 
@@ -16,6 +22,12 @@ export const CHARACTER_FORM_VARIABLE_FIELDS: VariableFormField[] = [
   "rules",
   "exampleDialogues",
   "firstMessages",
+  "scenario",
+  "worldInformation",
+  "characterRelationships",
+  "authorsNotes",
+  "jailbreakResistance",
+  "imageGenPrompt",
 ];
 
 export const CHAT_SETTINGS_VARIABLE_FIELDS: ChatSettingsVariableField[] = [
@@ -29,6 +41,12 @@ export const VARIABLE_FORM_FIELD_LABELS: Record<VariableFormField, string> = {
   rules: "Behavior rules",
   exampleDialogues: "Example dialogues",
   firstMessages: "Opening messages",
+  scenario: "Scenario",
+  worldInformation: "World information",
+  characterRelationships: "Character relationships",
+  authorsNotes: "Author's notes",
+  jailbreakResistance: "Jailbreak resistance",
+  imageGenPrompt: "Image generation prompt",
 };
 
 export const CHAT_SETTINGS_FIELD_LABELS: Record<ChatSettingsVariableField, string> = {

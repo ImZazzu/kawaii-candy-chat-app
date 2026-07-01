@@ -1,6 +1,6 @@
 import type { GuidePage } from "./types";
 
-const LAST_UPDATED = "June 21, 2026";
+const LAST_UPDATED = "July 1, 2026";
 
 export const CHARACTER_CREATION_GUIDE_ID = "character-creation";
 export const CHARACTER_CREATION_BASE_PATH = "/guides/character-creation";
@@ -11,14 +11,14 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
     slug: "",
     title: "Getting started",
     description:
-      "Learn how to create compelling AI characters on Kawaii Candy—from identity and cover art to personality, conversation hooks, and publishing.",
+      "Learn how to create compelling AI characters on Kawaii Candy—from identity and cover art to personality, scenario, conversation hooks, advanced settings, and publishing.",
     sections: [
       {
         id: "overview",
         title: "What makes a great character",
         paragraphs: [
-          "A strong character has a clear identity (name, description, cover image), a distinct personality in the system prompt, optional behavior rules, and conversation hooks such as example dialogues and opening messages.",
-          "Use the create form sections in order: Identity → Personality → Conversation → Publish. You can save as private first and iterate before going public.",
+          "A strong character has a clear identity (name, description, cover image), a distinct personality in the system prompt, optional behavior rules, a scenario that sets the opening scene, conversation hooks such as example dialogues and opening messages, and optional advanced settings like a lorebook and world information.",
+          "Use the create form sections in order: Identity → Personality → Scenario → Conversation → Advanced settings → Publish. You can save as private first and iterate before going public.",
         ],
       },
       {
@@ -29,16 +29,50 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "Upload or generate a portrait cover image (3:4 aspect ratio on cards).",
           "Write the system prompt as the character's core personality and backstory.",
           "Add behavior rules for do/don't constraints the AI must follow.",
+          "Set a scenario—the opening scene or situation for new chats.",
           "Optional: few-shot example dialogues and opening messages for stronger first impressions.",
+          "Optional: lorebook entries, world information, and other advanced fields.",
           "Set visibility and tags, then publish when ready.",
+        ],
+      },
+      {
+        id: "field-limits",
+        title: "Field limits",
+        paragraphs: [
+          "The form enforces character limits to keep prompts within model context budgets. Counts below are maximum characters unless noted.",
+        ],
+        bullets: [
+          "Name — 100 characters",
+          "Description — 1,000 characters",
+          "System prompt — 8,000 characters",
+          "Behavior rules — 4,000 characters",
+          "Scenario — 4,000 characters",
+          "Example dialogues — 4,000 characters",
+          "Opening messages — 4,000 characters",
+          "World information — 8,000 characters",
+          "Character relationships — 4,000 characters",
+          "Author's notes — 4,000 characters",
+          "Jailbreak resistance — 2,000 characters",
+          "Image generation prompt — 2,000 characters",
+          "Tags — up to 10 tags, 30 characters each (stored lowercase)",
+          "Lorebook — up to 50 entries per character (see Advanced settings guide)",
         ],
       },
       {
         id: "variables",
         title: "Template variables",
         paragraphs: [
-          "You can use {{tokens}} in description, system prompt, rules, example dialogues, and opening messages. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
-          "See the Variables reference page for the complete list and field matrix.",
+          "You can use {{tokens}} in description, system prompt, rules, scenario, example dialogues, opening messages, world information, character relationships, author's notes, jailbreak resistance, and image generation prompt. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
+          "Lorebook entry content does not support template variables. See the Variables reference page for the complete token list and field matrix.",
+        ],
+      },
+      {
+        id: "related-guides",
+        title: "Related guides",
+        bullets: [
+          "Scenario — opening scene vs opening messages and system prompt",
+          "Advanced settings — lorebook, world info, and creator-only prompt fields",
+          "Chat memory — how per-conversation auto memory works alongside your character fields",
         ],
       },
     ],
@@ -54,7 +88,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "System prompt",
         paragraphs: [
           "The system prompt is the character's personality and backstory. It is combined with name, description, and rules when building the AI context for each message.",
-          "Write in third person or as directed instructions. Include tone, speech patterns, motivations, and boundaries.",
+          "Write in third person or as directed instructions. Include tone, speech patterns, motivations, and boundaries. Maximum 8,000 characters.",
+          "Personality defines who the character is. The Scenario page (next in this guide) covers where and when the story begins—keep backstory here and situational framing there.",
         ],
         bullets: [
           "Be specific: traits, quirks, and how they react under stress.",
@@ -66,12 +101,56 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "rules",
         title: "Behavior rules",
         paragraphs: [
-          "Rules are do/don't constraints injected into the system message at chat time. Use them for hard boundaries the model must respect.",
+          "Rules are do/don't constraints injected into the system message at chat time. Use them for hard boundaries the model must respect. Maximum 4,000 characters.",
+          "On the create form, rules live inside a collapsible \"Behavior rules (optional)\" accordion under Personality.",
         ],
         bullets: [
           "Keep rules short and imperative: \"Never break character\" / \"Do not mention being an AI\".",
           "Separate rules from flavor text in the system prompt.",
           "Rules support the same {{variables}} as the system prompt.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "scenario",
+    title: "Scenario",
+    description:
+      "Set the opening scene or situation injected into every new chat—distinct from personality and opening messages.",
+    sections: [
+      {
+        id: "what-is-scenario",
+        title: "What scenario is",
+        paragraphs: [
+          "Scenario describes the opening scene or situation when a user starts chatting with your character. It is always-on context injected into the AI prompt as a [Scenario] block—not a spoken line from the character.",
+          "Maximum 4,000 characters. Scenario appears in its own form section between Personality and Conversation.",
+        ],
+      },
+      {
+        id: "scenario-vs-other-fields",
+        title: "Scenario vs other fields",
+        bullets: [
+          "Scenario vs opening messages — Scenario is the setting (where, when, what is happening). Opening messages are what the character says or does first.",
+          "Scenario vs system prompt — System prompt is personality and backstory. Scenario is situational framing for the current scene.",
+          "Scenario vs description — Description is public marketing copy on Discover. Scenario is private context for the AI during chat.",
+        ],
+      },
+      {
+        id: "variables",
+        title: "Variables in scenario",
+        paragraphs: [
+          "{{char}} resolves to your character's name. {{user}} resolves to the player's active persona name (or \"You\" in previews before a persona is selected).",
+          "Example: You meet {{char}} at a moonlit candy shop. {{user}} has just arrived from the city, and the air smells like sugar and rain.",
+        ],
+      },
+      {
+        id: "tips",
+        title: "Tips",
+        bullets: [
+          "Keep scenario concise—one or two vivid paragraphs often suffice.",
+          "Pair a strong scenario with compelling opening messages so users see both context and voice.",
+          "Avoid duplicating long backstory already in the system prompt.",
+          "Use scenario to anchor location, time, relationship dynamic, or immediate tension.",
         ],
       },
     ],
@@ -87,7 +166,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Line format",
         paragraphs: [
           "Use User: and Assistant: prefixes on each line. Each exchange should demonstrate tone, pacing, and how the character addresses the player.",
-          "Examples are prepended to chat requests as few-shot messages, so quality matters more than quantity—one or two strong exchanges often suffice.",
+          "Examples are prepended to chat requests as few-shot messages, so quality matters more than quantity—one or two strong exchanges often suffice. Maximum 4,000 characters.",
         ],
       },
       {
@@ -110,7 +189,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Basics",
         paragraphs: [
           "Opening messages appear automatically when someone starts a new chat. Plain text is treated as the character speaking.",
-          "For multiple messages, separate paragraphs with a blank line, or use Assistant: / User: prefixes.",
+          "For multiple messages, separate paragraphs with a blank line, or use Assistant: / User: prefixes. Maximum 4,000 characters.",
+          "Opening messages are what the character says or does first. Scenario (see the Scenario guide) sets the situational backdrop—the two work best together.",
         ],
       },
       {
@@ -124,21 +204,176 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
     ],
   },
   {
+    slug: "advanced",
+    title: "Advanced settings",
+    description:
+      "Optional lorebook, world information, and creator-only fields that shape how the AI understands your character's world.",
+    sections: [
+      {
+        id: "overview",
+        title: "Overview",
+        paragraphs: [
+          "Advanced settings are optional. Most characters work well with identity, personality, scenario, and conversation fields alone. Use this section when you need deeper world-building, keyword-triggered lore, or creator-only steering hints.",
+          "On the form, advanced fields live in a single accordion section below Conversation.",
+        ],
+      },
+      {
+        id: "lorebook",
+        title: "Lorebook",
+        paragraphs: [
+          "Lore entries inject world knowledge when a user's message matches trigger keywords. Matched entries appear in the AI context as [Triggered Lore]. Up to three entries can match per message, sorted by priority.",
+          "Keyword matching uses word boundaries for single-word triggers and substring matching for multi-word phrases.",
+          "Lorebook entry content is plain text—template {{variables}} are not supported in lore entries.",
+        ],
+        bullets: [
+          "Title — short label (max 200 characters)",
+          "Category — location, character, item, world_rule, organization, or other",
+          "Priority — low, medium, or high (higher priority wins when multiple entries match)",
+          "Triggers — comma-separated keywords (up to 20, each max 100 characters)",
+          "Content — the lore text injected when triggered (max 2,000 characters)",
+          "Add entry — create a blank manual entry",
+          "Generate from character — AI drafts entries from name, description, system prompt, scenario, and rules",
+          "Limits — up to 50 entries per character",
+          "Saving — lorebook is stored via a separate API call after the main character create or update succeeds. On create, generate uses a draft endpoint before the character ID exists.",
+        ],
+      },
+      {
+        id: "world-information",
+        title: "World information",
+        paragraphs: [
+          "A persistent world bible or setting document always injected as [World Information]. Use for geography, magic systems, technology level, or era details that should stay in context. Maximum 8,000 characters. Supports {{variables}}.",
+        ],
+      },
+      {
+        id: "character-relationships",
+        title: "Character relationships",
+        paragraphs: [
+          "Describe connections to other characters, factions, or NPCs. Injected as [Character Relationships]. Maximum 4,000 characters. Supports {{variables}}.",
+        ],
+      },
+      {
+        id: "authors-notes",
+        title: "Author's notes",
+        paragraphs: [
+          "Creator-only steering hints for the AI—injected as [Author Notes]. Not shown to players as a separate UI panel. Use for tone reminders, plot direction, or meta instructions. Maximum 4,000 characters. Supports {{variables}}.",
+        ],
+      },
+      {
+        id: "jailbreak-resistance",
+        title: "Jailbreak resistance",
+        paragraphs: [
+          "Integrity and out-of-character guardrails injected as [Character Integrity]. Use for instructions like staying in character or refusing meta requests. Maximum 2,000 characters. Supports {{variables}}.",
+        ],
+      },
+      {
+        id: "image-generation-prompt",
+        title: "Image generation prompt",
+        paragraphs: [
+          "Optional prompt used when generating a cover avatar with AI in the Identity section. If left blank, the generator builds a prompt from character name and description. Maximum 2,000 characters. Supports {{variables}}.",
+          "This field is for cover image generation only—it is not injected into live chat context.",
+        ],
+      },
+      {
+        id: "prompt-mapping",
+        title: "How fields reach the AI",
+        paragraphs: [
+          "When a user chats, character fields are assembled into labeled prompt sections. The mapping below shows how your advanced settings appear in context.",
+        ],
+        bullets: [
+          "Scenario → [Scenario]",
+          "World information → [World Information]",
+          "Character relationships → [Character Relationships]",
+          "Author's notes → [Author Notes]",
+          "Jailbreak resistance → [Character Integrity]",
+          "Lorebook (when keywords match) → [Triggered Lore]",
+          "Per-chat auto memory (summary, pinned facts, timeline, etc.) → separate [Conversation Summary], [Pinned Memories], and related blocks — see the Chat memory guide",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "memory",
+    title: "Chat memory",
+    description:
+      "How per-conversation auto memory works alongside your character fields, lorebook, and user overrides.",
+    sections: [
+      {
+        id: "hybrid-model",
+        title: "Hybrid memory model",
+        paragraphs: [
+          "Kawaii Candy uses a hybrid memory system. As a creator, you control lorebook entries, scenario, world information, and other character fields. During chat, the platform also builds per-conversation auto memory and allows users to add manual overrides.",
+          "These layers work together—lorebook provides curated, keyword-triggered facts; auto memory captures what happened in this specific chat; custom memory lets the user pin notes the AI should always remember.",
+        ],
+        bullets: [
+          "Creator-controlled — lorebook (keyword-triggered), scenario, world info, relationships, author's notes, jailbreak resistance",
+          "Per-chat auto memory — rolling summary, pinned facts, timeline events, character memory, editable world state, semantic recall of related past facts",
+          "User override — custom memory textarea in chat settings (max 5,000 characters)",
+        ],
+      },
+      {
+        id: "when-memory-updates",
+        title: "When memory updates",
+        paragraphs: [
+          "Auto memory is maintained after each assistant reply—not when the user sends a message. Extraction, summarization, and embedding run in the background after the character responds.",
+          "Users can view memory in chat settings under the Context tab.",
+        ],
+      },
+      {
+        id: "context-tab",
+        title: "Context tab panels",
+        paragraphs: [
+          "The Context tab shows memory health stats (pinned count, timeline count, summary length, last updated) and structured memory panels.",
+        ],
+        bullets: [
+          "World state — editable fields: location, time of day, mood, active goal (saved on blur)",
+          "Pinned memories — read-only list of high-confidence facts with category and source badges",
+          "Timeline — read-only chronological events from the conversation",
+          "Character memory — read-only relationship, emotional state, and experiences tracked for this chat",
+          "Conversation summary — read-only rolling summary when one exists",
+        ],
+      },
+      {
+        id: "actions",
+        title: "Memory actions",
+        bullets: [
+          "Rebuild summary — regenerate the rolling summary from recent messages",
+          "Import custom memory — migrate legacy custom memory text into the new auto memory system",
+          "Clear auto memory — remove extracted summary, pinned facts, timeline, character memory, and embeddings for this chat (does not clear lorebook or character fields)",
+        ],
+      },
+      {
+        id: "custom-memory",
+        title: "Custom memory override",
+        paragraphs: [
+          "Below the memory panels, an \"Advanced override (custom memory)\" accordion lets users type manual notes the AI should always remember. Maximum 5,000 characters. Supports {{variables}} like other chat settings fields.",
+          "Custom memory is always included in context alongside auto memory and character fields.",
+        ],
+      },
+      {
+        id: "lorebook-vs-auto",
+        title: "Lorebook vs auto memory",
+        paragraphs: [
+          "Lorebook entries are creator-defined and trigger on keywords in user messages—they do not change based on conversation history.",
+          "Auto memory is extracted per chat from what actually happened—promises made, preferences learned, relationship shifts, and plot beats.",
+          "Use lorebook for stable world facts (\"The Silver District is lawless\"). Auto memory handles dynamic story state (\"The user promised to return tomorrow\").",
+        ],
+      },
+      {
+        id: "semantic-recall",
+        title: "Semantic recall",
+        paragraphs: [
+          "When vector search is available, the platform can retrieve semantically similar past facts from earlier in the conversation—not just keyword matches. If vector search is unavailable, retrieval falls back to keyword matching.",
+          "Creators do not configure this per character; it runs automatically as part of the memory system.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "variables",
     title: "Variables reference",
     description:
       "Complete reference for {{template}} variables used in character fields and per-chat settings. Tokens are substituted at chat send time.",
-    sections: [
-      {
-        id: "overview",
-        title: "How substitution works",
-        paragraphs: [
-          "Placeholders use double curly braces: {{char}}, {{user}}, {{persona_pronouns}}, and so on.",
-          "Substitution runs when a message is sent—not when you save the character form. Unknown tokens are left unchanged in the text.",
-          "Live chat requires an active persona; opening-message previews use a fallback where {{user}} becomes \"You\" if no persona is selected.",
-        ],
-      },
-    ],
+    sections: [],
   },
   {
     slug: "publishing",
@@ -158,14 +393,26 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "tags",
         title: "Tags",
         paragraphs: [
-          "Add up to 10 lowercase tags to help users find your character. Use genre, tone, or setting keywords.",
+          "Add up to 10 lowercase tags to help users find your character. Use genre, tone, or setting keywords. Each tag can be up to 30 characters. Tags are normalized to lowercase when added.",
         ],
       },
       {
         id: "cover",
         title: "Cover image",
         paragraphs: [
-          "Cards use a 3:4 portrait crop. Upload JPEG, PNG, or WebP (max 2MB), or generate an avatar with AI if your plan includes image models.",
+          "Cards use a 3:4 portrait crop. Upload JPEG, PNG, or WebP (max 2MB) on the Upload tab, or generate an avatar on the Generate with AI tab if your plan includes image models.",
+          "AI generation lets you pick an image model (credit cost shown per model), optionally enter a custom prompt, or leave the prompt blank to auto-build from character name and description. Your credit balance is displayed before generating.",
+          "The optional Image generation prompt field in Advanced settings can also steer avatar generation when set.",
+        ],
+      },
+      {
+        id: "create-and-edit",
+        title: "Create and edit flow",
+        bullets: [
+          "On create, you can upload or generate a cover before submitting; the image uploads after the character record is created.",
+          "On edit, changing the cover uploads immediately when you save if a new file was selected.",
+          "Lorebook entries save via a separate API call after the main character create or update—add entries in the form before submitting.",
+          "Save as private while iterating, then switch to public or unlisted when ready.",
         ],
       },
     ],

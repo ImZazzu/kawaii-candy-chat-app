@@ -52,3 +52,34 @@ export async function* streamCompletion(
   const costCents = Math.ceil(tokensUsed * getCostPerToken(modelId) * 100);
   return { content, modelUsed: modelId, tokensUsed, costCents };
 }
+
+export async function completeChat(
+  modelId: string,
+  messages: { role: "system" | "user" | "assistant"; content: string }[],
+  options?: { temperature?: number; max_tokens?: number }
+): Promise<string> {
+  const client = await getClient();
+  const response = await client.chat.completions.create({
+    model: modelId,
+    messages,
+    temperature: options?.temperature ?? 0.2,
+    max_tokens: options?.max_tokens ?? 2048,
+  });
+  return response.choices[0]?.message?.content?.trim() ?? "";
+}
+
+export async function createEmbedding(
+  modelId: string,
+  input: string
+): Promise<number[] | null> {
+  try {
+    const client = await getClient();
+    const response = await client.embeddings.create({
+      model: modelId,
+      input,
+    });
+    return response.data[0]?.embedding ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -26,11 +26,18 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   DEFAULT_CONVERSATION_AI_SETTINGS,
   MAX_CUSTOM_MEMORY_CHARS,
   type ConversationSettingsState,
 } from "@kawaii/core/chat/conversation-settings";
 import { toast, toastApiError } from "@/lib/toast";
+import { ChatMemoryPanels } from "@/components/chat/chat-memory-panels";
 
 interface PersonaOption {
   id: string;
@@ -367,26 +374,36 @@ export function ChatSettingsSheet({
                 messages.
               </p>
               <p className="text-sm text-muted-foreground">
-                Older messages may be trimmed automatically when you chat. Use custom memory below to
-                keep important facts persistent.
+                Memory updates automatically after each message. Pinned facts, world state, and
+                summaries are injected into the AI context within your plan budget.
               </p>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="custom-memory">Custom memory</Label>
-                <span className="text-xs text-muted-foreground">
-                  {customMemory.length}/{MAX_CUSTOM_MEMORY_CHARS}
-                </span>
-              </div>
-              <Textarea
-                id="custom-memory"
-                value={customMemory}
-                onChange={(e) => setCustomMemory(e.target.value.slice(0, MAX_CUSTOM_MEMORY_CHARS))}
-                placeholder="Things the AI should remember in this conversation..."
-                rows={5}
-                maxLength={MAX_CUSTOM_MEMORY_CHARS}
-              />
-            </div>
+
+            <ChatMemoryPanels conversationId={conversationId} open={open} />
+
+            <Accordion className="rounded-lg border border-border/50 px-4">
+              <AccordionItem value="custom-memory" className="border-none">
+                <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+                  Advanced override (custom memory)
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2 pb-4">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="custom-memory">Custom memory</Label>
+                    <span className="text-xs text-muted-foreground">
+                      {customMemory.length}/{MAX_CUSTOM_MEMORY_CHARS}
+                    </span>
+                  </div>
+                  <Textarea
+                    id="custom-memory"
+                    value={customMemory}
+                    onChange={(e) => setCustomMemory(e.target.value.slice(0, MAX_CUSTOM_MEMORY_CHARS))}
+                    placeholder="Manual notes the AI should always remember..."
+                    rows={4}
+                    maxLength={MAX_CUSTOM_MEMORY_CHARS}
+                  />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </TabsContent>
         </Tabs>
 

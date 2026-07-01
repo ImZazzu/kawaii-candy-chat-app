@@ -21,7 +21,7 @@ export const chubAi: ComparePage = {
     { feature: "Cheapest paid plan", kawaiiDynamic: "proPrice", competitor: "$5/mo (Mercury)", winner: "competitor" },
     { feature: "Total cost (typical)", kawaiiDynamic: "proPrice", competitor: "$5 + API fees", winner: "tie" },
     { feature: "Chat memory", kawaiiDynamic: "chatMemoryMax", competitor: "Strong with lorebook", winner: "tie", tooltip: "MEMORY_TOOLTIP" },
-    { feature: "Lorebook tools", kawaii: "Personality + examples", competitor: "Industry-leading lorebook", winner: "competitor" },
+    { feature: "Lorebook tools", kawaii: "Lorebook + semantic memory", competitor: "Industry-leading lorebook", winner: "tie" },
     { feature: "Character library", kawaii: "Community growing", competitor: "60K+ cards", winner: "competitor" },
     { feature: "Creator earnings", kawaiiDynamic: "creatorEarnings", competitor: "No creator payouts", winner: "kawaii" },
     { feature: "Community discovery", kawaiiDynamic: "communityDiscovery", competitor: "Browse cards only", winner: "kawaii" },

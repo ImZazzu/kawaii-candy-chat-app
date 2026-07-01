@@ -22,7 +22,7 @@ export const janitorAi: ComparePage = {
     { feature: "Pro price", kawaiiDynamic: "proPrice", competitor: "$9.99/mo + API costs", winner: "kawaii" },
     { feature: "Chat memory", kawaiiDynamic: "chatMemoryMax", competitor: "Varies by model", winner: "tie", tooltip: "MEMORY_TOOLTIP" },
     { feature: "Character library", kawaii: "Growing community", competitor: "2M+ bots", winner: "competitor" },
-    { feature: "Lorebook / advanced tools", kawaii: "Personality + examples", competitor: "Deep lorebook system", winner: "competitor" },
+    { feature: "Lorebook / advanced tools", kawaii: "Lorebook + auto memory", competitor: "Deep lorebook system", winner: "tie" },
     { feature: "Bring your own API key", kawaii: "Not needed", competitor: "Yes (power users)", winner: "competitor" },
     { feature: "Creator earnings", kawaiiDynamic: "creatorEarnings", competitor: "No creator payouts", winner: "kawaii" },
     { feature: "Community discovery", kawaiiDynamic: "communityDiscovery", competitor: "Browse bots only", winner: "kawaii" },

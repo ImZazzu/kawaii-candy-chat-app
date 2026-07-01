@@ -3,7 +3,7 @@ import { InferenceResult, StreamEvent } from "../ai-gateway/types";
 import { prisma } from "@kawaii/db";
 import { detectNsfwContent } from "../moderation/nsfw-detector";
 import { normalizeUserTier } from "../subscriptions/plans";
-import { getMaxContextTokensForTier } from "../subscriptions/plan-limits";
+import { getMaxContextTokensForTier, getPlanLevelForTier } from "../subscriptions/plan-limits";
 import { assertWithinDailyLimit, DailyMessageLimitError } from "../subscriptions/daily-message-limit";
 import { buildContextWithinBudget, ContextBudgetExceededError } from "./context-budget";
 import { effectiveTokenBudget } from "./token-estimator";
@@ -13,6 +13,10 @@ import { buildChatMessages } from "./prompt-builder";
 import { resolveConversationPersona, assertPersonaOwnedByUser } from "../persona/service";
 import { buildVariableContext, PersonaRequiredError } from "./variables";
 import * as repo from "./repository";
+import {
+  buildMemoryContextForSend,
+  maintainConversationMemory,
+} from "../memory/maintainer";
 import {
   createConversationSchema,
   sendMessageSchema,
@@ -147,6 +151,22 @@ export async function* sendMessageStream(
 
     const promptUserMessage = reinforceSfw ? `${userMessage}\n\n${SFW_REINFORCEMENT}` : userMessage;
 
+    const planLevel = await getPlanLevelForTier(tier);
+    const { allocated: memoryPrompt } = await buildMemoryContextForSend({
+      conversationId,
+      characterId: conversation.characterId,
+      userMessage: promptUserMessage,
+      character: {
+        scenario: conversation.character.scenario,
+        worldInformation: conversation.character.worldInformation,
+        characterRelationships: conversation.character.characterRelationships,
+        authorsNotes: conversation.character.authorsNotes,
+        jailbreakResistance: conversation.character.jailbreakResistance,
+        loreEntries: conversation.character.loreEntries,
+      },
+      tierLevel: planLevel,
+    });
+
     const budgetResult = buildContextWithinBudget({
       character: conversation.character,
       history: historyBase,
@@ -156,6 +176,7 @@ export async function* sendMessageStream(
       userPersona,
       customMemory: conversation.customMemory,
       customPrompt: conversation.customPrompt,
+      memoryPrompt,
       responseReserveTokens: aiSettings.maxTokens,
       effectiveBudget: effectiveTokenBudget(maxContextTokens),
       variableContext,
@@ -170,6 +191,7 @@ export async function* sendMessageStream(
       userPersona: budgetResult.userPersona,
       customMemory: budgetResult.customMemory,
       customPrompt: budgetResult.customPrompt,
+      memoryPrompt: budgetResult.memoryPrompt,
       examples: budgetResult.examples,
       variableContext,
     });
@@ -232,6 +254,18 @@ export async function* sendMessageStream(
         messageId: savedMessage.id,
       },
     };
+
+    if (!isContinue && userMessage !== CONTINUE_NUDGE) {
+      void maintainConversationMemory({
+        conversationId,
+        characterId: conversation.characterId,
+        userId,
+        tierSlug: tier,
+        userMessage,
+        assistantMessage: fullResponse,
+        assistantMessageId: savedMessage.id,
+      });
+    }
   } catch (err) {
     yield streamErrorFrom(err);
   }

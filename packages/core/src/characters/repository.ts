@@ -24,6 +24,7 @@ export function getCharacterById(id: string) {
     where: { id },
     include: {
       creator: { select: creatorSelect },
+      loreEntries: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
       _count: { select: { likes: true, conversations: true, comments: true } },
     },
   });

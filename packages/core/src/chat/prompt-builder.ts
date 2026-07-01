@@ -8,6 +8,8 @@ import {
   substituteVariables,
   type VariableContext,
 } from "./variables";
+import type { AllocatedMemoryPrompt } from "../memory/types";
+import { buildMemoryPromptSections } from "../memory/prompt-sections";
 
 export type CharacterPromptInput = Pick<
   Character,
@@ -23,6 +25,7 @@ export interface BuildChatMessagesInput {
   userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
+  memoryPrompt?: AllocatedMemoryPrompt | null;
   examples?: InferenceMessage[];
   variableContext?: VariableContext;
 }
@@ -34,6 +37,7 @@ export function buildSystemPromptText({
   userPersona,
   customMemory,
   customPrompt,
+  memoryPrompt,
   variableContext,
 }: {
   character: CharacterPromptInput;
@@ -42,6 +46,7 @@ export function buildSystemPromptText({
   userPersona?: UserPersonaPromptInput | null;
   customMemory?: string | null;
   customPrompt?: string | null;
+  memoryPrompt?: AllocatedMemoryPrompt | null;
   variableContext?: VariableContext;
 }): string {
   const sections = [corePrompt.trim()];
@@ -84,6 +89,10 @@ export function buildSystemPromptText({
     sections.push("", "[Behavior Rules]", rules);
   }
 
+  if (memoryPrompt) {
+    sections.push(...buildMemoryPromptSections(memoryPrompt));
+  }
+
   if (memory) {
     sections.push("", "[Conversation Memory]", memory);
   }
@@ -104,6 +113,7 @@ export function buildChatMessages({
   userPersona,
   customMemory,
   customPrompt,
+  memoryPrompt,
   examples,
   variableContext,
 }: BuildChatMessagesInput): InferenceMessage[] {
@@ -114,6 +124,7 @@ export function buildChatMessages({
     userPersona,
     customMemory,
     customPrompt,
+    memoryPrompt,
     variableContext,
   });
   const exampleMessages =

@@ -8,6 +8,12 @@ const ALL_FORM_FIELDS: VariableFormField[] = [
   "rules",
   "exampleDialogues",
   "firstMessages",
+  "scenario",
+  "worldInformation",
+  "characterRelationships",
+  "authorsNotes",
+  "jailbreakResistance",
+  "imageGenPrompt",
 ];
 
 export interface VariableDefinition {

@@ -1,0 +1,337 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { toast, toastApiError } from "@/lib/toast";
+
+interface PinnedMemory {
+  id: string;
+  category: string;
+  content: string;
+  source: string;
+  confidence: number;
+  isActive: boolean;
+}
+
+interface TimelineEvent {
+  id: string;
+  eventType: string;
+  title: string;
+  description: string;
+  occurredAt: string;
+  isActive: boolean;
+}
+
+interface WorldState {
+  location?: string | null;
+  timeOfDay?: string | null;
+  mood?: string | null;
+  activeGoal?: string | null;
+  plotThreads?: string[] | null;
+}
+
+interface MemoryData {
+  memoryState: {
+    rollingSummary: string | null;
+    worldState: WorldState | null;
+    lastExtractedAt: string | null;
+  } | null;
+  pinnedMemories: PinnedMemory[];
+  timelineEvents: TimelineEvent[];
+  characterMemory: {
+    relationship?: string | null;
+    emotionalState?: string | null;
+    speechNotes?: string | null;
+    experiences?: string | null;
+  } | null;
+  health: {
+    pinnedCount: number;
+    timelineCount: number;
+    summaryLength: number;
+    lastExtractedAt: string | null;
+  };
+}
+
+interface ChatMemoryPanelsProps {
+  conversationId: string;
+  open: boolean;
+}
+
+function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "Never";
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps) {
+  const [memory, setMemory] = useState<MemoryData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const loadMemory = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/chats/${conversationId}/memory`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load memory");
+      setMemory(data);
+    } catch (err) {
+      toastApiError(err, "Failed to load memory");
+    } finally {
+      setLoading(false);
+    }
+  }, [conversationId]);
+
+  useEffect(() => {
+    if (open) void loadMemory();
+  }, [open, loadMemory]);
+
+  async function handleRebuild(action: "rebuild" | "reset" | "migrate_custom") {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/chats/${conversationId}/memory/rebuild`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Action failed");
+      setMemory(data);
+      toast.success(
+        action === "reset"
+          ? "Auto memory cleared"
+          : action === "migrate_custom"
+            ? "Custom memory migrated"
+            : "Memory rebuilt"
+      );
+    } catch (err) {
+      toastApiError(err, "Memory action failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveWorldState(worldState: WorldState) {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/chats/${conversationId}/memory`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ worldState }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save");
+      setMemory(data);
+      toast.success("World state updated");
+    } catch (err) {
+      toastApiError(err, "Failed to save world state");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading && !memory) {
+    return <p className="text-sm text-muted-foreground">Loading memory...</p>;
+  }
+
+  if (!memory) return null;
+
+  const world = memory.memoryState?.worldState ?? {};
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border/50 bg-muted/20 p-3 text-sm">
+        <p className="font-medium">Memory health</p>
+        <p className="mt-1 text-muted-foreground">
+          {memory.health.pinnedCount} pinned facts · {memory.health.timelineCount} timeline events ·
+          summary {memory.health.summaryLength} chars · updated{" "}
+          {formatRelativeTime(memory.health.lastExtractedAt)}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => handleRebuild("rebuild")}
+          >
+            Rebuild summary
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => handleRebuild("migrate_custom")}
+          >
+            Import custom memory
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => handleRebuild("reset")}
+          >
+            Clear auto memory
+          </Button>
+        </div>
+      </div>
+
+      <Accordion className="rounded-lg border border-border/50 px-4">
+        <AccordionItem value="world" className="border-none">
+          <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+            World state
+          </AccordionTrigger>
+          <AccordionContent className="space-y-3 pb-4">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Location</Label>
+                <Input
+                  defaultValue={world.location ?? ""}
+                  id="mem-location"
+                  onBlur={(e) => saveWorldState({ ...world, location: e.target.value || null })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Time of day</Label>
+                <Input
+                  defaultValue={world.timeOfDay ?? ""}
+                  onBlur={(e) => saveWorldState({ ...world, timeOfDay: e.target.value || null })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Mood</Label>
+                <Input
+                  defaultValue={world.mood ?? ""}
+                  onBlur={(e) => saveWorldState({ ...world, mood: e.target.value || null })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Active goal</Label>
+                <Input
+                  defaultValue={world.activeGoal ?? ""}
+                  onBlur={(e) => saveWorldState({ ...world, activeGoal: e.target.value || null })}
+                />
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="pinned" className="border-none">
+          <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+            Pinned memories ({memory.pinnedMemories.length})
+          </AccordionTrigger>
+          <AccordionContent className="space-y-2 pb-4">
+            {memory.pinnedMemories.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Important facts will appear here as you chat.
+              </p>
+            ) : (
+              memory.pinnedMemories.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-md border border-border/40 bg-background/50 p-2 text-sm"
+                >
+                  <div className="mb-1 flex items-center gap-2">
+                    <Badge variant="secondary" className="text-[10px] capitalize">
+                      {item.category.replace("_", " ")}
+                    </Badge>
+                    <Badge variant="outline" className="text-[10px]">
+                      {item.source}
+                    </Badge>
+                  </div>
+                  <p>{item.content}</p>
+                </div>
+              ))
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="timeline" className="border-none">
+          <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+            Timeline ({memory.timelineEvents.length})
+          </AccordionTrigger>
+          <AccordionContent className="space-y-2 pb-4">
+            {memory.timelineEvents.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Major story events will appear here.</p>
+            ) : (
+              memory.timelineEvents.map((event) => (
+                <div key={event.id} className="rounded-md border border-border/40 p-2 text-sm">
+                  <p className="font-medium">{event.title}</p>
+                  <p className="text-xs text-muted-foreground capitalize">{event.eventType}</p>
+                  <p className="mt-1 text-muted-foreground">{event.description}</p>
+                </div>
+              ))
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="character" className="border-none">
+          <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+            Character memory
+          </AccordionTrigger>
+          <AccordionContent className="space-y-2 pb-4 text-sm">
+            {memory.characterMemory ? (
+              <>
+                {memory.characterMemory.relationship ? (
+                  <p>
+                    <span className="text-muted-foreground">Relationship:</span>{" "}
+                    {memory.characterMemory.relationship}
+                  </p>
+                ) : null}
+                {memory.characterMemory.emotionalState ? (
+                  <p>
+                    <span className="text-muted-foreground">Emotional state:</span>{" "}
+                    {memory.characterMemory.emotionalState}
+                  </p>
+                ) : null}
+                {memory.characterMemory.experiences ? (
+                  <p>
+                    <span className="text-muted-foreground">Experiences:</span>{" "}
+                    {memory.characterMemory.experiences}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Relationship and emotional context builds as you roleplay.
+              </p>
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        {memory.memoryState?.rollingSummary ? (
+          <AccordionItem value="summary" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Conversation summary
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                readOnly
+                value={memory.memoryState.rollingSummary}
+                rows={5}
+                className="text-sm"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+      </Accordion>
+    </div>
+  );
+}

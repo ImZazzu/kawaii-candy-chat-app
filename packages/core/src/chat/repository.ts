@@ -46,7 +46,11 @@ export function getConversationById(id: string) {
   return prisma.conversation.findUnique({
     where: { id },
     include: {
-      character: true,
+      character: {
+        include: {
+          loreEntries: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+        },
+      },
       persona: { select: { id: true, name: true } },
       messages: { orderBy: { createdAt: "asc" } },
     },

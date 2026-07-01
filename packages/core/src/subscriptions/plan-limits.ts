@@ -22,3 +22,9 @@ export async function getMaxContextTokensForTier(tierSlug: string): Promise<numb
 
   return 6000;
 }
+
+export async function getPlanLevelForTier(tierSlug: string): Promise<number> {
+  const plan = await prisma.subscriptionPlan.findUnique({ where: { slug: tierSlug } });
+  if (plan?.isActive) return plan.level;
+  return 0;
+}

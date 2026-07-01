@@ -47,6 +47,32 @@ export function VariablesReference() {
 
   return (
     <div className="space-y-10">
+      <section id="substitution" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">How substitution works</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>Placeholders use double curly braces: {"{{char}}"}, {"{{user}}"}, {"{{persona_pronouns}}"}, and so on.</li>
+          <li>Substitution runs when a message is sent—not when you save the character form.</li>
+          <li>Unknown {"{{tokens}}"} are left unchanged in the text.</li>
+          <li>
+            Live chat requires an active persona; opening-message previews use a fallback where{" "}
+            {"{{user}}"} becomes &quot;You&quot; if no persona is selected.
+          </li>
+          <li>
+            Lorebook entry content is plain text and does not support template variables. All other
+            character form fields listed below do.
+          </li>
+        </ul>
+        <p className="mt-4 text-sm text-muted-foreground">
+          <Link href={guideCharacterCreationPath()} className="text-violet-300 hover:underline">
+            Getting started
+          </Link>
+          {" · "}
+          <Link href={guideCharacterCreationPath("memory")} className="text-violet-300 hover:underline">
+            Chat memory guide
+          </Link>
+        </p>
+      </section>
+
       <section id="all-tokens" className="scroll-mt-24">
         <h2 className="text-xl font-semibold tracking-tight">All tokens</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -178,14 +204,34 @@ export function VariablesReference() {
               {`Always address {{user}} by name. Use {{persona_pronouns}} when referring to them.`}
             </pre>
           </GlowCard>
+          <GlowCard className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">Scenario</p>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
+              {`You meet {{char}} at a moonlit candy shop. {{user}} has just arrived from the city.`}
+            </pre>
+          </GlowCard>
+          <GlowCard className="p-4">
+            <p className="text-xs font-medium text-muted-foreground">World information</p>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
+              {`The kingdom of Lumenfall trades in enchanted sweets. {{char}} runs the only shop open after midnight.`}
+            </pre>
+          </GlowCard>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
+          <Link href={guideCharacterCreationPath("scenario")} className="text-violet-300 hover:underline">
+            Scenario guide
+          </Link>
+          {" · "}
           <Link href={guideCharacterCreationPath("greetings")} className="text-violet-300 hover:underline">
             Opening messages guide
           </Link>
           {" · "}
           <Link href={guideCharacterCreationPath("dialogues")} className="text-violet-300 hover:underline">
             Example dialogues guide
+          </Link>
+          {" · "}
+          <Link href={guideCharacterCreationPath("advanced")} className="text-violet-300 hover:underline">
+            Advanced settings guide
           </Link>
         </p>
       </section>

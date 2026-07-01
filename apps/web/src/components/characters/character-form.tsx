@@ -16,6 +16,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { CharacterAvatarPicker, uploadCharacterImage } from "@/components/characters/character-avatar-picker";
+import { CharacterLorebookEditor, type LoreEntryFormValue } from "@/components/characters/character-lorebook-editor";
 import { FormSection } from "@/components/characters/form-section";
 import { VariableFieldChips } from "@/components/characters/variable-field-chips";
 import {
@@ -41,6 +42,12 @@ const LIMITS = {
   rules: 4000,
   exampleDialogues: 4000,
   firstMessages: 4000,
+  scenario: 4000,
+  worldInformation: 8000,
+  characterRelationships: 4000,
+  authorsNotes: 4000,
+  jailbreakResistance: 2000,
+  imageGenPrompt: 2000,
 } as const;
 
 export interface CharacterFormValues {
@@ -50,9 +57,16 @@ export interface CharacterFormValues {
   rules: string;
   exampleDialogues: string;
   firstMessages: string;
+  scenario: string;
+  worldInformation: string;
+  characterRelationships: string;
+  authorsNotes: string;
+  jailbreakResistance: string;
+  imageGenPrompt: string;
   visibility: string;
   tags: string[];
   imageUrl?: string | null;
+  loreEntries?: LoreEntryFormValue[];
 }
 
 interface CharacterFormProps {
@@ -93,6 +107,12 @@ export function CharacterForm({
   const rulesRef = useRef<HTMLTextAreaElement>(null);
   const exampleDialoguesRef = useRef<HTMLTextAreaElement>(null);
   const firstMessagesRef = useRef<HTMLTextAreaElement>(null);
+  const scenarioRef = useRef<HTMLTextAreaElement>(null);
+  const worldInformationRef = useRef<HTMLTextAreaElement>(null);
+  const characterRelationshipsRef = useRef<HTMLTextAreaElement>(null);
+  const authorsNotesRef = useRef<HTMLTextAreaElement>(null);
+  const jailbreakResistanceRef = useRef<HTMLTextAreaElement>(null);
+  const imageGenPromptRef = useRef<HTMLTextAreaElement>(null);
 
   const [name, setName] = useState(initialValues?.name ?? "");
   const [description, setDescription] = useState(initialValues?.description ?? "");
@@ -100,6 +120,19 @@ export function CharacterForm({
   const [rules, setRules] = useState(initialValues?.rules ?? "");
   const [exampleDialogues, setExampleDialogues] = useState(initialValues?.exampleDialogues ?? "");
   const [firstMessages, setFirstMessages] = useState(initialValues?.firstMessages ?? "");
+  const [scenario, setScenario] = useState(initialValues?.scenario ?? "");
+  const [worldInformation, setWorldInformation] = useState(initialValues?.worldInformation ?? "");
+  const [characterRelationships, setCharacterRelationships] = useState(
+    initialValues?.characterRelationships ?? ""
+  );
+  const [authorsNotes, setAuthorsNotes] = useState(initialValues?.authorsNotes ?? "");
+  const [jailbreakResistance, setJailbreakResistance] = useState(
+    initialValues?.jailbreakResistance ?? ""
+  );
+  const [imageGenPrompt, setImageGenPrompt] = useState(initialValues?.imageGenPrompt ?? "");
+  const [loreEntries, setLoreEntries] = useState<LoreEntryFormValue[]>(
+    initialValues?.loreEntries ?? []
+  );
   const [visibility, setVisibility] = useState(initialValues?.visibility ?? "private");
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
@@ -170,6 +203,12 @@ export function CharacterForm({
       rules,
       exampleDialogues,
       firstMessages,
+      scenario: scenario || undefined,
+      worldInformation: worldInformation || undefined,
+      characterRelationships: characterRelationships || undefined,
+      authorsNotes: authorsNotes || undefined,
+      jailbreakResistance: jailbreakResistance || undefined,
+      imageGenPrompt: imageGenPrompt || undefined,
       visibility,
       tags,
     };
@@ -195,6 +234,14 @@ export function CharacterForm({
 
       const character = await res.json();
       const targetId = (isEdit && characterId ? characterId : character.id) as string;
+
+      if (loreEntries.length > 0) {
+        await fetch(`/api/characters/${targetId}/lore`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entries: loreEntries }),
+        });
+      }
 
       if (!isEdit && imageFile) {
         await uploadCharacterImage(targetId, imageFile);
@@ -323,6 +370,30 @@ export function CharacterForm({
       </FormSection>
 
       <FormSection
+        title="Scenario"
+        description="Opening scene or situation injected when a user starts a new chat."
+        guideHref={guideCharacterCreationPath("scenario")}
+      >
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="scenario">Scenario</Label>
+            <CharCounter value={scenario.length} max={LIMITS.scenario} />
+          </div>
+          <Textarea
+            id="scenario"
+            ref={scenarioRef}
+            name="scenario"
+            maxLength={LIMITS.scenario}
+            rows={4}
+            placeholder="You meet {{char}} at a moonlit candy shop..."
+            value={scenario}
+            onChange={(e) => setScenario(e.target.value)}
+          />
+          <VariableFieldChips field="scenario" textareaRef={scenarioRef} />
+        </div>
+      </FormSection>
+
+      <FormSection
         title="Conversation"
         description="Few-shot examples and opening messages for stronger first impressions."
         guideHref={guideCharacterCreationPath("dialogues")}
@@ -397,6 +468,106 @@ export function CharacterForm({
             View complete variable reference
           </Link>
         </p>
+      </FormSection>
+
+      <FormSection
+        title="Advanced settings"
+        description="Optional lorebook, world info, and creator-only prompt enhancements."
+        guideHref={guideCharacterCreationPath("advanced")}
+      >
+        <Accordion className="rounded-lg border border-border/50 px-4">
+          <AccordionItem value="lorebook" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Lorebook
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <CharacterLorebookEditor
+                characterId={characterId}
+                entries={loreEntries}
+                onChange={setLoreEntries}
+                profileForGenerate={{ name, description, systemPrompt, scenario, rules }}
+              />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="world" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              World information
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                ref={worldInformationRef}
+                maxLength={LIMITS.worldInformation}
+                rows={4}
+                value={worldInformation}
+                onChange={(e) => setWorldInformation(e.target.value)}
+              />
+              <VariableFieldChips field="worldInformation" textareaRef={worldInformationRef} />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="relationships" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Character relationships
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                ref={characterRelationshipsRef}
+                maxLength={LIMITS.characterRelationships}
+                rows={3}
+                value={characterRelationships}
+                onChange={(e) => setCharacterRelationships(e.target.value)}
+              />
+              <VariableFieldChips
+                field="characterRelationships"
+                textareaRef={characterRelationshipsRef}
+              />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="authors-notes" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Author&apos;s notes
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                ref={authorsNotesRef}
+                maxLength={LIMITS.authorsNotes}
+                rows={3}
+                value={authorsNotes}
+                onChange={(e) => setAuthorsNotes(e.target.value)}
+              />
+              <VariableFieldChips field="authorsNotes" textareaRef={authorsNotesRef} />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="jailbreak" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Jailbreak resistance
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                ref={jailbreakResistanceRef}
+                maxLength={LIMITS.jailbreakResistance}
+                rows={3}
+                value={jailbreakResistance}
+                onChange={(e) => setJailbreakResistance(e.target.value)}
+              />
+              <VariableFieldChips field="jailbreakResistance" textareaRef={jailbreakResistanceRef} />
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="image-prompt" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Image generation prompt
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                ref={imageGenPromptRef}
+                maxLength={LIMITS.imageGenPrompt}
+                rows={3}
+                value={imageGenPrompt}
+                onChange={(e) => setImageGenPrompt(e.target.value)}
+              />
+              <VariableFieldChips field="imageGenPrompt" textareaRef={imageGenPromptRef} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </FormSection>
 
       <FormSection
