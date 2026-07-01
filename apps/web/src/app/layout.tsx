@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { VerifyEmailSessionSync } from "@/components/auth/verify-email-session-sync";
@@ -37,6 +38,7 @@ export default function RootLayout({
         )}
       >
         <ThemeProvider>
+          <Toaster />
           <AuthProvider>
             <SiteChrome />
             <VerifyEmailBanner />

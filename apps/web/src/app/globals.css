@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -68,6 +69,14 @@
   --chart-3: 30 80% 60%;
   --chart-4: 340 80% 60%;
   --chart-5: 50 80% 60%;
+  --sidebar: 240 10% 6%;
+  --sidebar-foreground: 250 20% 95%;
+  --sidebar-primary: 263 80% 72%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 263 50% 20%;
+  --sidebar-accent-foreground: 250 20% 95%;
+  --sidebar-border: 240 8% 20%;
+  --sidebar-ring: 263 80% 72%;
 }
 
 .dark {
@@ -95,6 +104,14 @@
   --chart-3: 30 80% 60%;
   --chart-4: 340 80% 60%;
   --chart-5: 50 80% 60%;
+  --sidebar: 240 10% 6%;
+  --sidebar-foreground: 250 20% 95%;
+  --sidebar-primary: 263 80% 72%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 263 50% 20%;
+  --sidebar-accent-foreground: 250 20% 95%;
+  --sidebar-border: 240 8% 20%;
+  --sidebar-ring: 263 80% 72%;
 }
 
 @layer base {
@@ -107,6 +124,30 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  [data-sonner-toaster][data-sonner-theme="dark"] {
+    --normal-bg: hsl(var(--card));
+    --normal-text: hsl(var(--foreground));
+    --normal-border: hsl(var(--border));
+    --normal-bg-hover: hsl(var(--muted));
+    --normal-border-hover: hsl(var(--border));
+  }
+
+  [data-sonner-toast][data-styled="true"] [data-description] {
+    color: hsl(var(--muted-foreground));
+  }
+
+  [data-sonner-toaster][data-sonner-theme="dark"] [data-sonner-toast] [data-close-button] {
+    background: hsl(var(--card));
+    border-color: hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+  }
+
+  [data-sonner-toaster][data-sonner-theme="dark"] [data-sonner-toast] [data-close-button]:hover {
+    background: hsl(var(--muted));
+    border-color: hsl(var(--border));
+    color: hsl(var(--foreground));
   }
 }
 

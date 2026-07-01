@@ -6,6 +6,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface ProfileFormProps {
   initialName: string | null;
@@ -17,14 +18,9 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
   const [name, setName] = useState(initialName ?? "");
   const [savedName, setSavedName] = useState(initialName ?? "");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
-    setSuccess(false);
     try {
       const res = await fetch("/api/user/profile", {
         method: "PATCH",
@@ -36,9 +32,9 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
       setSavedName(data.name);
       setName(data.name);
       await update({ name: data.name });
-      setSuccess(true);
+      toast.success("Profile updated");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
+      toastApiError(err, "Update failed");
     } finally {
       setLoading(false);
     }
@@ -71,8 +67,6 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
         <Button type="submit" disabled={loading || !dirty || !name.trim()}>
           {loading ? "Saving..." : "Save changes"}
         </Button>
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        {success && <p className="text-sm text-green-400">Profile updated.</p>}
       </form>
     </GlowCard>
   );

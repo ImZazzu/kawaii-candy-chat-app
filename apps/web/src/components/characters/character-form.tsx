@@ -23,6 +23,7 @@ import {
   discoverCharacterPath,
   guideCharacterCreationPath,
 } from "@kawaii/core/navigation/paths";
+import { toast, toastApiError } from "@/lib/toast";
 import {
   Select,
   SelectContent,
@@ -104,7 +105,6 @@ export function CharacterForm({
   const [tagInput, setTagInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   function syncPreview(
@@ -162,7 +162,6 @@ export function CharacterForm({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     const body = {
       name,
@@ -201,10 +200,11 @@ export function CharacterForm({
         await uploadCharacterImage(targetId, imageFile);
       }
 
+      toast.success(isEdit ? "Character saved" : "Character created");
       router.push(discoverCharacterPath(targetId));
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      toastApiError(err, isEdit ? "Failed to update character" : "Failed to create character");
       setLoading(false);
     }
   }
@@ -473,8 +473,6 @@ export function CharacterForm({
           ) : null}
         </div>
       </FormSection>
-
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
 
       <div className="sticky bottom-0 z-10 -mx-1 border-t border-border/50 bg-background/95 px-1 py-4 backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-3">

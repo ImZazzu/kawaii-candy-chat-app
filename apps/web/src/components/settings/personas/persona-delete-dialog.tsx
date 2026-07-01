@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { toastApiError } from "@/lib/toast";
 
 interface PersonaDeleteDialogProps {
   personaName: string;
@@ -29,6 +30,8 @@ export function PersonaDeleteDialog({ personaName, onConfirm }: PersonaDeleteDia
     try {
       await onConfirm();
       setOpen(false);
+    } catch (err) {
+      toastApiError(err, "Failed to delete persona");
     } finally {
       setLoading(false);
     }

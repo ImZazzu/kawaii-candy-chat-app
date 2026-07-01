@@ -5,29 +5,28 @@ import { useSession } from "next-auth/react";
 import { Mail, X } from "lucide-react";
 import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
+import { toast, toastApiError } from "@/lib/toast";
 
 export function VerifyEmailBanner() {
   const { data: session } = useSession();
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   const isEmailVerified = session?.user?.isEmailVerified;
   if (!session?.user || isEmailVerified || dismissed) return null;
 
   async function handleResend() {
     setLoading(true);
-    setMessage(null);
     try {
       const res = await fetch("/api/auth/resend-verification", { method: "POST" });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
-        setMessage(data.error ?? "Could not send verification email");
+        toastApiError(data.error ?? "Could not send verification email");
         return;
       }
-      setMessage(data.message ?? "Verification email sent");
+      toast.success(data.message ?? "Verification email sent");
     } catch {
-      setMessage("Could not send verification email");
+      toastApiError("Could not send verification email");
     } finally {
       setLoading(false);
     }
@@ -42,7 +41,6 @@ export function VerifyEmailBanner() {
             <p className="text-sm text-violet-100">
               Please verify your email address to secure your account.
             </p>
-            {message ? <p className="mt-1 text-xs text-violet-300">{message}</p> : null}
             <Button
               type="button"
               variant="link"

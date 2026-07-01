@@ -11,6 +11,7 @@ import { CharacterStatusBadges } from "@/components/characters/character-meta-ba
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { discoverCharacterPath } from "@kawaii/core/navigation/paths";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface CharacterRow {
   id: string;
@@ -74,20 +75,40 @@ export function CharactersAdminClient() {
   }, [fetchCharacters, search]);
 
   async function patchCharacter(id: string, body: Record<string, unknown>) {
-    await fetch(`/api/admin/characters/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    await fetchCharacters();
-    router.refresh();
+    try {
+      const res = await fetch(`/api/admin/characters/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toastApiError(new Error(data.error || "Failed to update character"));
+        return;
+      }
+      await fetchCharacters();
+      toast.success("Character updated");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to update character");
+    }
   }
 
   async function removeCharacter(id: string) {
     if (!confirm("Delete this bot?")) return;
-    await fetch(`/api/admin/characters/${id}`, { method: "DELETE" });
-    await fetchCharacters();
-    router.refresh();
+    try {
+      const res = await fetch(`/api/admin/characters/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toastApiError(new Error(data.error || "Failed to delete character"));
+        return;
+      }
+      await fetchCharacters();
+      toast.success("Character deleted");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to delete character");
+    }
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;

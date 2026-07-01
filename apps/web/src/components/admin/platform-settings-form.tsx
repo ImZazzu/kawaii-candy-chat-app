@@ -5,6 +5,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast, toastApiError } from "@/lib/toast";
 
 export function PlatformSettingsForm() {
   const [settings, setSettings] = useState({
@@ -17,7 +18,6 @@ export function PlatformSettingsForm() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/platform-settings")
@@ -31,14 +31,23 @@ export function PlatformSettingsForm() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setMessage(null);
-    const res = await fetch("/api/admin/platform-settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
-    setSaving(false);
-    setMessage(res.ok ? "Settings saved." : "Failed to save settings.");
+    try {
+      const res = await fetch("/api/admin/platform-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toastApiError(new Error(data.error || "Failed to save settings"));
+        return;
+      }
+      toast.success("Settings saved");
+    } catch (err) {
+      toastApiError(err, "Failed to save settings");
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading settings...</p>;
@@ -75,7 +84,6 @@ export function PlatformSettingsForm() {
           </div>
         </div>
         <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button>
-        {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
       </form>
     </GlowCard>
   );

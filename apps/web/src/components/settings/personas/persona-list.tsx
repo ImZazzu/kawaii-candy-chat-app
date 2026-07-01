@@ -9,6 +9,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PersonaDeleteDialog } from "./persona-delete-dialog";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface PersonaListProps {
   personas: UserPersona[];
@@ -18,11 +19,9 @@ interface PersonaListProps {
 export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function setDefault(personaId: string | null) {
     setBusyId(personaId ?? "none");
-    setError(null);
     try {
       const res = await fetch("/api/user/personas/default", {
         method: "PATCH",
@@ -33,9 +32,10 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
       if (!res.ok) {
         throw new Error(typeof data.error === "string" ? data.error : "Failed to update default");
       }
+      toast.success(personaId ? "Default persona updated" : "Default persona cleared");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update default");
+      toastApiError(err, "Failed to update default");
     } finally {
       setBusyId(null);
     }
@@ -43,28 +43,28 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
 
   async function duplicatePersona(personaId: string) {
     setBusyId(personaId);
-    setError(null);
     try {
       const res = await fetch(`/api/user/personas/${personaId}/duplicate`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(typeof data.error === "string" ? data.error : "Failed to duplicate");
       }
+      toast.success("Persona duplicated");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to duplicate");
+      toastApiError(err, "Failed to duplicate");
     } finally {
       setBusyId(null);
     }
   }
 
   async function deletePersona(personaId: string) {
-    setError(null);
     const res = await fetch(`/api/user/personas/${personaId}`, { method: "DELETE" });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(typeof data.error === "string" ? data.error : "Failed to delete");
     }
+    toast.success("Persona deleted");
     router.refresh();
   }
 
@@ -85,8 +85,6 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
 
   return (
     <div className="space-y-4">
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
-
       {personas.map((persona) => {
         const isDefault = persona.id === defaultPersonaId;
         const isBusy = busyId === persona.id;

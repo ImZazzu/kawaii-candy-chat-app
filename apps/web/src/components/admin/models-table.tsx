@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { toast, toastApiError } from "@/lib/toast";
 
 export type AdminModelKind = "chat" | "image";
 
@@ -51,7 +52,6 @@ export function ModelsTable({
   const router = useRouter();
   const [models, setModels] = useState(initialModels);
   const [form, setForm] = useState(defaultForm);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const chatModels = models.filter((model) => model.modelKind === "chat");
@@ -60,7 +60,6 @@ export function ModelsTable({
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/admin/models", {
         method: "POST",
@@ -71,32 +70,51 @@ export function ModelsTable({
       if (!res.ok) throw new Error(data.error || "Failed to add model");
       setModels((prev) => [...prev, data]);
       setForm({ ...defaultForm, modelKind: form.modelKind });
+      toast.success("Model added");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to add model");
     } finally {
       setLoading(false);
     }
   }
 
   async function updateModel(id: string, data: Partial<AdminModel>) {
-    const res = await fetch(`/api/admin/models/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) return;
-    const updated = await res.json();
-    setModels((prev) => prev.map((m) => (m.id === id ? updated : m)));
-    router.refresh();
+    try {
+      const res = await fetch(`/api/admin/models/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        toastApiError(new Error(errData.error || "Failed to update model"));
+        return;
+      }
+      const updated = await res.json();
+      setModels((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      toast.success("Model updated");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to update model");
+    }
   }
 
   async function removeModel(id: string) {
     if (!confirm("Delete this model?")) return;
-    const res = await fetch(`/api/admin/models/${id}`, { method: "DELETE" });
-    if (!res.ok) return;
-    setModels((prev) => prev.filter((m) => m.id !== id));
-    router.refresh();
+    try {
+      const res = await fetch(`/api/admin/models/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        toastApiError(new Error(errData.error || "Failed to delete model"));
+        return;
+      }
+      setModels((prev) => prev.filter((m) => m.id !== id));
+      toast.success("Model deleted");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to delete model");
+    }
   }
 
   function renderModelCard(model: AdminModel) {
@@ -243,7 +261,6 @@ export function ModelsTable({
             <Button type="submit" disabled={loading}>
               {loading ? "Adding..." : "Add Model"}
             </Button>
-            {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
           </div>
         </form>
       </GlowCard>

@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { GlowCard } from "@/components/glow-card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast, toastApiError } from "@/lib/toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,14 +27,12 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
   const { update } = useSession();
   const [nsfwEnabled, setNsfwEnabled] = useState(initialNsfwEnabled);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const userCanEnableNsfw = canEnableNsfw(age);
 
   async function savePreference(enabled: boolean) {
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/user/content-preferences", {
         method: "PATCH",
@@ -46,8 +44,9 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
 
       setNsfwEnabled(data.nsfwEnabled);
       await update({ nsfwEnabled: data.nsfwEnabled });
+      toast.success(enabled ? "NSFW content enabled" : "NSFW content disabled");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
+      toastApiError(err, "Update failed");
     } finally {
       setLoading(false);
     }
@@ -94,11 +93,6 @@ export function ContentPreferencesForm({ age, initialNsfwEnabled }: ContentPrefe
           </p>
         )}
 
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

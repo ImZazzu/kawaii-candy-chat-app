@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { CharacterLikeButton } from "@/components/characters/character-like-button";
 import { cn } from "@/lib/utils";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface CharacterSocialActionsProps {
   characterId: string;
@@ -48,29 +49,30 @@ export function CharacterSocialActions({
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("5");
   const [tipLoading, setTipLoading] = useState(false);
-  const [tipError, setTipError] = useState<string | null>(null);
-  const [tipSuccess, setTipSuccess] = useState<string | null>(null);
 
   async function sendTip(amount: number) {
     setTipLoading(true);
-    setTipError(null);
-    setTipSuccess(null);
-    const res = await fetch(`/api/characters/${characterId}/tip`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount }),
-    });
-    setTipLoading(false);
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/characters/${characterId}/tip`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        toastApiError(new Error(data.error || "Failed to send tip"));
+        return;
+      }
       const data = await res.json();
-      setTipError(data.error || "Failed to send tip");
-      return;
+      setCredits(data.creditsRemaining);
+      toast.success(`Sent ${data.amount} credits to the creator`);
+      router.refresh();
+      setTimeout(() => setTipOpen(false), 1200);
+    } catch (err) {
+      toastApiError(err, "Failed to send tip");
+    } finally {
+      setTipLoading(false);
     }
-    const data = await res.json();
-    setCredits(data.creditsRemaining);
-    setTipSuccess(`Sent ${data.amount} credits to the creator!`);
-    router.refresh();
-    setTimeout(() => setTipOpen(false), 1200);
   }
 
   const canTip = isLoggedIn && !isOwner;
@@ -126,8 +128,6 @@ export function CharacterSocialActions({
               onChange={(e) => setTipAmount(e.target.value)}
               placeholder="Custom amount"
             />
-            {tipError && <p className="text-sm text-destructive">{tipError}</p>}
-            {tipSuccess && <p className="text-sm text-green-500">{tipSuccess}</p>}
             <DialogFooter>
               <Button
                 onClick={() => sendTip(parseInt(tipAmount, 10))}

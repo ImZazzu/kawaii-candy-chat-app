@@ -5,6 +5,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast, toastApiError } from "@/lib/toast";
 
 export function PasswordForm() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -12,13 +13,10 @@ export function PasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setSuccess(false);
 
     if (newPassword !== confirmPassword) {
       setError("New passwords do not match");
@@ -37,9 +35,9 @@ export function PasswordForm() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setSuccess(true);
+      toast.success("Password updated");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Password change failed");
+      toastApiError(err, "Password change failed");
     } finally {
       setLoading(false);
     }
@@ -84,8 +82,7 @@ export function PasswordForm() {
         <Button type="submit" disabled={loading}>
           {loading ? "Updating..." : "Change password"}
         </Button>
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        {success && <p className="text-sm text-green-400">Password updated.</p>}
+        {error ? <p className="text-sm text-red-400">{error}</p> : null}
       </form>
     </GlowCard>
   );

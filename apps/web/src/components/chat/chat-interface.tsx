@@ -15,6 +15,14 @@ import { ChatErrorBanner } from "@/components/chat/chat-error-banner";
 import { ChatSettingsSheet } from "@/components/chat/chat-settings-sheet";
 import { NsfwPromptDialog } from "@/components/chat/nsfw-prompt-dialog";
 import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -74,7 +82,6 @@ export function ChatInterface({
   const nsfwPromptDismissedRef = useRef(false);
   const [models, setModels] = useState<AvailableModel[]>([]);
   const [selectedModelId, setSelectedModelId] = useState(initialModelId ?? "");
-  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/models")
@@ -87,10 +94,6 @@ export function ChatInterface({
       })
       .catch(() => {});
   }, [initialModelId]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, revealedCount, streamError, loading]);
 
   useEffect(() => {
     if (!animateOpening || initialMessages.length === 0) {
@@ -357,96 +360,115 @@ export function ChatInterface({
       <Separator />
 
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-          {models.length === 0 && (
-            <p className="mb-4 text-sm text-amber-400">
-              No AI models available. An admin needs to add models in the admin dashboard.
-            </p>
-          )}
+        <MessageScrollerProvider autoScroll>
+          <MessageScroller className="min-h-0 flex-1">
+            <MessageScrollerViewport className="px-4 py-4 sm:px-6">
+              <MessageScrollerContent className="gap-3">
+                {models.length === 0 && (
+                  <p className="text-sm text-amber-400">
+                    No AI models available. An admin needs to add models in the admin dashboard.
+                  </p>
+                )}
 
-          {personaRequired && (
-            <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-              <p>Select a persona in chat settings to start messaging.</p>
-              <p className="mt-1 text-xs text-amber-200/80">
-                Personas define who you are in roleplay—separate from your account profile.{" "}
-                <Link href="/settings/personas" className="underline hover:text-amber-100">
-                  Manage personas
-                </Link>
-              </p>
-            </div>
-          )}
-
-          {streamError && (
-            <div className="mb-4">
-              <ChatErrorBanner message={streamError} code={streamErrorCode} />
-            </div>
-          )}
-
-          {messages.length === 0 && (
-            <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
-              <p className="text-sm text-muted-foreground">Say hello to {characterName} to start the conversation.</p>
-            </div>
-          )}
-
-          <div className="space-y-3">
-            {displayedMessages.map((message) => {
-              const showTypingInBubble =
-                isTyping && message.id === lastMessage?.id && message.role === "assistant";
-
-              if (showTypingInBubble) {
-                return (
-                  <div key={message.id} className="flex justify-start">
-                    <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-3">
-                      <span className="inline-flex gap-1">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60" />
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:150ms]" />
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:300ms]" />
-                      </span>
-                    </div>
+                {personaRequired && (
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                    <p>Select a persona in chat settings to start messaging.</p>
+                    <p className="mt-1 text-xs text-amber-200/80">
+                      Personas define who you are in roleplay—separate from your account profile.{" "}
+                      <Link href="/settings/personas" className="underline hover:text-amber-100">
+                        Manage personas
+                      </Link>
+                    </p>
                   </div>
-                );
-              }
+                )}
 
-              if (message.role === "assistant" && !message.content) {
-                return null;
-              }
+                {streamError && (
+                  <ChatErrorBanner message={streamError} code={streamErrorCode} />
+                )}
 
-              const isUser = message.role === "user";
-              const isLastAssistant =
-                !isUser &&
-                message.id === lastMessage?.id &&
-                message.content.trim().length > 0 &&
-                !loading;
-
-              return (
-                <div key={message.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
-                  <div
-                    className={`max-w-[85%] px-4 py-2.5 sm:max-w-[75%] ${
-                      isUser
-                        ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
-                        : "rounded-2xl rounded-bl-md bg-muted"
-                    }`}
-                  >
-                    <ChatMessageContent content={message.content} variant={isUser ? "user" : "assistant"} />
+                {messages.length === 0 && (
+                  <div className="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Say hello to {characterName} to start the conversation.
+                    </p>
                   </div>
-                  {isLastAssistant && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="mt-1 h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                      onClick={() => handleContinue(message)}
+                )}
+
+                {displayedMessages.map((message) => {
+                  const showTypingInBubble =
+                    isTyping && message.id === lastMessage?.id && message.role === "assistant";
+
+                  if (showTypingInBubble) {
+                    return (
+                      <MessageScrollerItem
+                        key={message.id}
+                        messageId={message.id}
+                        scrollAnchor={false}
+                      >
+                        <div className="flex justify-start">
+                          <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-3">
+                            <span className="inline-flex gap-1">
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60" />
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:150ms]" />
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:300ms]" />
+                            </span>
+                          </div>
+                        </div>
+                      </MessageScrollerItem>
+                    );
+                  }
+
+                  if (message.role === "assistant" && !message.content) {
+                    return null;
+                  }
+
+                  const isUser = message.role === "user";
+                  const isLastAssistant =
+                    !isUser &&
+                    message.id === lastMessage?.id &&
+                    message.content.trim().length > 0 &&
+                    !loading;
+
+                  return (
+                    <MessageScrollerItem
+                      key={message.id}
+                      messageId={message.id}
+                      scrollAnchor={isUser}
                     >
-                      <CornerDownRight className="h-3 w-3" />
-                      Continue
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div ref={bottomRef} />
-        </div>
+                      <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                        <div
+                          className={`max-w-[85%] px-4 py-2.5 sm:max-w-[75%] ${
+                            isUser
+                              ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
+                              : "rounded-2xl rounded-bl-md bg-muted"
+                          }`}
+                        >
+                          <ChatMessageContent
+                            content={message.content}
+                            variant={isUser ? "user" : "assistant"}
+                          />
+                        </div>
+                        {isLastAssistant && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="mt-1 h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                            onClick={() => handleContinue(message)}
+                          >
+                            <CornerDownRight className="h-3 w-3" />
+                            Continue
+                          </Button>
+                        )}
+                      </div>
+                    </MessageScrollerItem>
+                  );
+                })}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        </MessageScrollerProvider>
 
         <div className="mt-auto shrink-0 border-t border-border/50 bg-card/95 px-4 py-3 backdrop-blur-sm sm:px-6">
           <form onSubmit={handleSubmit} className="relative">

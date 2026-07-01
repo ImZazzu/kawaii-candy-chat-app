@@ -11,12 +11,13 @@ import {
 import { CheckoutProvider, preloadStripe } from "@/components/billing/stripe-provider";
 import { CheckoutPaymentForm } from "@/components/billing/checkout-payment-form";
 import type { TopUpPack } from "@/components/billing/top-up-comparison";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface TopUpDialogProps {
   pack: TopUpPack | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (message: string) => void;
+  onSuccess?: () => void;
   onPreparingChange?: (packSlug: string | null) => void;
 }
 
@@ -41,7 +42,6 @@ export function TopUpDialog({
 }: TopUpDialogProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [priorBalance, setPriorBalance] = useState<number | null>(null);
   const purchaseGenerationRef = useRef(0);
   const packSlug = pack?.slug ?? null;
@@ -53,7 +53,6 @@ export function TopUpDialog({
   useEffect(() => {
     if (!open || !packSlug) {
       setClientSecret(null);
-      setError(null);
       setLoading(false);
       setPriorBalance(null);
       onPreparingChange?.(null);
@@ -63,7 +62,6 @@ export function TopUpDialog({
     const generation = ++purchaseGenerationRef.current;
     let cancelled = false;
     setLoading(true);
-    setError(null);
     setClientSecret(null);
     onPreparingChange?.(packSlug);
 
@@ -93,7 +91,7 @@ export function TopUpDialog({
         }
       } catch (err) {
         if (!cancelled && generation === purchaseGenerationRef.current) {
-          setError(err instanceof Error ? err.message : "Could not start purchase");
+          toastApiError(err, "Could not start purchase");
         }
       } finally {
         if (!cancelled && generation === purchaseGenerationRef.current) {
@@ -134,11 +132,11 @@ export function TopUpDialog({
         : await pollCreditsUntilIncreased(startBalance, pack.credits);
 
     if (updated !== null && updated >= startBalance + pack.credits) {
-      onSuccess(`${pack.credits.toLocaleString()} credits added to your account.`);
-      return;
+      toast.success(`${pack.credits.toLocaleString()} credits added to your account.`);
+    } else {
+      toast.success("Payment received. Credits will appear shortly once confirmed.");
     }
-
-    onSuccess("Payment received. Credits will appear shortly once confirmed.");
+    onSuccess?.();
   }
 
   return (
@@ -149,7 +147,6 @@ export function TopUpDialog({
           <DialogDescription>Complete your one-time credit purchase.</DialogDescription>
         </DialogHeader>
         {loading && <p className="shrink-0 text-sm text-muted-foreground">Preparing checkout...</p>}
-        {error && <p className="shrink-0 text-sm text-red-400">{error}</p>}
         {clientSecret && pack && (
           <div className="flex min-h-0 flex-1 flex-col">
             <CheckoutProvider clientSecret={clientSecret}>

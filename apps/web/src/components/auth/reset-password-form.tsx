@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlowCard } from "@/components/glow-card";
+import { toast } from "@/lib/toast";
 
 interface ResetPasswordFormProps {
   token: string;
@@ -35,6 +36,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         setError(data.error ?? "Failed to reset password");
         return;
       }
+      toast.success("Password updated successfully");
       router.push("/login?reset=1");
     } catch {
       setError("Failed to reset password");

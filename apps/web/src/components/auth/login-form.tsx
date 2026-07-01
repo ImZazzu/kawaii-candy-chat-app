@@ -8,16 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlowCard } from "@/components/glow-card";
+import { toastApiError } from "@/lib/toast";
 
 export function LoginForm() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     const formData = new FormData(e.currentTarget);
     const result = await signIn("credentials", {
@@ -29,7 +28,7 @@ export function LoginForm() {
     setLoading(false);
 
     if (result?.error) {
-      setError("Invalid email or password");
+      toastApiError("Invalid email or password");
       return;
     }
 
@@ -70,7 +69,6 @@ export function LoginForm() {
             minLength={8}
           />
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
         <Button
           type="submit"
           className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"

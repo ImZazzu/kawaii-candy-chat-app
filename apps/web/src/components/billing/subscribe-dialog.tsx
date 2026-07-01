@@ -12,12 +12,13 @@ import { CheckoutProvider, preloadStripe } from "@/components/billing/stripe-pro
 import { CheckoutPaymentForm } from "@/components/billing/checkout-payment-form";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
 import type { BillingPlan } from "@/components/billing/plan-comparison";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface SubscribeDialogProps {
   plan: BillingPlan | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (message: string) => void;
+  onSuccess?: () => void;
 }
 
 async function pollBillingUntilPlan(planSlug: string) {
@@ -35,7 +36,6 @@ async function pollBillingUntilPlan(planSlug: string) {
 export function SubscribeDialog({ plan, open, onOpenChange, onSuccess }: SubscribeDialogProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const subscribeGenerationRef = useRef(0);
   const planSlug = plan?.slug ?? null;
 
@@ -46,14 +46,12 @@ export function SubscribeDialog({ plan, open, onOpenChange, onSuccess }: Subscri
   useEffect(() => {
     if (!open || !planSlug) {
       setClientSecret(null);
-      setError(null);
       return;
     }
 
     const generation = ++subscribeGenerationRef.current;
     let cancelled = false;
     setLoading(true);
-    setError(null);
     setClientSecret(null);
 
     void (async () => {
@@ -71,7 +69,7 @@ export function SubscribeDialog({ plan, open, onOpenChange, onSuccess }: Subscri
         }
       } catch (err) {
         if (!cancelled && generation === subscribeGenerationRef.current) {
-          setError(err instanceof Error ? err.message : "Could not start subscription");
+          toastApiError(err, "Could not start subscription");
         }
       } finally {
         if (!cancelled && generation === subscribeGenerationRef.current) {
@@ -104,11 +102,13 @@ export function SubscribeDialog({ plan, open, onOpenChange, onSuccess }: Subscri
 
     const synced = await pollBillingUntilPlan(plan.slug);
     if (synced) {
-      onSuccess(`You're now on ${plan.name}.`);
-      return;
+      toast.success(`You're now on ${plan.name}.`);
+    } else {
+      toast.success(
+        `Subscription received. Your ${plan.name} plan will appear shortly once confirmed.`
+      );
     }
-
-    onSuccess(`Subscription received. Your ${plan.name} plan will appear shortly once confirmed.`);
+    onSuccess?.();
   }
 
   return (
@@ -121,7 +121,6 @@ export function SubscribeDialog({ plan, open, onOpenChange, onSuccess }: Subscri
           </DialogDescription>
         </DialogHeader>
         {loading && <p className="shrink-0 text-sm text-muted-foreground">Preparing checkout...</p>}
-        {error && <p className="shrink-0 text-sm text-red-400">{error}</p>}
         {clientSecret && plan && (
           <div className="flex min-h-0 flex-1 flex-col">
             <CheckoutProvider clientSecret={clientSecret}>

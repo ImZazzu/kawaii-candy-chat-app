@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { getStripeSyncStatus, stripeSyncLabel } from "@kawaii/core/billing/stripe-sync-status";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
 import { MAX_CONTEXT_TOKENS_CAP } from "@kawaii/core/chat/token-estimator";
+import { toast, toastApiError } from "@/lib/toast";
 
 export interface AdminSubscriptionPlan {
   id: string;
@@ -68,7 +69,6 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
   const [editingBulletsText, setEditingBulletsText] = useState("");
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [form, setForm] = useState(defaultForm);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     if (editingPlan?.id === id) setEditingPlan((p) => (p ? { ...p, ...data } : p));
   }
 
-  async function updatePlan(id: string, data: Record<string, unknown>) {
+  async function updatePlan(id: string, data: Record<string, unknown>, successMessage = "Plan updated") {
     const res = await fetch(`/api/admin/subscriptions/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -94,7 +94,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     });
     const updated = await res.json();
     if (!res.ok) {
-      alert(updated.error || "Update failed");
+      toastApiError(new Error(updated.error || "Update failed"));
       return false;
     }
 
@@ -120,6 +120,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
         setEditingBulletsText(formatFeatureBullets(updated.featureBullets));
       }
     }
+    toast.success(successMessage);
     router.refresh();
     return true;
   }
@@ -127,7 +128,6 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
     try {
       const featureBullets = parseFeatureBullets(form.featureBulletsText);
       const res = await fetch("/api/admin/subscriptions", {
@@ -145,9 +145,10 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       setPlans((prev) => [...prev, newPlan]);
       setSavedPlans((prev) => [...prev, newPlan]);
       setForm(defaultForm);
+      toast.success("Subscription plan added");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to add plan");
     } finally {
       setLoading(false);
     }
@@ -155,7 +156,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
 
   async function syncStripe(plan: AdminSubscriptionPlan) {
     setSyncingId(plan.id);
-    await updatePlan(plan.id, { resyncStripe: true });
+    await updatePlan(plan.id, { resyncStripe: true }, "Plan synced to Stripe");
     setSyncingId(null);
   }
 
@@ -195,15 +196,20 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
 
   async function removePlan(id: string) {
     if (!confirm("Delete this subscription plan?")) return;
-    const res = await fetch(`/api/admin/subscriptions/${id}`, { method: "DELETE" });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "Delete failed");
-      return;
+    try {
+      const res = await fetch(`/api/admin/subscriptions/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        toastApiError(new Error(data.error || "Delete failed"));
+        return;
+      }
+      setPlans((prev) => prev.filter((p) => p.id !== id));
+      setEditingPlan(null);
+      toast.success("Plan deleted");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Delete failed");
     }
-    setPlans((prev) => prev.filter((p) => p.id !== id));
-    setEditingPlan(null);
-    router.refresh();
   }
 
   return (
@@ -263,7 +269,6 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
           </div>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={loading}>{loading ? "Adding..." : "Add plan"}</Button>
-            {error ? <p className="mt-2 text-sm text-red-400">{error}</p> : null}
           </div>
         </form>
       </GlowCard>
@@ -409,9 +414,9 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
             <section className="flex flex-wrap gap-2 border-t border-border/50 pt-4">
               <Button onClick={saveEditingPlan}>Save changes</Button>
               {!editingPlan.isDefault ? (
-                <Button variant="outline" onClick={() => updatePlan(editingPlan.id, { setDefault: true })}>Set default</Button>
+                <Button variant="outline" onClick={() => updatePlan(editingPlan.id, { setDefault: true }, "Default plan updated")}>Set default</Button>
               ) : null}
-              <Button variant="outline" disabled={editingPlan.isDefault} onClick={() => updatePlan(editingPlan.id, { isActive: !editingPlan.isActive })}>
+              <Button variant="outline" disabled={editingPlan.isDefault} onClick={() => updatePlan(editingPlan.id, { isActive: !editingPlan.isActive }, editingPlan.isActive ? "Plan disabled" : "Plan enabled")}>
                 {editingPlan.isActive ? "Disable" : "Enable"}
               </Button>
               {!editingPlan.isDefault ? (

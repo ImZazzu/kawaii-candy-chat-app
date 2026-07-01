@@ -9,6 +9,7 @@ import { AdminSelect } from "@/components/admin/admin-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface AdminUser {
   id: string;
@@ -76,9 +77,16 @@ export function UsersTable({ planOptions }: { planOptions: { slug: string; name:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error("Update failed");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toastApiError(new Error(data.error || "Update failed"));
+        return;
+      }
       await fetchUsers();
+      toast.success("User updated");
       router.refresh();
+    } catch (err) {
+      toastApiError(err, "Update failed");
     } finally {
       setSavingId(null);
     }

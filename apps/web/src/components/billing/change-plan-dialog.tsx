@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { StripeElements } from "@/components/billing/stripe-provider";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
 import type { BillingPlan } from "@/components/billing/plan-comparison";
+import { toast, toastApiError } from "@/lib/toast";
 
 export type PlanChangeDirection = "upgrade" | "downgrade";
 
@@ -24,7 +25,7 @@ interface ChangePlanDialogProps {
   periodEnd: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (message: string) => void;
+  onSuccess?: () => void;
 }
 
 function PaymentConfirmForm({
@@ -94,13 +95,11 @@ export function ChangePlanDialog({
 }: ChangePlanDialogProps) {
   const [step, setStep] = useState<"confirm" | "payment">("confirm");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setStep("confirm");
-      setError(null);
       setClientSecret(null);
       setLoading(false);
     }
@@ -112,7 +111,6 @@ export function ChangePlanDialog({
 
   async function handleConfirm() {
     setLoading(true);
-    setError(null);
 
     try {
       const res = await fetch("/api/billing/change-plan", {
@@ -130,15 +128,16 @@ export function ChangePlanDialog({
       }
 
       if (result.scheduled) {
-        onSuccess(
+        toast.success(
           `Your plan will change to ${plan!.name} on ${new Date(result.effectiveDate).toLocaleDateString()}.`
         );
       } else {
-        onSuccess(`Upgraded to ${plan!.name}. Your account has been updated.`);
+        toast.success(`Upgraded to ${plan!.name}. Your account has been updated.`);
       }
+      onSuccess?.();
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change plan");
+      toastApiError(err, "Could not change plan");
     } finally {
       setLoading(false);
     }
@@ -163,7 +162,6 @@ export function ChangePlanDialog({
             <p className="text-sm text-muted-foreground">
               New plan price: {formatPlanPrice(plan.priceCents, plan.billingInterval)}
             </p>
-            {error && <p className="text-sm text-red-400">{error}</p>}
             <DialogFooter className="px-0 pb-0">
               <Button
                 type="button"
@@ -187,9 +185,10 @@ export function ChangePlanDialog({
         {step === "payment" && clientSecret && (
           <StripeElements clientSecret={clientSecret}>
             <PaymentConfirmForm
-              onSuccess={() =>
-                onSuccess(`Upgraded to ${plan.name}. Your account has been updated.`)
-              }
+              onSuccess={() => {
+                toast.success(`Upgraded to ${plan.name}. Your account has been updated.`);
+                onSuccess?.();
+              }}
               onClose={() => onOpenChange(false)}
             />
           </StripeElements>

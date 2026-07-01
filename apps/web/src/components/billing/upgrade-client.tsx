@@ -11,9 +11,9 @@ import {
   ChangePlanDialog,
   type PlanChangeDirection,
 } from "@/components/billing/change-plan-dialog";
-import { GlowCard } from "@/components/glow-card";
 import { PaymentFailedBanner } from "@/components/billing/payment-failed-banner";
 import { preloadStripe } from "@/components/billing/stripe-provider";
+import { toast } from "@/lib/toast";
 
 export interface UpgradeOverview {
   credits: number;
@@ -42,7 +42,6 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
   const [changeDirection, setChangeDirection] = useState<PlanChangeDirection | null>(null);
   const [topUpPack, setTopUpPack] = useState<TopUpPack | null>(null);
   const [preparingTopUpSlug, setPreparingTopUpSlug] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     preloadStripe();
@@ -54,13 +53,12 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
 
   useEffect(() => {
     if (searchParams.get("success") === "1") {
-      setSuccessMessage("Payment successful. Your account will update shortly.");
+      toast.success("Payment successful. Your account will update shortly.");
       router.replace("/upgrade", { scroll: false });
     }
   }, [searchParams, router]);
 
-  function handleRefresh(message: string) {
-    setSuccessMessage(message);
+  function handleRefresh() {
     router.refresh();
   }
 
@@ -92,11 +90,6 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
   return (
     <div className="w-full min-w-0 space-y-8">
       {data.showPaymentFailedBanner && <PaymentFailedBanner />}
-      {successMessage && (
-        <GlowCard className="border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
-          {successMessage}
-        </GlowCard>
-      )}
 
       <CreditsBalanceCard credits={data.credits} />
 
@@ -129,7 +122,7 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
         onOpenChange={(open) => {
           if (!open) setSubscribePlan(null);
         }}
-        onSuccess={(message) => handleRefresh(message)}
+        onSuccess={handleRefresh}
       />
 
       <ChangePlanDialog
@@ -144,10 +137,10 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
             setChangeDirection(null);
           }
         }}
-        onSuccess={(message) => {
+        onSuccess={() => {
           setChangePlan(null);
           setChangeDirection(null);
-          handleRefresh(message);
+          handleRefresh();
         }}
       />
 
@@ -158,7 +151,7 @@ export function UpgradeClient({ initialData }: UpgradeClientProps) {
           if (!open) setTopUpPack(null);
         }}
         onPreparingChange={setPreparingTopUpSlug}
-        onSuccess={(message) => handleRefresh(message)}
+        onSuccess={handleRefresh}
       />
     </div>
   );

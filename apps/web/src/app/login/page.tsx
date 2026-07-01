@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { LoginAuthToasts } from "@/components/auth/login-auth-toasts";
 import { LoginForm } from "@/components/auth/login-form";
 import { GradientText } from "@/components/gradient-text";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
@@ -21,6 +23,9 @@ export default function LoginPage() {
           </div>
 
           <div className="flex flex-col items-center">
+            <Suspense fallback={null}>
+              <LoginAuthToasts />
+            </Suspense>
             <LoginForm />
             <p className="mt-6 text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}

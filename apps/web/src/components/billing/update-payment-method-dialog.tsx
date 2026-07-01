@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CheckoutProvider, preloadStripe } from "@/components/billing/stripe-provider";
 import { CheckoutPaymentForm } from "@/components/billing/checkout-payment-form";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface UpdatePaymentMethodDialogProps {
   open: boolean;
@@ -26,7 +27,6 @@ export function UpdatePaymentMethodDialog({
 }: UpdatePaymentMethodDialogProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     preloadStripe();
@@ -35,13 +35,11 @@ export function UpdatePaymentMethodDialog({
   useEffect(() => {
     if (!open) {
       setClientSecret(null);
-      setError(null);
       return;
     }
 
     let cancelled = false;
     setLoading(true);
-    setError(null);
 
     void (async () => {
       try {
@@ -52,7 +50,7 @@ export function UpdatePaymentMethodDialog({
         if (!cancelled) setClientSecret(result.clientSecret);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not start payment method setup");
+          toastApiError(err, "Could not start payment method setup");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -74,6 +72,7 @@ export function UpdatePaymentMethodDialog({
     if (!res.ok) {
       throw new Error(result.error || "Could not save payment method");
     }
+    toast.success("Payment method saved.");
     onSuccess();
   }
 
@@ -87,7 +86,6 @@ export function UpdatePaymentMethodDialog({
           </DialogDescription>
         </DialogHeader>
         {loading && <p className="shrink-0 text-sm text-muted-foreground">Preparing form...</p>}
-        {error && <p className="shrink-0 text-sm text-red-400">{error}</p>}
         {clientSecret && (
           <div className="flex min-h-0 flex-1 flex-col">
             <CheckoutProvider clientSecret={clientSecret}>
@@ -104,7 +102,7 @@ export function UpdatePaymentMethodDialog({
             </CheckoutProvider>
           </div>
         )}
-        {!loading && !clientSecret && !error && (
+        {!loading && !clientSecret && (
           <DialogFooter className="px-0 pb-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

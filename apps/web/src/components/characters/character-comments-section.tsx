@@ -9,6 +9,7 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { toast, toastApiError } from "@/lib/toast";
 
 export interface CharacterCommentItem {
   id: string;
@@ -47,38 +48,41 @@ export function CharacterCommentsSection({
   const [count, setCount] = useState(initialCount);
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!content.trim()) return;
     setLoading(true);
-    setError(null);
 
-    const res = await fetch(`/api/characters/${characterId}/comments`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: content.trim() }),
-    });
+    try {
+      const res = await fetch(`/api/characters/${characterId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: content.trim() }),
+      });
 
-    setLoading(false);
+      if (!res.ok) {
+        const data = await res.json();
+        toastApiError(new Error(data.error || "Failed to post comment"));
+        return;
+      }
 
-    if (!res.ok) {
-      const data = await res.json();
-      setError(data.error || "Failed to post comment");
-      return;
+      const comment = await res.json();
+      setComments((prev) => [
+        {
+          ...comment,
+          createdAt: comment.createdAt,
+        },
+        ...prev,
+      ]);
+      setCount((c) => c + 1);
+      setContent("");
+      toast.success("Comment posted");
+    } catch (err) {
+      toastApiError(err, "Failed to post comment");
+    } finally {
+      setLoading(false);
     }
-
-    const comment = await res.json();
-    setComments((prev) => [
-      {
-        ...comment,
-        createdAt: comment.createdAt,
-      },
-      ...prev,
-    ]);
-    setCount((c) => c + 1);
-    setContent("");
   }
 
   return (
@@ -97,7 +101,6 @@ export function CharacterCommentsSection({
               maxLength={500}
               rows={3}
             />
-            {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" size="sm" disabled={loading || !content.trim()}>
               {loading ? "Posting..." : "Post comment"}
             </Button>

@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { uploadCharacterImage } from "@/components/characters/character-image-upload";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface ImageModelOption {
   openRouterId: string;
@@ -54,7 +55,6 @@ export function CharacterAvatarPicker({
   const [prompt, setPrompt] = useState("");
   const [loadingModels, setLoadingModels] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/image-models")
@@ -87,7 +87,6 @@ export function CharacterAvatarPicker({
   async function handleGenerate() {
     if (!selectedModelId) return;
     setGenerating(true);
-    setError(null);
 
     try {
       const res = await fetch("/api/characters/generate-avatar", {
@@ -124,9 +123,10 @@ export function CharacterAvatarPicker({
       const file = base64ToFile(data.imageBase64, data.contentType, `avatar.${ext}`);
       handleFileChange(file);
       if (typeof data.balance === "number") setBalance(data.balance);
+      toast.success("Avatar generated");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to generate avatar");
+      toastApiError(err, "Failed to generate avatar");
     } finally {
       setGenerating(false);
     }
@@ -258,7 +258,6 @@ export function CharacterAvatarPicker({
         </TabsContent>
       </Tabs>
 
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
     </div>
   );
 }

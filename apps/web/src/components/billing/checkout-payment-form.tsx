@@ -7,6 +7,7 @@ import {
 } from "@stripe/react-stripe-js/checkout";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { toastApiError } from "@/lib/toast";
 
 interface CheckoutPaymentFormProps {
   summary: React.ReactNode;
@@ -60,7 +61,7 @@ export function CheckoutPaymentForm({
       await onConfirmed(confirmResult.session.id);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete purchase");
+      toastApiError(err, "Could not complete purchase");
       setSubmitting(false);
     }
   }

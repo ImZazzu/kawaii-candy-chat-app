@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PersonaPreview } from "./persona-preview";
+import { toast, toastApiError } from "@/lib/toast";
 import {
   PERSONA_APPEARANCE_MAX,
   PERSONA_BACKGROUND_MAX,
@@ -46,7 +47,6 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
   const router = useRouter();
   const [values, setValues] = useState<PersonaFormValues>(initialValues ?? emptyValues);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   function updateField<K extends keyof PersonaFormValues>(field: K, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -55,7 +55,6 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     const body = {
       name: values.name.trim(),
@@ -79,10 +78,11 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
         throw new Error(typeof data.error === "string" ? data.error : "Failed to save persona");
       }
 
+      toast.success(mode === "create" ? "Persona created" : "Persona updated");
       router.push("/settings/personas");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save persona");
+      toastApiError(err, "Failed to save persona");
     } finally {
       setLoading(false);
     }
@@ -195,8 +195,6 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
       </GlowCard>
 
       <PersonaPreview values={values} />
-
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={loading}>

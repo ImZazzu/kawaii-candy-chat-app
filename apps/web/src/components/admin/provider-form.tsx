@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface ProviderConfigSummary {
   provider: string;
@@ -17,7 +18,7 @@ interface ProviderConfigSummary {
   updatedAt: string;
 }
 
-type ActionStatus = "idle" | "loading" | "success" | "error";
+type ActionStatus = "idle" | "loading";
 
 function formatUpdatedAt(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -28,7 +29,6 @@ export function ProviderForm() {
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [apiKey, setApiKey] = useState("");
   const [status, setStatus] = useState<ActionStatus>("idle");
-  const [message, setMessage] = useState("");
   const [actionProvider, setActionProvider] = useState<string | null>(null);
 
   const loadProviders = useCallback(async () => {
@@ -43,8 +43,7 @@ export function ProviderForm() {
   useEffect(() => {
     loadProviders()
       .catch((err) => {
-        setStatus("error");
-        setMessage(err instanceof Error ? err.message : "Failed to load providers");
+        toastApiError(err, "Failed to load providers");
       })
       .finally(() => setLoadingProviders(false));
   }, [loadProviders]);
@@ -52,7 +51,6 @@ export function ProviderForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
-    setMessage("");
     setActionProvider("openrouter");
 
     try {
@@ -67,33 +65,30 @@ export function ProviderForm() {
       };
       if (!res.ok) throw new Error(data.error || "Failed to save");
       setProviders(data.providers ?? []);
-      setStatus("success");
-      setMessage("OpenRouter API key saved and encrypted.");
+      toast.success("OpenRouter API key saved and encrypted");
       setApiKey("");
     } catch (err) {
-      setStatus("error");
-      setMessage(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to save API key");
     } finally {
       setActionProvider(null);
+      setStatus("idle");
     }
   }
 
   async function handleTest(provider: string) {
     setStatus("loading");
-    setMessage("");
     setActionProvider(provider);
 
     try {
       const res = await fetch("/api/admin/provider-config/test", { method: "POST" });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Test failed");
-      setStatus("success");
-      setMessage(`${provider === "openrouter" ? "OpenRouter" : provider} API key is working.`);
+      toast.success(`${provider === "openrouter" ? "OpenRouter" : provider} API key is working`);
     } catch (err) {
-      setStatus("error");
-      setMessage(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "API key test failed");
     } finally {
       setActionProvider(null);
+      setStatus("idle");
     }
   }
 
@@ -107,7 +102,6 @@ export function ProviderForm() {
     }
 
     setStatus("loading");
-    setMessage("");
     setActionProvider(provider.provider);
 
     try {
@@ -121,13 +115,12 @@ export function ProviderForm() {
       };
       if (!res.ok) throw new Error(data.error || "Failed to delete provider");
       setProviders(data.providers ?? []);
-      setStatus("success");
-      setMessage(`${provider.displayName} configuration removed.`);
+      toast.success(`${provider.displayName} configuration removed`);
     } catch (err) {
-      setStatus("error");
-      setMessage(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to delete provider");
     } finally {
       setActionProvider(null);
+      setStatus("idle");
     }
   }
 
@@ -221,19 +214,6 @@ export function ProviderForm() {
           <Button type="submit" disabled={isBusy || !apiKey}>
             {actionProvider === "openrouter" && isBusy ? "Saving..." : "Save Key"}
           </Button>
-          {message ? (
-            <p
-              className={`text-sm ${
-                status === "success"
-                  ? "text-green-400"
-                  : status === "error"
-                    ? "text-red-400"
-                    : "text-muted-foreground"
-              }`}
-            >
-              {message}
-            </p>
-          ) : null}
         </form>
       </GlowCard>
     </div>

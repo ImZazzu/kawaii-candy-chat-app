@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminSelect } from "@/components/admin/admin-select";
 import { DEFAULT_ADMIN_MEMBERSHIP_DAYS } from "@kawaii/core/admin/users/membership-constants";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface PlanOption {
   slug: string;
@@ -45,8 +46,15 @@ export function UserMembershipEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toastApiError(new Error(data.error || "Failed to update membership"));
+        return;
+      }
+      toast.success("Membership updated");
       router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to update membership");
     } finally {
       setLoading(false);
     }

@@ -6,19 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlowCard } from "@/components/glow-card";
+import { toast, toastApiError } from "@/lib/toast";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
-    setMessage(null);
 
     try {
       const res = await fetch("/api/auth/forgot-password", {
@@ -28,13 +25,13 @@ export function ForgotPasswordForm() {
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Something went wrong");
+        toastApiError(data.error ?? "Something went wrong");
         return;
       }
-      setMessage(data.message ?? "Check your email for a reset link.");
+      toast.success(data.message ?? "Check your email for a reset link.");
       setSubmitted(true);
     } catch {
-      setError("Something went wrong");
+      toastApiError("Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -51,7 +48,6 @@ export function ForgotPasswordForm() {
 
       {submitted ? (
         <div className="space-y-4 text-center">
-          <p className="text-sm text-green-400">{message}</p>
           <Button asChild variant="outline" className="w-full">
             <Link href="/login">Back to sign in</Link>
           </Button>
@@ -71,7 +67,6 @@ export function ForgotPasswordForm() {
               autoComplete="email"
             />
           </div>
-          {error && <p className="text-sm text-red-400">{error}</p>}
           <Button
             type="submit"
             className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"

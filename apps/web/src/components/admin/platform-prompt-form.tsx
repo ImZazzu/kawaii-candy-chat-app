@@ -5,14 +5,14 @@ import { GlowCard } from "@/components/glow-card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toast, toastApiError } from "@/lib/toast";
 
 export function PlatformPromptForm() {
   const [corePrompt, setCorePrompt] = useState("");
   const [sfwGuardrailPrompt, setSfwGuardrailPrompt] = useState("");
   const [isDefault, setIsDefault] = useState(true);
   const [isSfwDefault, setIsSfwDefault] = useState(true);
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading">("idle");
 
   useEffect(() => {
     async function load() {
@@ -25,8 +25,7 @@ export function PlatformPromptForm() {
         setIsDefault(data.isDefault);
         setIsSfwDefault(data.isSfwDefault);
       } catch (err) {
-        setStatus("error");
-        setMessage(err instanceof Error ? err.message : "Failed to load prompt");
+        toastApiError(err, "Failed to load prompt");
       }
     }
     load();
@@ -35,7 +34,6 @@ export function PlatformPromptForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
-    setMessage("");
 
     try {
       const res = await fetch("/api/admin/platform-prompt", {
@@ -49,11 +47,11 @@ export function PlatformPromptForm() {
       setSfwGuardrailPrompt(data.sfwGuardrailPrompt);
       setIsDefault(false);
       setIsSfwDefault(false);
-      setStatus("success");
-      setMessage("Platform prompts saved.");
+      toast.success("Platform prompts saved");
     } catch (err) {
-      setStatus("error");
-      setMessage(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to save prompts");
+    } finally {
+      setStatus("idle");
     }
   }
 
@@ -104,12 +102,6 @@ export function PlatformPromptForm() {
             className="font-mono text-sm"
           />
         </div>
-
-        {message && (
-          <p className={status === "error" ? "text-sm text-red-500" : "text-sm text-green-500"}>
-            {message}
-          </p>
-        )}
 
         <Button type="submit" disabled={status === "loading"}>
           {status === "loading" ? "Saving..." : "Save Prompts"}

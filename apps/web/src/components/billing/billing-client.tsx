@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { MembershipCancelControl } from "@/components/billing/membership-cancel-control";
 import { PaymentFailedBanner } from "@/components/billing/payment-failed-banner";
 import type { BillingAccount } from "@kawaii/core/billing/service";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface SerializedBillingAccount {
   currentPlan: BillingAccount["currentPlan"];
@@ -42,44 +43,39 @@ function formatDate(iso: string | null): string | null {
 export function BillingClient({ initialAccount }: BillingClientProps) {
   const router = useRouter();
   const account = initialAccount;
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const periodEnd = account.subscription?.currentPeriodEnd ?? null;
   const renewalDate = formatDate(periodEnd);
   const isAdminGrant = account.subscription?.isAdminGrant ?? false;
 
-  function handleRefresh(message: string) {
-    setSuccessMessage(message);
-    setActionError(null);
+  function handleRefresh() {
     router.refresh();
   }
 
   async function handleOpenBillingPortal() {
     setActionLoading(true);
-    setActionError(null);
     try {
       const res = await fetch("/api/billing/portal", { method: "POST" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not open billing portal");
       window.location.href = result.url;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not open billing portal");
+      toastApiError(err, "Could not open billing portal");
       setActionLoading(false);
     }
   }
 
   async function handleCancelScheduledChange() {
     setActionLoading(true);
-    setActionError(null);
     try {
       const res = await fetch("/api/billing/cancel-scheduled-change", { method: "POST" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not cancel scheduled change");
-      handleRefresh("Your scheduled plan change has been canceled.");
+      toast.success("Your scheduled plan change has been canceled.");
+      handleRefresh();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not cancel scheduled change");
+      toastApiError(err, "Could not cancel scheduled change");
     } finally {
       setActionLoading(false);
     }
@@ -124,16 +120,6 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
     <div className="w-full min-w-0 space-y-6">
       {account.showPaymentFailedBanner && (
         <PaymentFailedBanner onManageBilling={() => void handleOpenBillingPortal()} />
-      )}
-      {successMessage && (
-        <GlowCard className="border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
-          {successMessage}
-        </GlowCard>
-      )}
-      {actionError && (
-        <GlowCard className="border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-          {actionError}
-        </GlowCard>
       )}
 
       <GlowCard className="p-6">
@@ -190,12 +176,8 @@ export function BillingClient({ initialAccount }: BillingClientProps) {
               canCancel={account.canCancel}
               canResume={account.canResume}
               subscription={account.subscription}
-              onCanceled={() =>
-                handleRefresh("Subscription will cancel at the end of your billing period.")
-              }
-              onResumed={() =>
-                handleRefresh("Your subscription will renew at the end of your billing period.")
-              }
+              onCanceled={handleRefresh}
+              onResumed={handleRefresh}
             />
           </div>
         </div>

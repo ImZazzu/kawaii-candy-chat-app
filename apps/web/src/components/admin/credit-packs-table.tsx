@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { isValidStripePriceId } from "@kawaii/core/billing/stripe-price-id";
+import { toast, toastApiError } from "@/lib/toast";
 
 export interface AdminCreditPack {
   id: string;
@@ -41,7 +42,6 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
     priceCents: 499,
     sortOrder: 0,
   });
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [editingPack, setEditingPack] = useState<AdminCreditPack | null>(null);
 
@@ -58,7 +58,6 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/admin/credit-packs", {
         method: "POST",
@@ -73,15 +72,16 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
       setPacks((prev) => [...prev, data]);
       setSavedPacks((prev) => [...prev, data]);
       setForm({ slug: "", name: "", description: "", credits: 100, priceCents: 499, sortOrder: 0 });
+      toast.success("Credit pack added");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      toastApiError(err, "Failed to add pack");
     } finally {
       setLoading(false);
     }
   }
 
-  async function updatePack(id: string, data: Record<string, unknown>) {
+  async function updatePack(id: string, data: Record<string, unknown>, successMessage = "Credit pack updated") {
     const res = await fetch(`/api/admin/credit-packs/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -89,11 +89,12 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
     });
     const updated = await res.json();
     if (!res.ok) {
-      alert(updated.error || "Update failed");
+      toastApiError(new Error(updated.error || "Update failed"));
       return false;
     }
     setPacks((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)));
     setSavedPacks((prev) => prev.map((p) => (p.id === id ? { ...p, ...updated } : p)));
+    toast.success(successMessage);
     router.refresh();
     return true;
   }
@@ -111,15 +112,20 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
 
   async function removePack(id: string) {
     if (!confirm("Delete this credit pack?")) return;
-    const res = await fetch(`/api/admin/credit-packs/${id}`, { method: "DELETE" });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "Delete failed");
-      return;
+    try {
+      const res = await fetch(`/api/admin/credit-packs/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        toastApiError(new Error(data.error || "Delete failed"));
+        return;
+      }
+      setPacks((prev) => prev.filter((p) => p.id !== id));
+      setSavedPacks((prev) => prev.filter((p) => p.id !== id));
+      toast.success("Credit pack deleted");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Delete failed");
     }
-    setPacks((prev) => prev.filter((p) => p.id !== id));
-    setSavedPacks((prev) => prev.filter((p) => p.id !== id));
-    router.refresh();
   }
 
   async function saveEditingPack() {
@@ -209,7 +215,6 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
             <Button type="submit" disabled={loading}>
               {loading ? "Adding..." : "Add Pack"}
             </Button>
-            {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
           </div>
         </form>
       </GlowCard>
@@ -233,7 +238,7 @@ export function CreditPacksTable({ packs: initialPacks }: { packs: AdminCreditPa
             actions={
               <>
                 <Button size="sm" variant="outline" onClick={() => setEditingPack({ ...pack })}>Edit</Button>
-                <Button size="sm" variant="outline" onClick={() => updatePack(pack.id, { isActive: !pack.isActive })}>
+                <Button size="sm" variant="outline" onClick={() => updatePack(pack.id, { isActive: !pack.isActive }, pack.isActive ? "Credit pack disabled" : "Credit pack enabled")}>
                   {pack.isActive ? "Disable" : "Enable"}
                 </Button>
                 <Button size="sm" variant="destructive" onClick={() => removePack(pack.id)}>Delete</Button>

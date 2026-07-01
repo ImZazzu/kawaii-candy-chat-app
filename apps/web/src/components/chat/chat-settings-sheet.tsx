@@ -30,6 +30,7 @@ import {
   MAX_CUSTOM_MEMORY_CHARS,
   type ConversationSettingsState,
 } from "@kawaii/core/chat/conversation-settings";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface PersonaOption {
   id: string;
@@ -94,7 +95,6 @@ export function ChatSettingsSheet({
 }: ChatSettingsSheetProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [personas, setPersonas] = useState<PersonaOption[]>([]);
   const [personasLoading, setPersonasLoading] = useState(false);
 
@@ -132,7 +132,6 @@ export function ChatSettingsSheet({
     setTemperature(initialSettings.temperature ?? DEFAULT_CONVERSATION_AI_SETTINGS.temperature);
     setMaxTokens(initialSettings.maxTokens ?? DEFAULT_CONVERSATION_AI_SETTINGS.maxTokens);
     setTopP(initialSettings.topP ?? DEFAULT_CONVERSATION_AI_SETTINGS.topP);
-    setError(null);
   }
 
   useEffect(() => {
@@ -165,7 +164,7 @@ export function ChatSettingsSheet({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load personas");
+          toastApiError(err, "Failed to load personas");
         }
       })
       .finally(() => {
@@ -181,10 +180,9 @@ export function ChatSettingsSheet({
 
   async function handleSave() {
     setLoading(true);
-    setError(null);
 
     if (!personaId) {
-      setError("Select a persona for this chat before saving.");
+      toast.error("Select a persona for this chat before saving.");
       setLoading(false);
       return;
     }
@@ -206,7 +204,7 @@ export function ChatSettingsSheet({
 
       const data = await res.json();
       if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Failed to save settings");
+        toastApiError(new Error(typeof data.error === "string" ? data.error : "Failed to save settings"));
         return;
       }
 
@@ -226,9 +224,10 @@ export function ChatSettingsSheet({
             null
           : null;
       onSaved(saved, personaName);
+      toast.success("Chat settings saved");
       setOpen(false);
-    } catch {
-      setError("Failed to save settings");
+    } catch (err) {
+      toastApiError(err, "Failed to save settings");
     } finally {
       setLoading(false);
     }
@@ -390,8 +389,6 @@ export function ChatSettingsSheet({
             </div>
           </TabsContent>
         </Tabs>
-
-        {error ? <p className="shrink-0 text-sm text-red-400">{error}</p> : null}
 
         <DialogFooter className="!-mx-0 !-mb-0 mt-1 shrink-0 gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={loading}>

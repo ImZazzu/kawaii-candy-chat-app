@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CancelSubscriptionButton } from "@/components/billing/cancel-subscription-button";
 import { Button } from "@/components/ui/button";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface MembershipCancelControlProps {
   canCancel: boolean;
@@ -58,22 +59,21 @@ export function MembershipCancelControl({
 }: MembershipCancelControlProps) {
   const state = getCancelState(canCancel, subscription);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleResume() {
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/billing/resume-subscription", { method: "POST" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not resume subscription");
+      toast.success("Your subscription will renew at the end of your billing period.");
       if (onResumed) {
         onResumed();
       } else {
         onCanceled();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resume subscription");
+      toastApiError(err, "Could not resume subscription");
     } finally {
       setLoading(false);
     }
@@ -98,7 +98,6 @@ export function MembershipCancelControl({
         <p className="text-xs text-muted-foreground">
           Your subscription ends on {state.endDate}
         </p>
-        {error && <p className="text-xs text-red-400">{error}</p>}
       </div>
     );
   }

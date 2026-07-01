@@ -26,6 +26,7 @@ import {
 } from "@kawaii/core/user/handle";
 import { isValidEmailFormat, normalizeEmail } from "@kawaii/core/user/email";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 
 type AvailabilityStatus = "idle" | "checking" | "available" | "unavailable" | "invalid";
 
@@ -225,6 +226,7 @@ export function RegisterFormWizard() {
       }
 
       setSuccess(true);
+      toast.success(registerSuccessMessage);
       await new Promise((resolve) => setTimeout(resolve, 800));
       router.push("/discover");
       router.refresh();

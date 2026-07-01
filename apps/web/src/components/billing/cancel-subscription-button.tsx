@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { toast, toastApiError } from "@/lib/toast";
 
 interface CancelSubscriptionButtonProps {
   disabled?: boolean;
@@ -21,20 +22,19 @@ interface CancelSubscriptionButtonProps {
 
 export function CancelSubscriptionButton({ disabled, onCanceled }: CancelSubscriptionButtonProps) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
   async function handleCancel() {
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/billing/cancel", { method: "POST" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not cancel subscription");
+      toast.success("Subscription will cancel at the end of your billing period.");
       setOpen(false);
       onCanceled();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel subscription");
+      toastApiError(err, "Could not cancel subscription");
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,6 @@ export function CancelSubscriptionButton({ disabled, onCanceled }: CancelSubscri
             charged again.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="text-sm text-red-400">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>Keep subscription</AlertDialogCancel>
           <AlertDialogAction
