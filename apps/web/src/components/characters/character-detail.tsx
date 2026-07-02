@@ -107,14 +107,24 @@ export function CharacterDetail({
   const comments = character._count?.comments ?? commentCount;
   const tags = character.tags ?? [];
   const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, 4);
+  const characterForDisplay = {
+    name: character.name,
+    description: character.description,
+    systemPrompt: character.systemPrompt,
+    rules: character.rules,
+  };
   const displayDescription = character.description
-    ? substituteCharacterDisplayText(character.description, {
-        name: character.name,
-        description: character.description,
-        systemPrompt: character.systemPrompt,
-        rules: character.rules,
-      })
+    ? substituteCharacterDisplayText(character.description, characterForDisplay)
     : null;
+  const displayPersonality = substituteCharacterDisplayText(
+    character.systemPrompt,
+    characterForDisplay
+  );
+  const displayRules = substituteCharacterDisplayText(character.rules, characterForDisplay);
+  const displayExamples = substituteCharacterDisplayText(
+    character.exampleDialogues,
+    characterForDisplay
+  );
 
   async function startChat() {
     setStartingChat(true);
@@ -287,18 +297,18 @@ export function CharacterDetail({
 
             <div className="min-w-0 flex-1">
               <TabsContent value="personality" className="mt-0">
-                <ContentPanel label="Personality" content={character.systemPrompt} />
+                <ContentPanel label="Personality" content={displayPersonality} />
               </TabsContent>
 
               {character.rules && (
                 <TabsContent value="rules" className="mt-0">
-                  <ContentPanel label="Behavior rules" content={character.rules} />
+                  <ContentPanel label="Behavior rules" content={displayRules} />
                 </TabsContent>
               )}
 
               {character.exampleDialogues && (
                 <TabsContent value="examples" className="mt-0">
-                  <ContentPanel label="Example dialogues" content={character.exampleDialogues} />
+                  <ContentPanel label="Example dialogues" content={displayExamples} />
                 </TabsContent>
               )}
             </div>
