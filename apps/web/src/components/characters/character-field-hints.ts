@@ -51,7 +51,7 @@ export const CHARACTER_FIELD_HINTS: Record<CharacterFieldHintKey, CharacterField
     guideSlug: "dialogues",
   },
   lorebook: {
-    hint: "Keyword-triggered world facts injected when users mention matching triggers.",
+    hint: "Keyword-triggered world facts injected when users mention matching triggers. Entry title and content support {{user}} and {{char}} (resolved when triggered in chat).",
     guideSlug: "advanced",
   },
   worldInformation: {

@@ -295,6 +295,9 @@ export function CharacterForm({
         <CharacterAvatarPicker
           characterName={name}
           characterDescription={description}
+          characterSystemPrompt={systemPrompt}
+          characterRules={rules}
+          defaultImageGenPrompt={imageGenPrompt}
           currentImageUrl={initialValues?.imageUrl}
           onFileChange={handleImageFileChange}
         />

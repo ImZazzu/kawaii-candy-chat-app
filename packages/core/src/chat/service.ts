@@ -176,6 +176,7 @@ export async function* sendMessageStream(
       characterId: conversation.characterId,
       userMessage: promptUserMessage,
       memoryConfig,
+      variableContext,
       character: {
         worldInformation: conversation.character.worldInformation,
         characterRelationships: conversation.character.characterRelationships,

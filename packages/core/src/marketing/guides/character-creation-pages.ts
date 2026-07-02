@@ -62,8 +62,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "variables",
         title: "Template variables",
         paragraphs: [
-          "You can use {{tokens}} in description, system prompt, rules, starting situation, example dialogues, opening messages, world information, character relationships, author's notes, jailbreak resistance, and image generation prompt. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
-          "Lorebook entry content does not support template variables. See the Variables reference page for the complete token list and field matrix.",
+          "You can use {{tokens}} in description, system prompt, rules, starting situation, example dialogues, opening messages, world information, character relationships, author's notes, jailbreak resistance, image generation prompt, and lorebook entry title and content. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
+          "Trigger keywords in lorebook entries stay literal (matched on stored text before substitution). See the Variables reference page for the complete token list, substitution timing, and field matrix.",
         ],
       },
       {
@@ -95,6 +95,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "Be specific: traits, quirks, and how they react under stress.",
           "Avoid contradicting the public description—users read both.",
           "Use {{user}} and {{char}} when you want the model to address the player and character by name dynamically.",
+          "On the public character profile, {{user}} previews as \"You\" because no persona is selected. Live chat uses the player's active persona name.",
         ],
       },
       {
@@ -141,6 +142,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Variables in starting situation",
         paragraphs: [
           "{{char}} resolves to your character's name. {{user}} resolves to the player's active persona name (or \"You\" in previews before a persona is selected).",
+          "At chat creation, the platform stores a resolved snapshot of this text for the Opening setup reference panel in chat memory—not the raw template with placeholders.",
           "Example: You meet {{char}} at a moonlit candy shop. {{user}} has just arrived from the city, and the air smells like sugar and rain.",
         ],
       },
@@ -224,8 +226,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Lorebook",
         paragraphs: [
           "Lore entries inject world knowledge when a user's message matches trigger keywords. Matched entries appear in the AI context as [Triggered Lore]. Up to three entries can match per message, sorted by priority.",
-          "Keyword matching uses word boundaries for single-word triggers and substring matching for multi-word phrases.",
-          "Lorebook entry content is plain text—template {{variables}} are not supported in lore entries.",
+          "Keyword matching uses word boundaries for single-word triggers and substring matching for multi-word phrases. Keywords are matched on stored text before {{variables}} are resolved.",
+          "Entry title and content support {{variables}} such as {{user}} and {{char}}—resolved when the entry triggers in chat. Example content: {{char}} owes {{user}} a favor from last winter.",
         ],
         bullets: [
           "Title — short label (max 200 characters)",
@@ -330,8 +332,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         ],
         bullets: [
           "Current context — editable live scene fields: location, time of day, mood, active goal; plus read-only relationship and emotional state (saved on blur for world fields)",
-          "Opening setup (reference) — read-only copy of the creator starting situation snapshot from chat creation",
-          "Pinned memories — read-only list of high-confidence facts with category and source badges",
+          "Opening setup (reference) — read-only snapshot of the resolved starting situation used when this chat was created (legacy chats may still show placeholders until viewed with a persona)",
+          "Pinned memories — read-only list of high-confidence facts with category and source badges; creator-authored pins can include {{variables}} and resolve when injected into the model context",
           "Timeline — read-only chronological events from the conversation",
           "Character memory details — read-only speech notes and shared experiences when present",
           "Conversation summary — read-only rolling summary when one exists",
@@ -407,8 +409,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Cover image",
         paragraphs: [
           "Cards use a 3:4 portrait crop. Upload JPEG, PNG, or WebP (max 2MB) on the Upload tab, or generate an avatar on the Generate with AI tab if your plan includes image models.",
-          "AI generation lets you pick an image model (credit cost shown per model), optionally enter a custom prompt, or leave the prompt blank to auto-build from character name and description. Your credit balance is displayed before generating.",
-          "The optional Image generation prompt field in Advanced settings can also steer avatar generation when set.",
+          "AI generation lets you pick an image model (credit cost shown per model), optionally enter a custom prompt, or leave the prompt blank to use the Image generation prompt from Advanced settings (or auto-build from name and description). {{variables}} in that prompt resolve at generate time with {{user}} as \"You\".",
+          "The optional Image generation prompt field in Advanced settings pre-fills the Generate tab when the inline prompt is empty.",
         ],
       },
       {

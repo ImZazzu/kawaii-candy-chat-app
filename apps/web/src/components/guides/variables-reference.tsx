@@ -58,8 +58,13 @@ export function VariablesReference() {
             {"{{user}}"} becomes &quot;You&quot; if no persona is selected.
           </li>
           <li>
-            Lorebook entry content is plain text and does not support template variables. All other
-            character form fields listed below do.
+            Lorebook entry title and content support template variables. Trigger keywords stay
+            literal—they are matched on stored text before substitution runs.
+          </li>
+          <li>
+            Nested tokens resolve in up to three passes: e.g. a field containing{" "}
+            {"{{char_personality}}"} inserts the stored personality text, and if that text contains{" "}
+            {"{{user}}"}, it resolves in the same substitution chain.
           </li>
         </ul>
         <p className="mt-4 text-sm text-muted-foreground">
@@ -71,6 +76,51 @@ export function VariablesReference() {
             Chat memory guide
           </Link>
         </p>
+      </section>
+
+      <section id="substitution-timing" className="scroll-mt-24">
+        <h2 className="text-xl font-semibold tracking-tight">When substitution runs</h2>
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border/50">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-b border-border/50 bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-medium">When</th>
+                <th className="px-4 py-3 font-medium">What gets substituted</th>
+                <th className="px-4 py-3 font-medium">{"{{user}}"} source</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40 text-muted-foreground">
+              <tr className="bg-background/40">
+                <td className="px-4 py-3">Each chat message send</td>
+                <td className="px-4 py-3">
+                  Personality, rules, description, examples, custom memory/prompt, world info,
+                  relationships, author notes, integrity, triggered lore, pinned facts (inject-time)
+                </td>
+                <td className="px-4 py-3">Active persona name</td>
+              </tr>
+              <tr className="bg-background/40">
+                <td className="px-4 py-3">Chat creation</td>
+                <td className="px-4 py-3">Opening messages, starting situation seed + snapshot</td>
+                <td className="px-4 py-3">Persona name, or &quot;You&quot; if none</td>
+              </tr>
+              <tr className="bg-background/40">
+                <td className="px-4 py-3">Character browse / create preview</td>
+                <td className="px-4 py-3">Description, personality, rules, examples on profile</td>
+                <td className="px-4 py-3">&quot;You&quot; preview fallback</td>
+              </tr>
+              <tr className="bg-background/40">
+                <td className="px-4 py-3">Avatar generation</td>
+                <td className="px-4 py-3">Image generation prompt / inline generate prompt</td>
+                <td className="px-4 py-3">&quot;You&quot; during create/edit</td>
+              </tr>
+              <tr className="bg-background/40">
+                <td className="px-4 py-3">Chat memory UI</td>
+                <td className="px-4 py-3">Opening setup snapshot; pinned memory display</td>
+                <td className="px-4 py-3">Persona name or &quot;You&quot;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section id="all-tokens" className="scroll-mt-24">
@@ -186,6 +236,10 @@ export function VariablesReference() {
           </li>
           <li>Unknown {"{{tokens}}"} are left unchanged in the text.</li>
           <li>Empty optional persona fields substitute as an empty string.</li>
+          <li>
+            Nested tokens resolve in up to three passes: {"{{char_personality}}"} inserts stored
+            personality text; if that text contains {"{{user}}"}, it resolves in the same chain.
+          </li>
         </ul>
       </section>
 

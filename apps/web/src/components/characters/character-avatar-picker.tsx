@@ -27,6 +27,9 @@ interface ImageModelOption {
 interface CharacterAvatarPickerProps {
   characterName: string;
   characterDescription: string;
+  characterSystemPrompt?: string;
+  characterRules?: string;
+  defaultImageGenPrompt?: string;
   currentImageUrl?: string | null;
   onFileChange: (file: File | null) => void;
 }
@@ -43,6 +46,9 @@ function base64ToFile(base64: string, contentType: string, filename: string): Fi
 export function CharacterAvatarPicker({
   characterName,
   characterDescription,
+  characterSystemPrompt = "",
+  characterRules = "",
+  defaultImageGenPrompt = "",
   currentImageUrl,
   onFileChange,
 }: CharacterAvatarPickerProps) {
@@ -55,6 +61,12 @@ export function CharacterAvatarPicker({
   const [prompt, setPrompt] = useState("");
   const [loadingModels, setLoadingModels] = useState(true);
   const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    if (!prompt.trim() && defaultImageGenPrompt.trim()) {
+      setPrompt(defaultImageGenPrompt.trim());
+    }
+  }, [defaultImageGenPrompt, prompt]);
 
   useEffect(() => {
     fetch("/api/image-models")
@@ -95,8 +107,11 @@ export function CharacterAvatarPicker({
         body: JSON.stringify({
           modelId: selectedModelId,
           prompt: prompt.trim() || undefined,
+          imageGenPrompt: !prompt.trim() ? defaultImageGenPrompt.trim() || undefined : undefined,
           name: characterName.trim() || undefined,
           description: characterDescription.trim() || undefined,
+          systemPrompt: characterSystemPrompt.trim() || undefined,
+          rules: characterRules.trim() || undefined,
         }),
       });
 
@@ -231,7 +246,7 @@ export function CharacterAvatarPicker({
                   id="avatar-prompt"
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Leave blank to auto-build from character name and description."
+                  placeholder="Leave blank to use the image generation prompt from Advanced settings, or auto-build from name and description."
                   rows={3}
                 />
               </div>

@@ -1,6 +1,12 @@
 export { PersonaRequiredError } from "./errors";
 export { buildVariableContext, buildFirstMessageVariableContext, type VariableContext } from "./context";
-export { substituteVariables, substituteOptionalText } from "./substitute";
+export { substituteVariables, substituteOptionalText, substituteVariablesDeep, substituteOptionalTextDeep } from "./substitute";
+export {
+  substituteCreatorText,
+  substituteCreatorOptionalText,
+  substituteTriggeredLore,
+  substitutePinnedContent,
+} from "./character-text";
 export {
   VARIABLE_DEFINITIONS,
   VARIABLE_GROUPS,

@@ -14,6 +14,7 @@ const ALL_FORM_FIELDS: VariableFormField[] = [
   "authorsNotes",
   "jailbreakResistance",
   "imageGenPrompt",
+  "lorebookEntry",
 ];
 
 export interface VariableDefinition {

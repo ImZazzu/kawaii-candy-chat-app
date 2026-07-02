@@ -8,8 +8,11 @@ import { prisma } from "@kawaii/db";
 const generateAvatarSchema = z.object({
   modelId: z.string().min(1),
   prompt: z.string().max(2000).optional(),
+  imageGenPrompt: z.string().max(2000).optional(),
   name: z.string().max(200).optional(),
   description: z.string().max(2000).optional(),
+  systemPrompt: z.string().max(8000).optional(),
+  rules: z.string().max(4000).optional(),
 });
 
 export async function POST(req: Request) {
@@ -27,8 +30,11 @@ export async function POST(req: Request) {
       userTier: user.subscriptionTier,
       modelOpenRouterId: body.modelId,
       prompt: body.prompt,
+      imageGenPrompt: body.imageGenPrompt,
       characterName: body.name,
       description: body.description,
+      systemPrompt: body.systemPrompt,
+      rules: body.rules,
     });
 
     return NextResponse.json({

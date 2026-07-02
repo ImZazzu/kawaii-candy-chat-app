@@ -21,6 +21,12 @@ import {
   getPlanEnvelopeAfterSafety,
   type PlanMemoryConfig,
 } from "../subscriptions/plan-memory";
+import type { VariableContext } from "../chat/variables";
+import {
+  substituteCreatorOptionalText,
+  substitutePinnedContent,
+  substituteTriggeredLore,
+} from "../chat/variables/character-text";
 
 export interface MaintainMemoryInput {
   conversationId: string;
@@ -138,6 +144,7 @@ export async function buildMemoryContextForSend(params: {
   characterId: string;
   userMessage: string;
   memoryConfig: PlanMemoryConfig;
+  variableContext: VariableContext;
   character: {
     worldInformation?: string | null;
     characterRelationships?: string | null;
@@ -158,11 +165,12 @@ export async function buildMemoryContextForSend(params: {
     params.conversationId
   );
 
-  const triggeredLore = matchLoreEntries(
+  const triggeredLoreRaw = matchLoreEntries(
     params.userMessage,
     (params.character.loreEntries ?? []) as CharacterLoreEntry[],
     params.memoryConfig.maxLorebookEntriesInjected
   );
+  const triggeredLore = substituteTriggeredLore(triggeredLoreRaw, params.variableContext);
 
   const retrievedMemories = await retrieveRelevantMemories(
     params.conversationId,
@@ -170,7 +178,7 @@ export async function buildMemoryContextForSend(params: {
     params.memoryConfig.maxRetrievedMemories
   );
 
-  const rankedPins = rankPinnedMemoriesForInjection(
+  const rankedPinsRaw = rankPinnedMemoriesForInjection(
     pinnedMemories.map((p) => ({
       id: p.id,
       category: p.category,
@@ -182,8 +190,24 @@ export async function buildMemoryContextForSend(params: {
     params.userMessage,
     params.memoryConfig.maxPinnedMemoriesInjected
   );
+  const rankedPins = substitutePinnedContent(rankedPinsRaw, params.variableContext);
 
-  const alwaysOn = getAlwaysOnCharacterContext(params.character);
+  const alwaysOnRaw = getAlwaysOnCharacterContext(params.character);
+  const alwaysOn = {
+    worldInformation: substituteCreatorOptionalText(
+      alwaysOnRaw.worldInformation,
+      params.variableContext
+    ),
+    characterRelationships: substituteCreatorOptionalText(
+      alwaysOnRaw.characterRelationships,
+      params.variableContext
+    ),
+    authorsNotes: substituteCreatorOptionalText(alwaysOnRaw.authorsNotes, params.variableContext),
+    jailbreakResistance: substituteCreatorOptionalText(
+      alwaysOnRaw.jailbreakResistance,
+      params.variableContext
+    ),
+  };
 
   const context = {
     worldState: (memoryState?.worldState as WorldState | null) ?? null,

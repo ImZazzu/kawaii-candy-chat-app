@@ -18,6 +18,23 @@ import { normalizeUserTier } from "../subscriptions/plans";
 
 export { PinnedMemoryStorageLimitError };
 
+export interface MemorySubstitutionContext {
+  character: {
+    name: string;
+    description: string | null;
+    systemPrompt: string;
+    rules: string;
+  };
+  persona: {
+    name: string;
+    appearance: string;
+    personality: string;
+    background: string | null;
+    speakingStyle: string | null;
+    pronouns: string | null;
+  } | null;
+}
+
 export async function getConversationMemoryForUser(conversationId: string, userId: string) {
   const conversation = await prisma.conversation.findFirst({
     where: { id: conversationId, userId },
@@ -27,6 +44,24 @@ export async function getConversationMemoryForUser(conversationId: string, userI
       characterId: true,
       startingSituationSnapshot: true,
       contextSeededAt: true,
+      character: {
+        select: {
+          name: true,
+          description: true,
+          systemPrompt: true,
+          rules: true,
+        },
+      },
+      persona: {
+        select: {
+          name: true,
+          appearance: true,
+          personality: true,
+          background: true,
+          speakingStyle: true,
+          pronouns: true,
+        },
+      },
     },
   });
   if (!conversation) throw new Error("Conversation not found");
@@ -34,11 +69,22 @@ export async function getConversationMemoryForUser(conversationId: string, userI
   const { memoryState, pinnedMemories, timelineEvents, characterMemory } =
     await getFullConversationMemory(conversationId);
 
+  const substitutionContext: MemorySubstitutionContext = {
+    character: {
+      name: conversation.character.name,
+      description: conversation.character.description,
+      systemPrompt: conversation.character.systemPrompt,
+      rules: conversation.character.rules,
+    },
+    persona: conversation.persona,
+  };
+
   return {
     conversationId,
     customMemory: conversation.customMemory,
     startingSituationSnapshot: conversation.startingSituationSnapshot,
     contextSeededAt: conversation.contextSeededAt?.toISOString() ?? null,
+    substitutionContext,
     memoryState: memoryState
       ? {
           rollingSummary: memoryState.rollingSummary,

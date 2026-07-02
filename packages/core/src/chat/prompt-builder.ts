@@ -4,10 +4,10 @@ import type { UserPersonaPromptInput } from "../persona/prompt";
 import { buildUserPersonaPromptSection } from "../persona/prompt";
 import { parseExampleDialogues, parseExampleDialoguesWithVariables } from "./parse-example-dialogues";
 import {
-  substituteOptionalText,
-  substituteVariables,
-  type VariableContext,
-} from "./variables";
+  substituteCreatorOptionalText,
+  substituteCreatorText,
+} from "./variables/character-text";
+import type { VariableContext } from "./variables";
 import type { AllocatedMemoryPrompt } from "../memory/types";
 import { buildMemoryPromptSections } from "../memory/prompt-sections";
 
@@ -57,7 +57,7 @@ export function buildSystemPromptText({
 
   let personaSection = buildUserPersonaPromptSection(userPersona);
   if (personaSection && variableContext) {
-    personaSection = substituteVariables(personaSection, variableContext);
+    personaSection = substituteCreatorText(personaSection, variableContext);
   }
   if (personaSection) {
     sections.push("", personaSection);
@@ -65,19 +65,19 @@ export function buildSystemPromptText({
 
   const characterName = character.name.trim();
   const description = variableContext
-    ? substituteOptionalText(character.description, variableContext)?.trim() || "—"
+    ? substituteCreatorOptionalText(character.description, variableContext)?.trim() || "—"
     : character.description?.trim() || "—";
   const personality = variableContext
-    ? substituteVariables(character.systemPrompt, variableContext).trim()
+    ? substituteCreatorText(character.systemPrompt, variableContext).trim()
     : character.systemPrompt.trim();
   const rules = variableContext
-    ? substituteVariables(character.rules, variableContext).trim()
+    ? substituteCreatorText(character.rules, variableContext).trim()
     : character.rules.trim();
   const memory = variableContext
-    ? substituteOptionalText(customMemory, variableContext)?.trim()
+    ? substituteCreatorOptionalText(customMemory, variableContext)?.trim()
     : customMemory?.trim();
   const prompt = variableContext
-    ? substituteOptionalText(customPrompt, variableContext)?.trim()
+    ? substituteCreatorOptionalText(customPrompt, variableContext)?.trim()
     : customPrompt?.trim();
 
   sections.push("", "[CHARACTER]", `Name: ${characterName}`);

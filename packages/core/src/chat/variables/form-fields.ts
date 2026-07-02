@@ -12,7 +12,8 @@ export type VariableFormField =
   | "characterRelationships"
   | "authorsNotes"
   | "jailbreakResistance"
-  | "imageGenPrompt";
+  | "imageGenPrompt"
+  | "lorebookEntry";
 
 export type ChatSettingsVariableField = "customMemory" | "customPrompt";
 
@@ -28,6 +29,7 @@ export const CHARACTER_FORM_VARIABLE_FIELDS: VariableFormField[] = [
   "authorsNotes",
   "jailbreakResistance",
   "imageGenPrompt",
+  "lorebookEntry",
 ];
 
 export const CHAT_SETTINGS_VARIABLE_FIELDS: ChatSettingsVariableField[] = [
@@ -47,6 +49,7 @@ export const VARIABLE_FORM_FIELD_LABELS: Record<VariableFormField, string> = {
   authorsNotes: "Author's notes",
   jailbreakResistance: "Jailbreak resistance",
   imageGenPrompt: "Image generation prompt",
+  lorebookEntry: "Lorebook entry (title & content)",
 };
 
 export const CHAT_SETTINGS_FIELD_LABELS: Record<ChatSettingsVariableField, string> = {

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { resolveImageModelForUser } from "../admin/models/service";
 import { generateImage } from "../ai-gateway/openrouter-images";
+import { buildFirstMessageVariableContext } from "../chat/variables/context";
+import { substituteCreatorText } from "../chat/variables/character-text";
 import { CREDIT_TRANSACTION_TYPES } from "../credits/constants";
 import { deductCredits, getBalance } from "../credits/credit-service";
 import { normalizeUserTier } from "../subscriptions/plans";
@@ -11,8 +13,11 @@ export interface GenerateCharacterAvatarInput {
   userTier: string;
   modelOpenRouterId: string;
   prompt?: string;
+  imageGenPrompt?: string;
   characterName?: string;
   description?: string;
+  systemPrompt?: string;
+  rules?: string;
 }
 
 export interface GenerateCharacterAvatarResult {
@@ -24,8 +29,19 @@ export interface GenerateCharacterAvatarResult {
 }
 
 function buildAvatarPrompt(input: GenerateCharacterAvatarInput): string {
-  if (input.prompt?.trim()) {
-    return input.prompt.trim();
+  const variableContext = buildFirstMessageVariableContext(
+    {
+      name: input.characterName?.trim() || "character",
+      description: input.description ?? null,
+      systemPrompt: input.systemPrompt?.trim() ?? "",
+      rules: input.rules?.trim() ?? "",
+    },
+    null
+  );
+
+  const customPrompt = input.prompt?.trim() || input.imageGenPrompt?.trim();
+  if (customPrompt) {
+    return substituteCreatorText(customPrompt, variableContext);
   }
 
   const name = input.characterName?.trim() || "character";

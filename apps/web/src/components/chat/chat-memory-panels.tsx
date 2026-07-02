@@ -1,6 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  buildFirstMessageVariableContext,
+  substituteCreatorText,
+} from "@kawaii/core/chat/variables";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,9 +45,27 @@ interface WorldState {
   plotThreads?: string[] | null;
 }
 
+interface MemorySubstitutionContext {
+  character: {
+    name: string;
+    description: string | null;
+    systemPrompt: string;
+    rules: string;
+  };
+  persona: {
+    name: string;
+    appearance: string;
+    personality: string;
+    background: string | null;
+    speakingStyle: string | null;
+    pronouns: string | null;
+  } | null;
+}
+
 interface MemoryData {
   startingSituationSnapshot?: string | null;
   contextSeededAt?: string | null;
+  substitutionContext?: MemorySubstitutionContext | null;
   memoryState: {
     rollingSummary: string | null;
     worldState: WorldState | null;
@@ -150,6 +172,23 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
     } finally {
       setSaving(false);
     }
+  }
+
+  const variableContext = useMemo(() => {
+    if (!memory?.substitutionContext) return null;
+    const { character, persona } = memory.substitutionContext;
+    return buildFirstMessageVariableContext(character, persona);
+  }, [memory?.substitutionContext]);
+
+  const displayStartingSituation = useMemo(() => {
+    if (!memory?.startingSituationSnapshot) return null;
+    if (!variableContext) return memory.startingSituationSnapshot;
+    return substituteCreatorText(memory.startingSituationSnapshot, variableContext);
+  }, [memory?.startingSituationSnapshot, variableContext]);
+
+  function displayPinnedContent(content: string): string {
+    if (!variableContext) return content;
+    return substituteCreatorText(content, variableContext);
   }
 
   if (loading && !memory) {
@@ -273,7 +312,7 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
           </AccordionContent>
         </AccordionItem>
 
-        {memory.startingSituationSnapshot ? (
+        {displayStartingSituation ? (
           <AccordionItem value="opening-setup" className="border-none">
             <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
               Opening setup (reference)
@@ -281,12 +320,12 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
             <AccordionContent className="pb-4">
               <Textarea
                 readOnly
-                value={memory.startingSituationSnapshot}
+                value={displayStartingSituation}
                 rows={4}
                 className="text-sm text-muted-foreground"
               />
               <p className="mt-2 text-xs text-muted-foreground">
-                Creator starting situation copied at chat creation. Not re-injected each message.
+                Opening scene used when this chat was created. Not re-injected each message.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -315,7 +354,7 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
                       {item.source}
                     </Badge>
                   </div>
-                  <p>{item.content}</p>
+                  <p>{displayPinnedContent(item.content)}</p>
                 </div>
               ))
             )}

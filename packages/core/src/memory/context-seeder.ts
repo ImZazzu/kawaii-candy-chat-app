@@ -1,7 +1,12 @@
 import { prisma } from "@kawaii/db";
 import { Prisma } from "@prisma/client";
 import { completeChat } from "../ai-gateway/openrouter-client";
-import { buildVariableContext, substituteOptionalText } from "../chat/variables";
+import { buildVariableContext } from "../chat/variables";
+import {
+  substituteCreatorOptionalText,
+  substituteCreatorText,
+  substituteTriggeredLore,
+} from "../chat/variables/character-text";
 import type { UserPersonaPromptInput } from "../persona/prompt";
 import { getMemoryPlatformConfig } from "./config";
 import { matchLoreEntries } from "./lore-matcher";
@@ -51,14 +56,8 @@ export interface SeedConversationContextInput {
   openingMessagesText: string;
 }
 
-export async function seedConversationContext(input: SeedConversationContextInput): Promise<boolean> {
-  const config = await getMemoryPlatformConfig();
-  if (!config.memoryExtractionEnabled) {
-    await markConversationSeeded(input.conversationId, input.character.startingSituation);
-    return false;
-  }
-
-  const variableContext = buildVariableContext({
+function buildSeedVariableContext(input: SeedConversationContextInput) {
+  return buildVariableContext({
     character: {
       name: input.character.name,
       description: input.character.description,
@@ -67,32 +66,45 @@ export async function seedConversationContext(input: SeedConversationContextInpu
     },
     persona: input.persona,
   });
+}
 
+export async function seedConversationContext(input: SeedConversationContextInput): Promise<boolean> {
+  const variableContext = buildSeedVariableContext(input);
   const startingSituation =
-    substituteOptionalText(input.character.startingSituation ?? "", variableContext)?.trim() || "";
+    substituteCreatorOptionalText(input.character.startingSituation ?? "", variableContext)?.trim() ||
+    "";
+
+  const config = await getMemoryPlatformConfig();
+  if (!config.memoryExtractionEnabled) {
+    await markConversationSeeded(input.conversationId, startingSituation);
+    return false;
+  }
 
   const matchText = [startingSituation, input.openingMessagesText].filter(Boolean).join("\n");
-  const matchedLore = matchLoreEntries(
-    matchText,
-    input.character.loreEntries ?? [],
-    5
-  );
+  const matchedLoreRaw = matchLoreEntries(matchText, input.character.loreEntries ?? [], 5);
+  const matchedLore = substituteTriggeredLore(matchedLoreRaw, variableContext);
+
+  const personality = substituteCreatorText(input.character.systemPrompt, variableContext);
+  const rules = input.character.rules
+    ? substituteCreatorText(input.character.rules, variableContext)
+    : "";
+  const worldInformation = input.character.worldInformation
+    ? substituteCreatorText(input.character.worldInformation, variableContext)
+    : "";
 
   const userContent = [
     "Character name:",
     input.character.name,
     "",
     "Description:",
-    input.character.description ?? "—",
+    substituteCreatorOptionalText(input.character.description, variableContext)?.trim() || "—",
     "",
     "Personality:",
-    input.character.systemPrompt,
+    personality,
     "",
-    input.character.rules ? `Rules:\n${input.character.rules}` : "",
+    rules ? `Rules:\n${rules}` : "",
     "",
-    input.character.worldInformation
-      ? `World information (stable):\n${input.character.worldInformation}`
-      : "",
+    worldInformation ? `World information (stable):\n${worldInformation}` : "",
     "",
     startingSituation ? `Starting situation:\n${startingSituation}` : "Starting situation: (none)",
     "",
@@ -126,11 +138,11 @@ export async function seedConversationContext(input: SeedConversationContextInpu
     };
 
     await applyExtractionResult(input.conversationId, input.characterId, seedResult);
-    await markConversationSeeded(input.conversationId, input.character.startingSituation);
+    await markConversationSeeded(input.conversationId, startingSituation);
     return true;
   } catch (err) {
     console.error("[memory] seedConversationContext failed:", err);
-    await markConversationSeeded(input.conversationId, input.character.startingSituation);
+    await markConversationSeeded(input.conversationId, startingSituation);
     return false;
   }
 }
@@ -192,8 +204,7 @@ export async function reseedConversationContext(conversationId: string, userId: 
       description: conversation.character.description,
       systemPrompt: conversation.character.systemPrompt,
       rules: conversation.character.rules,
-      startingSituation:
-        conversation.startingSituationSnapshot ?? conversation.character.startingSituation,
+      startingSituation: conversation.character.startingSituation,
       worldInformation: conversation.character.worldInformation,
       loreEntries: conversation.character.loreEntries,
     },

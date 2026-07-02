@@ -1,5 +1,9 @@
 import { test, expect } from "vitest";
-import { substituteVariables } from "@kawaii/core/chat/variables/substitute";
+import {
+  substituteVariables,
+  substituteVariablesDeep,
+} from "@kawaii/core/chat/variables/substitute";
+import { substituteCreatorText } from "@kawaii/core/chat/variables/character-text";
 
 const context = {
   char: "Luna",
@@ -44,4 +48,20 @@ test("replaces empty optional fields with empty string", () => {
 
 test("returns empty string unchanged", () => {
   expect(substituteVariables("", context)).toBe("");
+});
+
+test("substituteVariablesDeep resolves nested char_personality tokens", () => {
+  const nestedContext = {
+    ...context,
+    char_personality: "You are {{char}}, always greet {{user}}.",
+  };
+  const text = "Rule: {{char_personality}}";
+  expect(substituteCreatorText(text, nestedContext)).toBe(
+    "Rule: You are Luna, always greet Kai Morgan."
+  );
+});
+
+test("substituteVariablesDeep stops after maxPasses", () => {
+  const cyclic = { loop: "{{loop}}" };
+  expect(substituteVariablesDeep("{{loop}}", cyclic, 2)).toBe("{{loop}}");
 });

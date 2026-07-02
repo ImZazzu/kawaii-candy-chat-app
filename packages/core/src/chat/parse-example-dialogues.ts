@@ -1,5 +1,5 @@
 import { InferenceMessage } from "../ai-gateway/types";
-import { substituteVariables, type VariableContext } from "./variables";
+import { substituteCreatorText, type VariableContext } from "./variables";
 
 const MAX_EXAMPLE_TURNS = 6;
 const MAX_OPENING_MESSAGES = 10;
@@ -89,7 +89,7 @@ export function parseOpeningMessagesWithVariables(
 ): InferenceMessage[] {
   return parseOpeningMessages(raw).map((message) => ({
     ...message,
-    content: substituteVariables(message.content, context),
+    content: substituteCreatorText(message.content, context),
   }));
 }
 
@@ -99,6 +99,6 @@ export function parseExampleDialoguesWithVariables(
 ): InferenceMessage[] {
   return parseExampleDialogues(raw).map((message) => ({
     ...message,
-    content: substituteVariables(message.content, context),
+    content: substituteCreatorText(message.content, context),
   }));
 }
