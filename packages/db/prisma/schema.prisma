@@ -60,7 +60,7 @@ model Character {
   rules                  String   @default("")
   exampleDialogues       String   @default("")
   firstMessages          String   @default("")
-  scenario               String?  @db.Text
+  startingSituation      String?  @map("starting_situation") @db.Text
   worldInformation       String?  @db.Text
   characterRelationships String?  @db.Text
   memorySettings         Json?
@@ -99,6 +99,8 @@ model Conversation {
   maxTokens       Int?
   topP            Float?
   personaId       String?
+  startingSituationSnapshot String?  @map("starting_situation_snapshot") @db.Text
+  contextSeededAt DateTime? @map("context_seeded_at")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -209,39 +211,54 @@ enum AiModelKind {
 }
 
 model AiModel {
-  id           String      @id @default(cuid())
-  openRouterId String      @unique
-  name         String
-  modelKind    AiModelKind @default(chat)
-  requiredTier String      @default("free")
-  creditCost   Int         @default(0)
-  isActive     Boolean     @default(true)
-  sortOrder    Int         @default(0)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id                  String      @id @default(cuid())
+  openRouterId        String      @unique
+  name                String
+  modelKind           AiModelKind @default(chat)
+  requiredTier        String      @default("free")
+  creditCost          Int         @default(0)
+  contextWindowTokens Int?        @map("context_window_tokens")
+  isActive            Boolean     @default(true)
+  sortOrder           Int         @default(0)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
   @@map("ai_models")
 }
 
 model SubscriptionPlan {
-  id              String   @id @default(cuid())
-  slug            String   @unique
-  name            String
-  description     String?
-  level           Int      @default(0)
-  priceCents      Int?
-  billingInterval String?
-  stripeProductId String?
-  stripePriceId   String?  @unique
-  isDefault       Boolean  @default(false)
-  isActive        Boolean  @default(true)
-  sortOrder          Int      @default(0)
-  maxContextTokens   Int      @default(6000)
-  maxMessagesPerDay  Int      @default(0)
-  featureBullets     String[] @default([])
-  creditsIncluded    Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                         String   @id @default(cuid())
+  slug                       String   @unique
+  name                       String
+  description                String?
+  level                      Int      @default(0)
+  priceCents                 Int?
+  billingInterval            String?
+  stripeProductId            String?
+  stripePriceId              String?  @unique
+  isDefault                  Boolean  @default(false)
+  isActive                   Boolean  @default(true)
+  sortOrder                  Int      @default(0)
+  maxContextTokens           Int      @default(6000)
+  memoryBudgetTokens         Int      @default(8000) @map("memory_budget_tokens")
+  recentMessageTokenBudget   Int      @default(3000) @map("recent_message_token_budget")
+  summaryTokenBudget         Int      @default(1000) @map("summary_token_budget")
+  lorebookTokenBudget        Int      @default(750) @map("lorebook_token_budget")
+  retrievedMemoryTokenBudget Int      @default(750) @map("retrieved_memory_token_budget")
+  pinnedMemoryTokenBudget    Int      @default(500) @map("pinned_memory_token_budget")
+  currentContextTokenBudget  Int      @default(750) @map("current_context_token_budget")
+  maxLorebookEntriesInjected Int      @default(1) @map("max_lorebook_entries_injected")
+  maxRetrievedMemories       Int      @default(1) @map("max_retrieved_memories")
+  maxPinnedMemoriesStored    Int      @default(25) @map("max_pinned_memories_stored")
+  maxPinnedMemoriesInjected  Int      @default(5) @map("max_pinned_memories_injected")
+  autoMemoryExtractionLevel  String   @default("basic") @map("auto_memory_extraction_level")
+  memoryDepthName            String?  @map("memory_depth_name")
+  memoryDepthDescription     String?  @map("memory_depth_description") @db.Text
+  maxMessagesPerDay          Int      @default(0)
+  featureBullets             String[] @default([])
+  creditsIncluded            Int      @default(0)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
 
   @@map("subscription_plans")
 }

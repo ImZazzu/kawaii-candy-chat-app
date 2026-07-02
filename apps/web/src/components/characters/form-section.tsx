@@ -10,6 +10,7 @@ interface FormSectionProps {
   guideLabel?: string;
   children: React.ReactNode;
   className?: string;
+  variant?: "default" | "plain";
 }
 
 export function FormSection({
@@ -19,9 +20,10 @@ export function FormSection({
   guideLabel,
   children,
   className,
+  variant = "default",
 }: FormSectionProps) {
-  return (
-    <GlowCard className={cn("p-6", className)}>
+  const content = (
+    <>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground">{title}</h2>
@@ -40,6 +42,16 @@ export function FormSection({
         ) : null}
       </div>
       <div className="space-y-4">{children}</div>
-    </GlowCard>
+    </>
   );
+
+  if (variant === "plain") {
+    return (
+      <section className={cn("rounded-xl border border-border/50 bg-card/40 p-6", className)}>
+        {content}
+      </section>
+    );
+  }
+
+  return <GlowCard className={cn("p-6", className)}>{content}</GlowCard>;
 }

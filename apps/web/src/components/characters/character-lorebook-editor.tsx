@@ -38,7 +38,7 @@ interface CharacterLorebookEditorProps {
     name: string;
     description: string;
     systemPrompt: string;
-    scenario: string;
+    startingSituation: string;
     rules: string;
   };
 }

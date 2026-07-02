@@ -20,6 +20,7 @@ export interface AdminModel {
   modelKind: AdminModelKind;
   requiredTier: string;
   creditCost: number;
+  contextWindowTokens: number | null;
   isActive: boolean;
   sortOrder: number;
 }
@@ -134,6 +135,16 @@ export function ModelsTable({
         meta={[
           { label: "Plan", value: model.requiredTier },
           { label: "Priority", value: model.sortOrder },
+          ...(model.modelKind === "chat"
+            ? [
+                {
+                  label: "Context window",
+                  value: model.contextWindowTokens
+                    ? model.contextWindowTokens.toLocaleString()
+                    : "Default (8k)",
+                },
+              ]
+            : []),
           ...(model.modelKind === "image"
             ? [{ label: "Credit cost", value: model.creditCost }]
             : []),
@@ -146,6 +157,23 @@ export function ModelsTable({
               options={planOptions.map((plan) => ({ value: plan.slug, label: plan.name }))}
               triggerClassName="min-w-[6rem] text-xs"
             />
+            {model.modelKind === "chat" ? (
+              <Input
+                type="number"
+                min={1}
+                placeholder="8k default"
+                value={model.contextWindowTokens ?? ""}
+                onChange={(e) =>
+                  updateModel(model.id, {
+                    contextWindowTokens: e.target.value
+                      ? parseInt(e.target.value, 10) || null
+                      : null,
+                  })
+                }
+                className="h-8 w-28 text-xs"
+                aria-label="Context window tokens"
+              />
+            ) : null}
             {model.modelKind === "image" ? (
               <Input
                 type="number"

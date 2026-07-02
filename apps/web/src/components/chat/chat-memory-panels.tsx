@@ -35,12 +35,15 @@ interface TimelineEvent {
 interface WorldState {
   location?: string | null;
   timeOfDay?: string | null;
+  charactersPresent?: string[] | null;
   mood?: string | null;
   activeGoal?: string | null;
   plotThreads?: string[] | null;
 }
 
 interface MemoryData {
+  startingSituationSnapshot?: string | null;
+  contextSeededAt?: string | null;
   memoryState: {
     rollingSummary: string | null;
     worldState: WorldState | null;
@@ -101,7 +104,9 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
     if (open) void loadMemory();
   }, [open, loadMemory]);
 
-  async function handleRebuild(action: "rebuild" | "reset" | "migrate_custom") {
+  async function handleRebuild(
+    action: "rebuild" | "reset" | "migrate_custom" | "reseed_context"
+  ) {
     setSaving(true);
     try {
       const res = await fetch(`/api/chats/${conversationId}/memory/rebuild`, {
@@ -117,7 +122,9 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
           ? "Auto memory cleared"
           : action === "migrate_custom"
             ? "Custom memory migrated"
-            : "Memory rebuilt"
+            : action === "reseed_context"
+              ? "Current context reseeded from opening setup"
+              : "Memory rebuilt"
       );
     } catch (err) {
       toastApiError(err, "Memory action failed");
@@ -137,9 +144,9 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
       setMemory(data);
-      toast.success("World state updated");
+      toast.success("Current context updated");
     } catch (err) {
-      toastApiError(err, "Failed to save world state");
+      toastApiError(err, "Failed to save current context");
     } finally {
       setSaving(false);
     }
@@ -152,6 +159,7 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
   if (!memory) return null;
 
   const world = memory.memoryState?.worldState ?? {};
+  const charMem = memory.characterMemory;
 
   return (
     <div className="space-y-4">
@@ -161,6 +169,9 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
           {memory.health.pinnedCount} pinned facts · {memory.health.timelineCount} timeline events ·
           summary {memory.health.summaryLength} chars · updated{" "}
           {formatRelativeTime(memory.health.lastExtractedAt)}
+          {memory.contextSeededAt
+            ? ` · context seeded ${formatRelativeTime(memory.contextSeededAt)}`
+            : ""}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button
@@ -171,6 +182,15 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
             onClick={() => handleRebuild("rebuild")}
           >
             Rebuild summary
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => handleRebuild("reseed_context")}
+          >
+            Reseed current context
           </Button>
           <Button
             type="button"
@@ -194,11 +214,15 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
       </div>
 
       <Accordion className="rounded-lg border border-border/50 px-4">
-        <AccordionItem value="world" className="border-none">
+        <AccordionItem value="context" className="border-none">
           <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
-            World state
+            Current context
           </AccordionTrigger>
           <AccordionContent className="space-y-3 pb-4">
+            <p className="text-xs text-muted-foreground">
+              Live scene and character state merged into the AI prompt each message. Updates
+              automatically after replies; edit fields below to override.
+            </p>
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label>Location</Label>
@@ -230,8 +254,43 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
                 />
               </div>
             </div>
+            {charMem?.relationship || charMem?.emotionalState ? (
+              <div className="space-y-1 rounded-md border border-border/40 bg-background/50 p-2 text-sm">
+                {charMem.relationship ? (
+                  <p>
+                    <span className="text-muted-foreground">Relationship:</span>{" "}
+                    {charMem.relationship}
+                  </p>
+                ) : null}
+                {charMem.emotionalState ? (
+                  <p>
+                    <span className="text-muted-foreground">Emotional state:</span>{" "}
+                    {charMem.emotionalState}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </AccordionContent>
         </AccordionItem>
+
+        {memory.startingSituationSnapshot ? (
+          <AccordionItem value="opening-setup" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Opening setup (reference)
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <Textarea
+                readOnly
+                value={memory.startingSituationSnapshot}
+                rows={4}
+                className="text-sm text-muted-foreground"
+              />
+              <p className="mt-2 text-xs text-muted-foreground">
+                Creator starting situation copied at chat creation. Not re-injected each message.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
 
         <AccordionItem value="pinned" className="border-none">
           <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
@@ -282,39 +341,25 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem value="character" className="border-none">
-          <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
-            Character memory
-          </AccordionTrigger>
-          <AccordionContent className="space-y-2 pb-4 text-sm">
-            {memory.characterMemory ? (
-              <>
-                {memory.characterMemory.relationship ? (
-                  <p>
-                    <span className="text-muted-foreground">Relationship:</span>{" "}
-                    {memory.characterMemory.relationship}
-                  </p>
-                ) : null}
-                {memory.characterMemory.emotionalState ? (
-                  <p>
-                    <span className="text-muted-foreground">Emotional state:</span>{" "}
-                    {memory.characterMemory.emotionalState}
-                  </p>
-                ) : null}
-                {memory.characterMemory.experiences ? (
-                  <p>
-                    <span className="text-muted-foreground">Experiences:</span>{" "}
-                    {memory.characterMemory.experiences}
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Relationship and emotional context builds as you roleplay.
-              </p>
-            )}
-          </AccordionContent>
-        </AccordionItem>
+        {charMem?.experiences || charMem?.speechNotes ? (
+          <AccordionItem value="character" className="border-none">
+            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
+              Character memory details
+            </AccordionTrigger>
+            <AccordionContent className="space-y-2 pb-4 text-sm">
+              {charMem.speechNotes ? (
+                <p>
+                  <span className="text-muted-foreground">Speech notes:</span> {charMem.speechNotes}
+                </p>
+              ) : null}
+              {charMem.experiences ? (
+                <p>
+                  <span className="text-muted-foreground">Experiences:</span> {charMem.experiences}
+                </p>
+              ) : null}
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
 
         {memory.memoryState?.rollingSummary ? (
           <AccordionItem value="summary" className="border-none">

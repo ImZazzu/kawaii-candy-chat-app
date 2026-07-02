@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PersonaRequiredError } from "../chat/variables";
+import { PinnedMemoryStorageLimitError } from "../memory/repository";
 
 export const idParamSchema = z.string().cuid();
 
@@ -13,6 +14,10 @@ export function handleServiceError(err: unknown): { error: string; status: numbe
   }
 
   if (err instanceof PersonaRequiredError) {
+    return { error: err.message, status: 403 };
+  }
+
+  if (err instanceof PinnedMemoryStorageLimitError) {
     return { error: err.message, status: 403 };
   }
 

@@ -3,10 +3,6 @@ import type { AllocatedMemoryPrompt } from "./types";
 export function buildMemoryPromptSections(allocated: AllocatedMemoryPrompt): string[] {
   const sections: string[] = [];
 
-  if (allocated.scenarioText?.trim()) {
-    sections.push("", "[Scenario]", allocated.scenarioText.trim());
-  }
-
   if (allocated.worldInformationText?.trim()) {
     sections.push("", "[World Information]", allocated.worldInformationText.trim());
   }
@@ -23,8 +19,12 @@ export function buildMemoryPromptSections(allocated: AllocatedMemoryPrompt): str
     sections.push("", "[Character Integrity]", allocated.jailbreakResistanceText.trim());
   }
 
-  if (allocated.worldStateText?.trim()) {
-    sections.push("", "[Current World State]", allocated.worldStateText.trim());
+  if (allocated.triggeredLoreText?.trim()) {
+    sections.push("", "[Triggered Lore]", allocated.triggeredLoreText.trim());
+  }
+
+  if (allocated.currentContextText?.trim()) {
+    sections.push("", "[Current Context]", allocated.currentContextText.trim());
   }
 
   if (allocated.pinnedMemoriesText?.trim()) {
@@ -36,12 +36,8 @@ export function buildMemoryPromptSections(allocated: AllocatedMemoryPrompt): str
     );
   }
 
-  if (allocated.characterMemoryText?.trim()) {
-    sections.push("", "[Character Memory]", allocated.characterMemoryText.trim());
-  }
-
-  if (allocated.triggeredLoreText?.trim()) {
-    sections.push("", "[Triggered Lore]", allocated.triggeredLoreText.trim());
+  if (allocated.rollingSummaryText?.trim()) {
+    sections.push("", "[Conversation Summary]", allocated.rollingSummaryText.trim());
   }
 
   if (allocated.retrievedMemoriesText?.trim()) {
@@ -51,10 +47,6 @@ export function buildMemoryPromptSections(allocated: AllocatedMemoryPrompt): str
       "Context recalled because it may relate to the latest message:",
       allocated.retrievedMemoriesText.trim()
     );
-  }
-
-  if (allocated.rollingSummaryText?.trim()) {
-    sections.push("", "[Conversation Summary]", allocated.rollingSummaryText.trim());
   }
 
   return sections;

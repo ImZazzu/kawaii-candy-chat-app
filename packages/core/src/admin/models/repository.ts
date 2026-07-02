@@ -28,6 +28,7 @@ export function createModel(data: {
   modelKind?: AiModelKind;
   requiredTier: string;
   creditCost?: number;
+  contextWindowTokens?: number | null;
   isActive?: boolean;
   sortOrder?: number;
 }) {
@@ -41,6 +42,7 @@ export function updateModel(
     modelKind: AiModelKind;
     requiredTier: string;
     creditCost: number;
+    contextWindowTokens: number | null;
     isActive: boolean;
     sortOrder: number;
   }>

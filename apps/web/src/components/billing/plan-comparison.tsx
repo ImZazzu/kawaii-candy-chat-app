@@ -16,6 +16,9 @@ export interface BillingPlan {
   priceCents: number | null;
   billingInterval: string | null;
   maxContextTokens: number;
+  memoryBudgetTokens?: number;
+  memoryDepthName?: string | null;
+  memoryDepthDescription?: string | null;
   maxMessagesPerDay: number;
   featureBullets: string[];
   creditsIncluded: number;
@@ -60,6 +63,9 @@ export function PlanComparison({
             name: plan.name,
             level: plan.level,
             maxContextTokens: plan.maxContextTokens,
+            memoryBudgetTokens: plan.memoryBudgetTokens ?? plan.maxContextTokens,
+            memoryDepthName: plan.memoryDepthName,
+            memoryDepthDescription: plan.memoryDepthDescription,
             maxMessagesPerDay: plan.maxMessagesPerDay,
             featureBullets: plan.featureBullets,
           },

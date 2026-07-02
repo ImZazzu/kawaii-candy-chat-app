@@ -8,7 +8,7 @@ const ALL_FORM_FIELDS: VariableFormField[] = [
   "rules",
   "exampleDialogues",
   "firstMessages",
-  "scenario",
+  "startingSituation",
   "worldInformation",
   "characterRelationships",
   "authorsNotes",

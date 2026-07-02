@@ -13,6 +13,27 @@ const slugSchema = z
 
 const featureBulletsSchema = z.array(z.string().min(1).max(200)).max(10).optional();
 
+const tokenBudgetSchema = z.number().int().min(1).max(MAX_CONTEXT_TOKENS_CAP);
+
+const extractionLevelSchema = z.enum(["none", "basic", "standard", "advanced"]);
+
+const memoryDepthFieldsSchema = {
+  memoryBudgetTokens: tokenBudgetSchema.optional(),
+  recentMessageTokenBudget: tokenBudgetSchema.optional(),
+  summaryTokenBudget: tokenBudgetSchema.optional(),
+  lorebookTokenBudget: tokenBudgetSchema.optional(),
+  retrievedMemoryTokenBudget: tokenBudgetSchema.optional(),
+  pinnedMemoryTokenBudget: tokenBudgetSchema.optional(),
+  currentContextTokenBudget: tokenBudgetSchema.optional(),
+  maxLorebookEntriesInjected: z.number().int().min(0).max(100).optional(),
+  maxRetrievedMemories: z.number().int().min(0).max(100).optional(),
+  maxPinnedMemoriesStored: z.number().int().min(0).max(10_000).optional(),
+  maxPinnedMemoriesInjected: z.number().int().min(0).max(10_000).optional(),
+  autoMemoryExtractionLevel: extractionLevelSchema.optional(),
+  memoryDepthName: z.string().max(100).nullable().optional(),
+  memoryDepthDescription: z.string().max(500).nullable().optional(),
+};
+
 const createPlanSchema = z.object({
   slug: slugSchema,
   name: z.string().min(1).max(100),
@@ -24,10 +45,11 @@ const createPlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
-  maxContextTokens: z.number().int().min(1).max(MAX_CONTEXT_TOKENS_CAP).optional(),
+  maxContextTokens: tokenBudgetSchema.optional(),
   maxMessagesPerDay: z.number().int().min(0).max(1_000_000).optional(),
   featureBullets: featureBulletsSchema,
   creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
+  ...memoryDepthFieldsSchema,
 });
 
 const updatePlanSchema = z.object({
@@ -40,14 +62,27 @@ const updatePlanSchema = z.object({
   stripePriceId: z.string().max(200).nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
-  maxContextTokens: z.number().int().min(1).max(MAX_CONTEXT_TOKENS_CAP).optional(),
+  maxContextTokens: tokenBudgetSchema.optional(),
   maxMessagesPerDay: z.number().int().min(0).max(1_000_000).optional(),
   featureBullets: featureBulletsSchema,
   creditsIncluded: z.number().int().min(0).max(1_000_000).optional(),
+  ...memoryDepthFieldsSchema,
 });
 
+function syncLegacyContextTokens<T extends { memoryBudgetTokens?: number; maxContextTokens?: number }>(
+  data: T
+): T {
+  if (data.memoryBudgetTokens !== undefined) {
+    return { ...data, maxContextTokens: data.memoryBudgetTokens };
+  }
+  if (data.maxContextTokens !== undefined && data.memoryBudgetTokens === undefined) {
+    return { ...data, memoryBudgetTokens: data.maxContextTokens };
+  }
+  return data;
+}
+
 export async function createPlan(raw: unknown) {
-  const data = createPlanSchema.parse(raw);
+  const data = syncLegacyContextTokens(createPlanSchema.parse(raw));
   const existing = await repo.getPlanBySlug(data.slug);
   if (existing) throw new Error("A plan with this slug already exists");
   const plan = await repo.createPlan(data);
@@ -55,7 +90,7 @@ export async function createPlan(raw: unknown) {
 }
 
 export async function updatePlan(id: string, raw: unknown) {
-  const data = updatePlanSchema.parse(raw);
+  const data = syncLegacyContextTokens(updatePlanSchema.parse(raw));
   const plan = await prisma.subscriptionPlan.findUniqueOrThrow({ where: { id } });
   if (plan.isDefault && data.isActive === false) {
     throw new Error("The default plan must stay active");

@@ -5,6 +5,17 @@ import type { WorldState } from "./types";
 import { MEMORY_LIMITS } from "./types";
 import type { MemoryExtractionResult } from "./schema";
 
+export class PinnedMemoryStorageLimitError extends Error {
+  readonly code = "PINNED_MEMORY_STORAGE_LIMIT" as const;
+
+  constructor(maxStored: number) {
+    super(
+      `This chat has reached the pinned memory limit (${maxStored}) for your plan. Upgrade for more stored memories.`
+    );
+    this.name = "PinnedMemoryStorageLimitError";
+  }
+}
+
 export async function ensureMemoryState(conversationId: string) {
   return prisma.conversationMemoryState.upsert({
     where: { conversationId },
@@ -35,16 +46,18 @@ export async function applyExtractionResult(
   conversationId: string,
   characterId: string,
   result: MemoryExtractionResult,
-  messageId?: string
+  messageId?: string,
+  options?: { maxPinnedMemoriesStored?: number }
 ) {
-  const autoPinnedCount = await prisma.conversationPinnedMemory.count({
-    where: { conversationId, source: "auto", isActive: true },
+  const maxStored = options?.maxPinnedMemoriesStored;
+  const activePinnedCount = await prisma.conversationPinnedMemory.count({
+    where: { conversationId, isActive: true },
   });
 
   let autoAdded = 0;
   for (const item of result.pinnedAdd) {
     if (item.confidence < MEMORY_LIMITS.minExtractionConfidence) continue;
-    if (autoPinnedCount + autoAdded >= MEMORY_LIMITS.maxAutoPinned) continue;
+    if (maxStored !== undefined && activePinnedCount + autoAdded >= maxStored) break;
 
     await prisma.conversationPinnedMemory.create({
       data: {
@@ -179,7 +192,8 @@ export async function clearAutoMemory(conversationId: string) {
 
 export async function upsertUserPinnedMemory(
   conversationId: string,
-  data: { id?: string; category: MemoryCategory; content: string; isActive?: boolean }
+  data: { id?: string; category: MemoryCategory; content: string; isActive?: boolean },
+  options?: { maxPinnedMemoriesStored?: number }
 ) {
   if (data.id) {
     return prisma.conversationPinnedMemory.update({
@@ -192,6 +206,15 @@ export async function upsertUserPinnedMemory(
         isActive: data.isActive ?? true,
       },
     });
+  }
+
+  if (data.isActive !== false && options?.maxPinnedMemoriesStored !== undefined) {
+    const activeCount = await prisma.conversationPinnedMemory.count({
+      where: { conversationId, isActive: true },
+    });
+    if (activeCount >= options.maxPinnedMemoriesStored) {
+      throw new PinnedMemoryStorageLimitError(options.maxPinnedMemoriesStored);
+    }
   }
 
   return prisma.conversationPinnedMemory.create({

@@ -3,13 +3,24 @@ import { InferenceResult, StreamEvent } from "../ai-gateway/types";
 import { prisma } from "@kawaii/db";
 import { detectNsfwContent } from "../moderation/nsfw-detector";
 import { normalizeUserTier } from "../subscriptions/plans";
-import { getMaxContextTokensForTier, getPlanLevelForTier } from "../subscriptions/plan-limits";
+import { getPlanMemoryConfig } from "../subscriptions/plan-limits";
+import {
+  getPlanEnvelopeAfterSafety,
+  PROMPT_SAFETY_BUFFER_TOKENS,
+  resolveEffectivePromptBudget,
+  resolveModelContextWindowTokens,
+} from "../subscriptions/plan-memory";
+import { resolveModelForUser } from "../admin/models/repository";
 import { assertWithinDailyLimit, DailyMessageLimitError } from "../subscriptions/daily-message-limit";
-import { buildContextWithinBudget, ContextBudgetExceededError } from "./context-budget";
-import { effectiveTokenBudget } from "./token-estimator";
 import { CONTINUE_NUDGE, resolveConversationAiSettings } from "./conversation-settings";
 import { getPlatformCorePrompt, getSfwGuardrailPrompt } from "./platform-prompt";
+import { buildContextWithinBudget, ContextBudgetExceededError } from "./context-budget";
 import { buildChatMessages } from "./prompt-builder";
+import {
+  computePromptBudgetBreakdown,
+  logPromptBudgetBreakdown,
+} from "./prompt-budget-debug";
+import { buildUserPersonaPromptSection } from "../persona/prompt";
 import { resolveConversationPersona, assertPersonaOwnedByUser } from "../persona/service";
 import { buildVariableContext, PersonaRequiredError } from "./variables";
 import * as repo from "./repository";
@@ -101,7 +112,7 @@ export async function* sendMessageStream(
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const tier = await normalizeUserTier(user.subscriptionTier);
-    const maxContextTokens = await getMaxContextTokensForTier(tier);
+    const memoryConfig = await getPlanMemoryConfig(tier);
     const aiSettings = resolveConversationAiSettings(conversation);
     const corePrompt = await getPlatformCorePrompt();
     const nsfwEnabled = user.nsfwEnabled;
@@ -151,20 +162,27 @@ export async function* sendMessageStream(
 
     const promptUserMessage = reinforceSfw ? `${userMessage}\n\n${SFW_REINFORCEMENT}` : userMessage;
 
-    const planLevel = await getPlanLevelForTier(tier);
+    const resolvedModel = await resolveModelForUser(tier, modelId);
+    const modelContextWindow = resolveModelContextWindowTokens(resolvedModel.contextWindowTokens);
+    const effectiveBudget = resolveEffectivePromptBudget({
+      plan: memoryConfig,
+      modelContextWindowTokens: modelContextWindow,
+      responseReserveTokens: aiSettings.maxTokens,
+      safetyBufferTokens: PROMPT_SAFETY_BUFFER_TOKENS,
+    });
+
     const { allocated: memoryPrompt } = await buildMemoryContextForSend({
       conversationId,
       characterId: conversation.characterId,
       userMessage: promptUserMessage,
+      memoryConfig,
       character: {
-        scenario: conversation.character.scenario,
         worldInformation: conversation.character.worldInformation,
         characterRelationships: conversation.character.characterRelationships,
         authorsNotes: conversation.character.authorsNotes,
         jailbreakResistance: conversation.character.jailbreakResistance,
         loreEntries: conversation.character.loreEntries,
       },
-      tierLevel: planLevel,
     });
 
     const budgetResult = buildContextWithinBudget({
@@ -178,7 +196,8 @@ export async function* sendMessageStream(
       customPrompt: conversation.customPrompt,
       memoryPrompt,
       responseReserveTokens: aiSettings.maxTokens,
-      effectiveBudget: effectiveTokenBudget(maxContextTokens),
+      effectiveBudget,
+      recentMessageTokenBudget: memoryConfig.recentMessageTokenBudget,
       variableContext,
     });
 
@@ -195,6 +214,31 @@ export async function* sendMessageStream(
       examples: budgetResult.examples,
       variableContext,
     });
+
+    const personaSection = buildUserPersonaPromptSection(budgetResult.userPersona);
+    logPromptBudgetBreakdown(
+      computePromptBudgetBreakdown({
+        corePrompt,
+        sfwGuardrail,
+        personaSection,
+        characterName: conversation.character.name,
+        characterDescription: conversation.character.description ?? "—",
+        personality: conversation.character.systemPrompt,
+        rules: conversation.character.rules,
+        customMemory: budgetResult.customMemory,
+        customPrompt: budgetResult.customPrompt,
+        memoryPrompt: budgetResult.memoryPrompt,
+        examples: budgetResult.examples,
+        history: budgetResult.history,
+        userMessage: promptUserMessage,
+        effectiveBudget,
+        planEnvelopeTokens: getPlanEnvelopeAfterSafety(memoryConfig),
+        modelContextWindowTokens: modelContextWindow,
+        responseReserveTokens: aiSettings.maxTokens,
+        safetyBufferTokens: PROMPT_SAFETY_BUFFER_TOKENS,
+        degradedSections: budgetResult.degradedSections,
+      })
+    );
 
     const stream = await generateCharacterResponse({
       messages,

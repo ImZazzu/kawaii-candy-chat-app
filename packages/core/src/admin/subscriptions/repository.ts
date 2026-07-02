@@ -1,5 +1,6 @@
 import { prisma } from "@kawaii/db";
 import { ensureDefaultPlans } from "../../subscriptions/plans";
+import type { AutoMemoryExtractionLevel } from "../../subscriptions/plan-memory-core";
 
 export async function listPlansWithCounts() {
   await ensureDefaultPlans();
@@ -26,11 +27,11 @@ export async function listPlansWithCounts() {
   }));
 }
 
-export function createPlan(data: {
-  slug: string;
-  name: string;
-  description?: string;
-  level: number;
+type PlanWriteData = {
+  slug?: string;
+  name?: string;
+  description?: string | null;
+  level?: number;
   priceCents?: number | null;
   billingInterval?: string | null;
   stripeProductId?: string | null;
@@ -38,33 +39,32 @@ export function createPlan(data: {
   isActive?: boolean;
   sortOrder?: number;
   maxContextTokens?: number;
+  memoryBudgetTokens?: number;
+  recentMessageTokenBudget?: number;
+  summaryTokenBudget?: number;
+  lorebookTokenBudget?: number;
+  retrievedMemoryTokenBudget?: number;
+  pinnedMemoryTokenBudget?: number;
+  currentContextTokenBudget?: number;
+  maxLorebookEntriesInjected?: number;
+  maxRetrievedMemories?: number;
+  maxPinnedMemoriesStored?: number;
+  maxPinnedMemoriesInjected?: number;
+  autoMemoryExtractionLevel?: AutoMemoryExtractionLevel;
+  memoryDepthName?: string | null;
+  memoryDepthDescription?: string | null;
   maxMessagesPerDay?: number;
   featureBullets?: string[];
   creditsIncluded?: number;
-}) {
+};
+
+export function createPlan(data: PlanWriteData & { slug: string; name: string; level: number }) {
   return prisma.subscriptionPlan.create({
     data: { ...data, isDefault: false },
   });
 }
 
-export function updatePlan(
-  id: string,
-  data: Partial<{
-    name: string;
-    description: string | null;
-    level: number;
-    priceCents: number | null;
-    billingInterval: string | null;
-    stripeProductId: string | null;
-    stripePriceId: string | null;
-    isActive: boolean;
-    sortOrder: number;
-    maxContextTokens: number;
-    maxMessagesPerDay: number;
-    featureBullets: string[];
-    creditsIncluded: number;
-  }>
-) {
+export function updatePlan(id: string, data: Partial<PlanWriteData>) {
   return prisma.subscriptionPlan.update({ where: { id }, data });
 }
 

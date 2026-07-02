@@ -13,8 +13,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { getStripeSyncStatus, stripeSyncLabel } from "@kawaii/core/billing/stripe-sync-status";
 import { formatPlanPrice } from "@kawaii/core/billing/format-plan-price";
-import { MAX_CONTEXT_TOKENS_CAP } from "@kawaii/core/chat/token-estimator";
+import { MAX_CONTEXT_TOKENS_CAP, SAFETY_MARGIN } from "@kawaii/core/chat/token-estimator";
+import { getConfiguredSectionBudgetSum } from "@kawaii/core/subscriptions/plan-memory-core";
 import { toast, toastApiError } from "@/lib/toast";
+
+export type AutoMemoryExtractionLevel = "none" | "basic" | "standard" | "advanced";
 
 export interface AdminSubscriptionPlan {
   id: string;
@@ -30,11 +33,115 @@ export interface AdminSubscriptionPlan {
   isActive: boolean;
   sortOrder: number;
   maxContextTokens: number;
+  memoryBudgetTokens: number;
+  recentMessageTokenBudget: number;
+  summaryTokenBudget: number;
+  lorebookTokenBudget: number;
+  retrievedMemoryTokenBudget: number;
+  pinnedMemoryTokenBudget: number;
+  currentContextTokenBudget: number;
+  maxLorebookEntriesInjected: number;
+  maxRetrievedMemories: number;
+  maxPinnedMemoriesStored: number;
+  maxPinnedMemoriesInjected: number;
+  autoMemoryExtractionLevel: string;
+  memoryDepthName: string | null;
+  memoryDepthDescription: string | null;
   maxMessagesPerDay: number;
   featureBullets: string[];
   creditsIncluded: number;
   userCount: number;
   modelCount: number;
+}
+
+const EXTRACTION_LEVEL_OPTIONS: { value: AutoMemoryExtractionLevel; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "basic", label: "Basic" },
+  { value: "standard", label: "Standard" },
+  { value: "advanced", label: "Advanced" },
+];
+
+const MEMORY_DEPTH_SAVE_FIELDS: (keyof AdminSubscriptionPlan)[] = [
+  "memoryBudgetTokens",
+  "recentMessageTokenBudget",
+  "summaryTokenBudget",
+  "lorebookTokenBudget",
+  "retrievedMemoryTokenBudget",
+  "pinnedMemoryTokenBudget",
+  "currentContextTokenBudget",
+  "maxLorebookEntriesInjected",
+  "maxRetrievedMemories",
+  "maxPinnedMemoriesStored",
+  "maxPinnedMemoriesInjected",
+  "autoMemoryExtractionLevel",
+  "memoryDepthName",
+  "memoryDepthDescription",
+];
+
+function sectionBudgetSum(plan: Pick<
+  AdminSubscriptionPlan,
+  | "recentMessageTokenBudget"
+  | "summaryTokenBudget"
+  | "lorebookTokenBudget"
+  | "retrievedMemoryTokenBudget"
+  | "pinnedMemoryTokenBudget"
+  | "currentContextTokenBudget"
+>): number {
+  return getConfiguredSectionBudgetSum({
+    memoryBudgetTokens: 0,
+    recentMessageTokenBudget: plan.recentMessageTokenBudget,
+    summaryTokenBudget: plan.summaryTokenBudget,
+    lorebookTokenBudget: plan.lorebookTokenBudget,
+    retrievedMemoryTokenBudget: plan.retrievedMemoryTokenBudget,
+    pinnedMemoryTokenBudget: plan.pinnedMemoryTokenBudget,
+    currentContextTokenBudget: plan.currentContextTokenBudget,
+    maxLorebookEntriesInjected: 0,
+    maxRetrievedMemories: 0,
+    maxPinnedMemoriesStored: 0,
+    maxPinnedMemoriesInjected: 0,
+    autoMemoryExtractionLevel: "basic",
+    memoryDepthName: null,
+    memoryDepthDescription: null,
+  });
+}
+
+function MemoryBudgetPreview({ plan }: { plan: AdminSubscriptionPlan }) {
+  const sectionSum = sectionBudgetSum(plan);
+  const envelope = plan.memoryBudgetTokens;
+  const flexible = envelope - sectionSum;
+  const effectiveAfterSafety = Math.floor(envelope * SAFETY_MARGIN);
+  const sectionOverflow = sectionSum > envelope;
+
+  return (
+    <div className="rounded-lg border border-border/50 bg-muted/30 p-3 text-xs text-muted-foreground">
+      <p className="font-medium text-foreground">Budget preview</p>
+      <dl className="mt-2 space-y-1">
+        <div className="flex justify-between gap-4">
+          <dt>Total memory budget</dt>
+          <dd>{envelope.toLocaleString()}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>Configured section budgets</dt>
+          <dd>{sectionSum.toLocaleString()}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>Remaining flexible budget</dt>
+          <dd className={flexible < 0 ? "text-amber-600" : undefined}>
+            {flexible.toLocaleString()}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>Effective after safety (85%)</dt>
+          <dd>{effectiveAfterSafety.toLocaleString()}</dd>
+        </div>
+      </dl>
+      {sectionOverflow ? (
+        <p className="mt-2 text-amber-600">
+          Section caps exceed the total envelope — runtime will degrade sections to fit.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function parseFeatureBullets(text: string): string[] {
@@ -55,7 +162,7 @@ const defaultForm = {
   description: "",
   level: 0,
   sortOrder: 0,
-  maxContextTokens: 6000,
+  memoryBudgetTokens: 8000,
   maxMessagesPerDay: 0,
   featureBulletsText: "",
   creditsIncluded: 0,
@@ -169,12 +276,12 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
       "name",
       "description",
       "level",
-      "maxContextTokens",
       "maxMessagesPerDay",
       "creditsIncluded",
       "priceCents",
       "billingInterval",
       "sortOrder",
+      ...MEMORY_DEPTH_SAVE_FIELDS,
     ];
     for (const field of fields) {
       if (editingPlan[field] !== saved[field]) patch[field] = editingPlan[field];
@@ -189,6 +296,9 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
     if (Object.keys(patch).length === 0) {
       setEditingPlan(null);
       return;
+    }
+    if (patch.memoryBudgetTokens !== undefined) {
+      patch.maxContextTokens = patch.memoryBudgetTokens;
     }
     const ok = await updatePlan(editingPlan.id, patch);
     if (ok) setEditingPlan(null);
@@ -237,14 +347,16 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
             <Input id="level" type="number" min={0} value={form.level} onChange={(e) => setForm({ ...form, level: parseInt(e.target.value, 10) || 0 })} />
           </div>
           <div>
-            <Label htmlFor="maxContextTokens">Context token budget</Label>
+            <Label htmlFor="memoryBudgetTokens">Total memory budget (prompt envelope)</Label>
             <Input
-              id="maxContextTokens"
+              id="memoryBudgetTokens"
               type="number"
               min={1}
               max={MAX_CONTEXT_TOKENS_CAP}
-              value={form.maxContextTokens}
-              onChange={(e) => setForm({ ...form, maxContextTokens: parseInt(e.target.value, 10) || 6000 })}
+              value={form.memoryBudgetTokens}
+              onChange={(e) =>
+                setForm({ ...form, memoryBudgetTokens: parseInt(e.target.value, 10) || 8000 })
+              }
             />
           </div>
           <div>
@@ -291,7 +403,7 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               meta={[
                 { label: "Price", value: formatPlanPrice(plan.priceCents, plan.billingInterval) },
                 { label: "Level", value: plan.level },
-                { label: "Context", value: `${plan.maxContextTokens.toLocaleString()} tokens` },
+                { label: "Memory", value: plan.memoryDepthName ?? `${plan.memoryBudgetTokens.toLocaleString()} tokens` },
                 { label: "Daily msgs", value: plan.maxMessagesPerDay === 0 ? "∞" : plan.maxMessagesPerDay },
                 { label: "Credits", value: plan.creditsIncluded },
                 { label: "Users", value: plan.userCount },
@@ -343,6 +455,242 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
               </div>
             </section>
             <section className="space-y-3">
+              <h4 className="text-sm font-semibold">Memory Depth</h4>
+              <p className="text-xs text-muted-foreground">
+                Total memory budget is the full prompt envelope per message. Section caps are limits
+                within that envelope; system rules and character profile draw from the flexible
+                remainder.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <Label>Marketing name</Label>
+                  <Input
+                    value={editingPlan.memoryDepthName ?? ""}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        memoryDepthName: e.target.value || null,
+                      })
+                    }
+                    placeholder="e.g. Long Memory"
+                    className="mt-1"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Label>Marketing description</Label>
+                  <Textarea
+                    value={editingPlan.memoryDepthDescription ?? ""}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        memoryDepthDescription: e.target.value || null,
+                      })
+                    }
+                    rows={2}
+                    className="mt-1"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Label>Total memory budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.memoryBudgetTokens}
+                    onChange={(e) => {
+                      const memoryBudgetTokens = parseInt(e.target.value, 10) || 8000;
+                      patchPlanLocal(editingPlan.id, {
+                        memoryBudgetTokens,
+                        maxContextTokens: memoryBudgetTokens,
+                      });
+                    }}
+                    className="mt-1"
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Full input-side prompt envelope before model clamp. Syncs legacy maxContextTokens
+                    on save.
+                  </p>
+                </div>
+                <div>
+                  <Label>Recent messages budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.recentMessageTokenBudget}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        recentMessageTokenBudget: parseInt(e.target.value, 10) || 3000,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Summary budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.summaryTokenBudget}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        summaryTokenBudget: parseInt(e.target.value, 10) || 1000,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Lorebook budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.lorebookTokenBudget}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        lorebookTokenBudget: parseInt(e.target.value, 10) || 750,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Current context budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.currentContextTokenBudget}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        currentContextTokenBudget: parseInt(e.target.value, 10) || 750,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Pinned memory token budget</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={MAX_CONTEXT_TOKENS_CAP}
+                    value={editingPlan.pinnedMemoryTokenBudget}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        pinnedMemoryTokenBudget: parseInt(e.target.value, 10) || 500,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Max lorebook entries injected</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={editingPlan.maxLorebookEntriesInjected}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        maxLorebookEntriesInjected: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Max pinned stored</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={editingPlan.maxPinnedMemoriesStored}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        maxPinnedMemoriesStored: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Blocks new pins when full; never deletes on downgrade.
+                  </p>
+                </div>
+                <div>
+                  <Label>Max pinned injected</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={editingPlan.maxPinnedMemoriesInjected}
+                    onChange={(e) =>
+                      patchPlanLocal(editingPlan.id, {
+                        maxPinnedMemoriesInjected: parseInt(e.target.value, 10) || 0,
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Auto extraction level</Label>
+                  <AdminSelect
+                    value={editingPlan.autoMemoryExtractionLevel}
+                    onValueChange={(autoMemoryExtractionLevel) =>
+                      patchPlanLocal(editingPlan.id, {
+                        autoMemoryExtractionLevel:
+                          autoMemoryExtractionLevel as AutoMemoryExtractionLevel,
+                      })
+                    }
+                    options={EXTRACTION_LEVEL_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
+                    className="mt-1"
+                    size="default"
+                  />
+                </div>
+              </div>
+              <div className="space-y-3 rounded-lg border border-border/50 p-3">
+                <h5 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Semantic Memory Retrieval
+                </h5>
+                <p className="text-xs text-muted-foreground">
+                  Semantic memories are older memories found by meaning/relevance search (embeddings
+                  + similarity), then injected only when useful for the current message.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Semantic memory token budget</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={MAX_CONTEXT_TOKENS_CAP}
+                      value={editingPlan.retrievedMemoryTokenBudget}
+                      onChange={(e) =>
+                        patchPlanLocal(editingPlan.id, {
+                          retrievedMemoryTokenBudget: parseInt(e.target.value, 10) || 750,
+                        })
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label>Max semantic memories retrieved</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={editingPlan.maxRetrievedMemories}
+                      onChange={(e) =>
+                        patchPlanLocal(editingPlan.id, {
+                          maxRetrievedMemories: parseInt(e.target.value, 10) || 0,
+                        })
+                      }
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </div>
+              <MemoryBudgetPreview plan={editingPlan} />
+            </section>
+            <section className="space-y-3">
               <h4 className="text-sm font-semibold">Access</h4>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -352,17 +700,6 @@ export function SubscriptionsTable({ plans: initialPlans }: { plans: AdminSubscr
                 <div>
                   <Label>Sort order</Label>
                   <Input type="number" value={editingPlan.sortOrder} onChange={(e) => patchPlanLocal(editingPlan.id, { sortOrder: parseInt(e.target.value, 10) || 0 })} className="mt-1" />
-                </div>
-                <div>
-                  <Label>Context token budget</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={MAX_CONTEXT_TOKENS_CAP}
-                    value={editingPlan.maxContextTokens}
-                    onChange={(e) => patchPlanLocal(editingPlan.id, { maxContextTokens: parseInt(e.target.value, 10) || 6000 })}
-                    className="mt-1"
-                  />
                 </div>
                 <div>
                   <Label>Max messages / day</Label>

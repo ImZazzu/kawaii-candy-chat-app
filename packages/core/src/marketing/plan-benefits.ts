@@ -64,6 +64,9 @@ export async function getMarketingPlanContext(): Promise<MarketingPlanContext> {
     name: freePlan.name,
     level: freePlan.level,
     maxContextTokens: freePlan.maxContextTokens,
+    memoryBudgetTokens: freePlan.memoryBudgetTokens,
+    memoryDepthName: freePlan.memoryDepthName,
+    memoryDepthDescription: freePlan.memoryDepthDescription,
     maxMessagesPerDay: freePlan.maxMessagesPerDay,
   };
 
@@ -93,6 +96,9 @@ export async function getMarketingPlanContext(): Promise<MarketingPlanContext> {
           name: proPlan.name,
           level: proPlan.level,
           maxContextTokens: proPlan.maxContextTokens,
+          memoryBudgetTokens: proPlan.memoryBudgetTokens,
+          memoryDepthName: proPlan.memoryDepthName,
+          memoryDepthDescription: proPlan.memoryDepthDescription,
           maxMessagesPerDay: proPlan.maxMessagesPerDay,
         }
       : null,
@@ -102,6 +108,9 @@ export async function getMarketingPlanContext(): Promise<MarketingPlanContext> {
           name: premiumPlan.name,
           level: premiumPlan.level,
           maxContextTokens: premiumPlan.maxContextTokens,
+          memoryBudgetTokens: premiumPlan.memoryBudgetTokens,
+          memoryDepthName: premiumPlan.memoryDepthName,
+          memoryDepthDescription: premiumPlan.memoryDepthDescription,
           maxMessagesPerDay: premiumPlan.maxMessagesPerDay,
         }
       : null,

@@ -4,7 +4,7 @@ import { getConversationById } from "@kawaii/core/chat/repository";
 import { ChatInterface } from "@/components/chat/chat-interface";
 import { prisma } from "@kawaii/db";
 import { normalizeUserTier } from "@kawaii/core/subscriptions/plans";
-import { getMaxContextTokensForTier } from "@kawaii/core/subscriptions/plan-limits";
+import { getPlanMemoryConfig } from "@kawaii/core/subscriptions/plan-limits";
 
 export default async function ChatPage({
   params,
@@ -29,7 +29,7 @@ export default async function ChatPage({
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
   const tier = await normalizeUserTier(user.subscriptionTier);
-  const maxContextTokens = await getMaxContextTokensForTier(tier);
+  const memoryConfig = await getPlanMemoryConfig(tier);
 
   const initialMessages = conversation.messages.map((m: { id: string; role: string; content: string }) => ({
     id: m.id,
@@ -56,7 +56,8 @@ export default async function ChatPage({
             personaId: conversation.personaId,
           }}
           initialPersonaName={conversation.persona?.name ?? null}
-          maxContextTokens={maxContextTokens}
+          memoryDepthName={memoryConfig.memoryDepthName}
+          memoryBudgetTokens={memoryConfig.memoryBudgetTokens}
           animateOpening={opening === "1" && initialMessages.length > 0}
         />
       </div>

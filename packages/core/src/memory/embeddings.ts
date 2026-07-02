@@ -53,7 +53,7 @@ export async function embedMessagePair(
   assistantContent: string,
   messageId: string
 ) {
-  const content = `User: ${userContent}\nAssistant: ${assistantContent}`;
+  const content = `User: ${userContent}\nCharacter: ${assistantContent}`;
   return upsertMemoryEmbedding({
     conversationId,
     characterId,

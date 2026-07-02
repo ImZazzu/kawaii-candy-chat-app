@@ -7,7 +7,7 @@ export type VariableFormField =
   | "rules"
   | "exampleDialogues"
   | "firstMessages"
-  | "scenario"
+  | "startingSituation"
   | "worldInformation"
   | "characterRelationships"
   | "authorsNotes"
@@ -22,7 +22,7 @@ export const CHARACTER_FORM_VARIABLE_FIELDS: VariableFormField[] = [
   "rules",
   "exampleDialogues",
   "firstMessages",
-  "scenario",
+  "startingSituation",
   "worldInformation",
   "characterRelationships",
   "authorsNotes",
@@ -41,7 +41,7 @@ export const VARIABLE_FORM_FIELD_LABELS: Record<VariableFormField, string> = {
   rules: "Behavior rules",
   exampleDialogues: "Example dialogues",
   firstMessages: "Opening messages",
-  scenario: "Scenario",
+  startingSituation: "Starting situation",
   worldInformation: "World information",
   characterRelationships: "Character relationships",
   authorsNotes: "Author's notes",

@@ -43,6 +43,7 @@ export interface ContextBudgetInput {
   memoryPrompt?: AllocatedMemoryPrompt | null;
   responseReserveTokens: number;
   effectiveBudget: number;
+  recentMessageTokenBudget: number;
   variableContext: VariableContext;
 }
 
@@ -54,6 +55,7 @@ export interface ContextBudgetResult {
   memoryPrompt: AllocatedMemoryPrompt | null;
   examples: InferenceMessage[];
   degradationStage: number;
+  degradedSections: string[];
 }
 
 export function trimHistoryToTokenBudget<T extends { role: string; content: string }>(
@@ -77,7 +79,9 @@ export function trimHistoryToTokenBudget<T extends { role: string; content: stri
 }
 
 function totalReserved(
-  input: Omit<ContextBudgetInput, "history" | "effectiveBudget"> & { examples: InferenceMessage[] }
+  input: Omit<ContextBudgetInput, "history" | "effectiveBudget" | "recentMessageTokenBudget"> & {
+    examples: InferenceMessage[];
+  }
 ): number {
   const systemPrompt = buildSystemPromptText({
     character: input.character,
@@ -106,6 +110,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
   let variableContext = input.variableContext;
   let examples = parseExampleDialoguesWithVariables(input.character.exampleDialogues, variableContext);
   let history = input.history;
+  const degradedSections: string[] = [];
 
   const base = {
     character: input.character,
@@ -133,24 +138,30 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
     });
   }
 
-  // Stage 1: trim history to remaining budget
   const initialReserved = reservedTotal();
-  const historyBudget = input.effectiveBudget - initialReserved;
+  const historyBudget = Math.min(
+    input.recentMessageTokenBudget,
+    Math.max(0, input.effectiveBudget - initialReserved)
+  );
+
   if (historyBudget > 0) {
     history = trimHistoryToTokenBudget(history, historyBudget);
-    return {
-      history,
-      userPersona,
-      customMemory,
-      customPrompt,
-      memoryPrompt,
-      examples,
-      degradationStage: 1,
-    };
+    if (reservedTotal() <= input.effectiveBudget) {
+      return {
+        history,
+        userPersona,
+        customMemory,
+        customPrompt,
+        memoryPrompt,
+        examples,
+        degradationStage: 1,
+        degradedSections,
+      };
+    }
+  } else {
+    history = [];
   }
 
-  // Stage 2: no room for history — drop it entirely
-  history = [];
   if (reservedTotal() <= input.effectiveBudget) {
     return {
       history,
@@ -159,20 +170,20 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       customPrompt,
       memoryPrompt,
       examples,
-      degradationStage: 2,
+      degradationStage: history.length ? 1 : 2,
+      degradedSections,
     };
   }
 
-  // Stage 2b: degrade structured memory sections
   let overflow = reservedTotal() - input.effectiveBudget;
   if (overflow > 0 && memoryPrompt) {
-    const memoryTokens = estimateAllocatedMemoryTokens(memoryPrompt);
-    const { allocated, remainingOverflow } = degradeMemoryPrompt(memoryPrompt, overflow);
+    const { allocated, degradedSections: memoryDegraded } = degradeMemoryPrompt(
+      memoryPrompt,
+      overflow
+    );
     memoryPrompt = allocated;
-    overflow = remainingOverflow;
-    if (memoryTokens > 0 && overflow > 0) {
-      overflow = reservedTotal() - input.effectiveBudget;
-    }
+    degradedSections.push(...memoryDegraded);
+    overflow = reservedTotal() - input.effectiveBudget;
   }
 
   if (overflow <= 0) {
@@ -184,16 +195,17 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       memoryPrompt,
       examples,
       degradationStage: 2,
+      degradedSections,
     };
   }
 
-  // Stage 3: truncate custom fields from end
   overflow = reservedTotal() - input.effectiveBudget;
 
   if (customPrompt?.trim()) {
     const promptTokens = estimateTokens(customPrompt);
     const keepBudget = Math.max(0, promptTokens - overflow);
     customPrompt = truncateTextToTokenBudget(customPrompt, keepBudget) || null;
+    degradedSections.push("customPrompt");
     overflow = reservedTotal() - input.effectiveBudget;
   }
 
@@ -201,6 +213,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
     const memoryTokens = estimateTokens(customMemory);
     const keepBudget = Math.max(0, memoryTokens - overflow);
     customMemory = truncateTextToTokenBudget(customMemory, keepBudget) || null;
+    degradedSections.push("customMemory");
     overflow = reservedTotal() - input.effectiveBudget;
   }
 
@@ -208,6 +221,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
     userPersona = truncatePersonaForBudget(userPersona, overflow, estimateTokens);
     syncVariableContext();
     examples = parseExampleDialoguesWithVariables(input.character.exampleDialogues, variableContext);
+    degradedSections.push("persona");
     overflow = reservedTotal() - input.effectiveBudget;
   }
 
@@ -220,12 +234,13 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       memoryPrompt,
       examples,
       degradationStage: 3,
+      degradedSections,
     };
   }
 
-  // Stage 4: trim example dialogues oldest-first
   while (examples.length > 0 && reservedTotal() > input.effectiveBudget) {
     examples = examples.slice(2);
+    degradedSections.push("examples");
   }
 
   if (reservedTotal() <= input.effectiveBudget) {
@@ -237,6 +252,7 @@ export function buildContextWithinBudget(input: ContextBudgetInput): ContextBudg
       memoryPrompt,
       examples,
       degradationStage: 4,
+      degradedSections,
     };
   }
 

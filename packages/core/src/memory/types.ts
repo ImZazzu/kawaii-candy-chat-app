@@ -58,19 +58,20 @@ export interface TriggeredLoreEntry {
   priority: string;
 }
 
+export interface CharacterMemorySnapshot {
+  relationship?: string | null;
+  emotionalState?: string | null;
+  speechNotes?: string | null;
+  experiences?: string | null;
+}
+
 export interface MemoryPromptContext {
   worldState: WorldState | null;
   pinnedMemories: { category: string; content: string; source: string }[];
-  characterMemory: {
-    relationship?: string | null;
-    emotionalState?: string | null;
-    speechNotes?: string | null;
-    experiences?: string | null;
-  } | null;
+  characterMemory: CharacterMemorySnapshot | null;
   retrievedMemories: RetrievedMemoryChunk[];
   triggeredLore: TriggeredLoreEntry[];
   rollingSummary: string | null;
-  scenario?: string | null;
   worldInformation?: string | null;
   characterRelationships?: string | null;
   authorsNotes?: string | null;
@@ -78,13 +79,11 @@ export interface MemoryPromptContext {
 }
 
 export interface AllocatedMemoryPrompt {
-  worldStateText: string | null;
+  currentContextText: string | null;
   pinnedMemoriesText: string | null;
-  characterMemoryText: string | null;
   retrievedMemoriesText: string | null;
   triggeredLoreText: string | null;
   rollingSummaryText: string | null;
-  scenarioText: string | null;
   worldInformationText: string | null;
   characterRelationshipsText: string | null;
   authorsNotesText: string | null;

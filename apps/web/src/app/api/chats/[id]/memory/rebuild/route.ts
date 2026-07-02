@@ -4,6 +4,7 @@ import {
   rebuildConversationMemory,
   resetAutoConversationMemory,
   migrateCustomMemoryToStructured,
+  reseedContextConversationMemory,
 } from "@kawaii/core/memory/service";
 import { handleServiceError, idParamSchema } from "@kawaii/core/validation";
 
@@ -20,6 +21,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       memory = await resetAutoConversationMemory(id, userId);
     } else if (action === "migrate_custom") {
       memory = await migrateCustomMemoryToStructured(id, userId);
+    } else if (action === "reseed_context") {
+      memory = await reseedContextConversationMemory(id, userId);
     } else {
       memory = await rebuildConversationMemory(id, userId);
     }

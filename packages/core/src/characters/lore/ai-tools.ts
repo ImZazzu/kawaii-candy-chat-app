@@ -21,14 +21,14 @@ export async function generateLoreFromCharacter(profile: {
   name: string;
   description?: string | null;
   systemPrompt: string;
-  scenario?: string | null;
+  startingSituation?: string | null;
   rules?: string | null;
 }) {
   const config = await getMemoryPlatformConfig();
   const userContent = [
     `Name: ${profile.name}`,
     profile.description ? `Description: ${profile.description}` : "",
-    profile.scenario ? `Scenario: ${profile.scenario}` : "",
+    profile.startingSituation ? `Starting situation: ${profile.startingSituation}` : "",
     `Personality: ${profile.systemPrompt}`,
     profile.rules ? `Rules: ${profile.rules}` : "",
   ]

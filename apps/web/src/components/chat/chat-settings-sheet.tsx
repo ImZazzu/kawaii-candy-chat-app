@@ -48,7 +48,8 @@ interface ChatSettingsSheetProps {
   conversationId: string;
   initialSettings: ConversationSettingsState;
   initialPersonaName?: string | null;
-  maxContextTokens: number;
+  memoryDepthName?: string | null;
+  memoryBudgetTokens: number;
   messageCount: number;
   onSaved: (settings: ConversationSettingsState, personaName: string | null) => void;
   disabled?: boolean;
@@ -95,7 +96,8 @@ export function ChatSettingsSheet({
   conversationId,
   initialSettings,
   initialPersonaName,
-  maxContextTokens,
+  memoryDepthName,
+  memoryBudgetTokens,
   messageCount,
   onSaved,
   disabled,
@@ -369,9 +371,11 @@ export function ChatSettingsSheet({
           <TabsContent value="context" className="mt-0 flex flex-col gap-4">
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Your plan allows up to <strong>{maxContextTokens.toLocaleString()}</strong> tokens in
-                the active context window. This conversation has <strong>{messageCount}</strong> total
-                messages.
+                Your plan includes{" "}
+                <strong>{memoryDepthName ?? "memory depth"}</strong> — up to{" "}
+                <strong>{memoryBudgetTokens.toLocaleString()}</strong> tokens in the prompt envelope
+                (your selected model may limit this further). This conversation has{" "}
+                <strong>{messageCount}</strong> total messages.
               </p>
               <p className="text-sm text-muted-foreground">
                 Memory updates automatically after each message. Pinned facts, world state, and

@@ -1,17 +1,27 @@
 import { test, expect } from "vitest";
 import { parseExampleDialogues, parseExampleDialoguesWithVariables } from "@kawaii/core/chat/parse-example-dialogues";
 
-test("parses User/Assistant prefixed lines", () => {
+test("parses User/Character prefixed lines", () => {
   const raw = `User: Hello
-Assistant: Hi there!
+Character: Hi there!
 User: How are you?
-Assistant: Doing great.`;
+Character: Doing great.`;
 
   expect(parseExampleDialogues(raw)).toEqual([
     { role: "user", content: "Hello" },
     { role: "assistant", content: "Hi there!" },
     { role: "user", content: "How are you?" },
     { role: "assistant", content: "Doing great." },
+  ]);
+});
+
+test("still parses legacy Assistant prefix", () => {
+  const raw = `User: Hello
+Assistant: Hi there!`;
+
+  expect(parseExampleDialogues(raw)).toEqual([
+    { role: "user", content: "Hello" },
+    { role: "assistant", content: "Hi there!" },
   ]);
 });
 
@@ -25,9 +35,9 @@ test("parses {{user}} and {{char}} prefixes", () => {
   ]);
 });
 
-test("supports multiline assistant content", () => {
+test("supports multiline character content", () => {
   const raw = `User: Tell me a story
-Assistant: Once upon a time
+Character: Once upon a time
 there was a dragon.`;
 
   expect(parseExampleDialogues(raw)).toEqual([
@@ -39,7 +49,7 @@ there was a dragon.`;
 test("skips lines before the first role prefix", () => {
   const raw = `Orphan line with no prefix
 User: Hello
-Assistant: Hi`;
+Character: Hi`;
 
   expect(parseExampleDialogues(raw)).toEqual([
     { role: "user", content: "Hello" },
@@ -50,7 +60,7 @@ Assistant: Hi`;
 test("treats unprefixed lines as continuation of current role", () => {
   const raw = `User: Hello
 This continues the user message
-Assistant: Hi`;
+Character: Hi`;
 
   expect(parseExampleDialogues(raw)).toEqual([
     { role: "user", content: "Hello\nThis continues the user message" },
@@ -67,7 +77,7 @@ test("caps at six assistant turns", () => {
   const lines: string[] = [];
   for (let i = 1; i <= 8; i++) {
     lines.push(`User: Message ${i}`);
-    lines.push(`Assistant: Reply ${i}`);
+    lines.push(`Character: Reply ${i}`);
   }
 
   const result = parseExampleDialogues(lines.join("\n"));

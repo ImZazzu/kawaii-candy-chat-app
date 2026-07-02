@@ -33,7 +33,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
         rules: character.rules,
         exampleDialogues: character.exampleDialogues,
         firstMessages: character.firstMessages,
-        scenario: character.scenario ?? "",
+        startingSituation: character.startingSituation ?? "",
         worldInformation: character.worldInformation ?? "",
         characterRelationships: character.characterRelationships ?? "",
         authorsNotes: character.authorsNotes ?? "",

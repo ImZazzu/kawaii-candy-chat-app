@@ -2,6 +2,7 @@ import { prisma } from "@kawaii/db";
 import {
   clearAutoMemory,
   getFullConversationMemory,
+  PinnedMemoryStorageLimitError,
   updateCharacterMemory,
   updateWorldState,
   upsertUserPinnedMemory,
@@ -11,11 +12,22 @@ import { mergeRollingSummary } from "./summarizer";
 import { updateRollingSummary } from "./repository";
 import { upsertMemoryEmbedding } from "./embeddings";
 import type { WorldState } from "./types";
+import { reseedConversationContext } from "./context-seeder";
+import { getPlanMemoryConfig } from "../subscriptions/plan-limits";
+import { normalizeUserTier } from "../subscriptions/plans";
+
+export { PinnedMemoryStorageLimitError };
 
 export async function getConversationMemoryForUser(conversationId: string, userId: string) {
   const conversation = await prisma.conversation.findFirst({
     where: { id: conversationId, userId },
-    select: { id: true, customMemory: true, characterId: true },
+    select: {
+      id: true,
+      customMemory: true,
+      characterId: true,
+      startingSituationSnapshot: true,
+      contextSeededAt: true,
+    },
   });
   if (!conversation) throw new Error("Conversation not found");
 
@@ -25,6 +37,8 @@ export async function getConversationMemoryForUser(conversationId: string, userI
   return {
     conversationId,
     customMemory: conversation.customMemory,
+    startingSituationSnapshot: conversation.startingSituationSnapshot,
+    contextSeededAt: conversation.contextSeededAt?.toISOString() ?? null,
     memoryState: memoryState
       ? {
           rollingSummary: memoryState.rollingSummary,
@@ -78,6 +92,14 @@ export async function updateConversationMemoryForUser(
   });
   if (!conversation) throw new Error("Conversation not found");
 
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { subscriptionTier: true },
+  });
+  const tier = await normalizeUserTier(user.subscriptionTier);
+  const memoryConfig = await getPlanMemoryConfig(tier);
+  const pinStorageOptions = { maxPinnedMemoriesStored: memoryConfig.maxPinnedMemoriesStored };
+
   const parsed = updateMemoryStateSchema.parse(raw);
 
   if (parsed.worldState) {
@@ -92,7 +114,7 @@ export async function updateConversationMemoryForUser(
           data: { isActive: false },
         });
       } else {
-        await upsertUserPinnedMemory(conversationId, item);
+        await upsertUserPinnedMemory(conversationId, item, pinStorageOptions);
       }
     }
   }
@@ -121,6 +143,17 @@ export async function updateConversationMemoryForUser(
     await updateCharacterMemory(conversationId, conversation.characterId, parsed.characterMemory);
   }
 
+  return getConversationMemoryForUser(conversationId, userId);
+}
+
+export async function reseedContextConversationMemory(conversationId: string, userId: string) {
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, userId },
+    select: { id: true },
+  });
+  if (!conversation) throw new Error("Conversation not found");
+
+  await reseedConversationContext(conversationId, userId);
   return getConversationMemoryForUser(conversationId, userId);
 }
 
@@ -171,10 +204,21 @@ export async function migrateCustomMemoryToStructured(conversationId: string, us
     return getConversationMemoryForUser(conversationId, userId);
   }
 
-  await upsertUserPinnedMemory(conversationId, {
-    category: "lore",
-    content: conversation.customMemory.trim(),
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { subscriptionTier: true },
   });
+  const tier = await normalizeUserTier(user.subscriptionTier);
+  const memoryConfig = await getPlanMemoryConfig(tier);
+
+  await upsertUserPinnedMemory(
+    conversationId,
+    {
+      category: "lore",
+      content: conversation.customMemory.trim(),
+    },
+    { maxPinnedMemoriesStored: memoryConfig.maxPinnedMemoriesStored }
+  );
 
   return getConversationMemoryForUser(conversationId, userId);
 }

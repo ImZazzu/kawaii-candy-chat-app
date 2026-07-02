@@ -51,14 +51,12 @@ export function matchLoreEntries(
 }
 
 export function getAlwaysOnCharacterContext(character: {
-  scenario?: string | null;
   worldInformation?: string | null;
   characterRelationships?: string | null;
   authorsNotes?: string | null;
   jailbreakResistance?: string | null;
 }) {
   return {
-    scenario: character.scenario?.trim() || null,
     worldInformation: character.worldInformation?.trim() || null,
     characterRelationships: character.characterRelationships?.trim() || null,
     authorsNotes: character.authorsNotes?.trim() || null,

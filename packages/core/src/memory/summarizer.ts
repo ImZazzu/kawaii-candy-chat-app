@@ -43,9 +43,10 @@ export async function mergeRollingSummary(
 
 export function shouldSummarize(
   unsummarizedMessages: { role: string; content: string }[],
-  recentMessageBudget: number
+  recentMessageBudget: number,
+  thresholdRatio = 0.6
 ): boolean {
   if (unsummarizedMessages.length < 6) return false;
   const used = estimateMessagesTokens(unsummarizedMessages);
-  return used > recentMessageBudget * 0.6;
+  return used > recentMessageBudget * thresholdRatio;
 }

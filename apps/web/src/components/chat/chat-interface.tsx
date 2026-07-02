@@ -52,7 +52,8 @@ interface ChatInterfaceProps {
   initialModelId?: string | null;
   initialSettings: ConversationSettingsState;
   initialPersonaName?: string | null;
-  maxContextTokens: number;
+  memoryDepthName?: string | null;
+  memoryBudgetTokens: number;
   animateOpening?: boolean;
 }
 
@@ -64,7 +65,8 @@ export function ChatInterface({
   initialModelId,
   initialSettings,
   initialPersonaName,
-  maxContextTokens,
+  memoryDepthName,
+  memoryBudgetTokens,
   animateOpening = false,
 }: ChatInterfaceProps) {
   const { data: session } = useSession();
@@ -327,7 +329,8 @@ export function ChatInterface({
             conversationId={conversationId}
             initialSettings={settings}
             initialPersonaName={activePersonaName}
-            maxContextTokens={maxContextTokens}
+            memoryDepthName={memoryDepthName}
+            memoryBudgetTokens={memoryBudgetTokens}
             messageCount={messages.length}
             onSaved={(saved, personaName) => {
               setSettings(saved);

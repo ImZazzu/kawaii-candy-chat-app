@@ -11,14 +11,14 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
     slug: "",
     title: "Getting started",
     description:
-      "Learn how to create compelling AI characters on Kawaii Candy—from identity and cover art to personality, scenario, conversation hooks, advanced settings, and publishing.",
+      "Learn how to create compelling AI characters on Kawaii Candy—from identity and cover art to personality, starting situation, conversation hooks, advanced settings, and publishing.",
     sections: [
       {
         id: "overview",
         title: "What makes a great character",
         paragraphs: [
-          "A strong character has a clear identity (name, description, cover image), a distinct personality in the system prompt, optional behavior rules, a scenario that sets the opening scene, conversation hooks such as example dialogues and opening messages, and optional advanced settings like a lorebook and world information.",
-          "Use the create form sections in order: Identity → Personality → Scenario → Conversation → Advanced settings → Publish. You can save as private first and iterate before going public.",
+          "A strong character has a clear identity (name, description, cover image), a distinct personality in the system prompt, optional behavior rules, a starting situation that seeds the opening scene, conversation hooks such as example dialogues and opening messages, and optional advanced settings like a lorebook and world information.",
+          "Use the create form sections in order: Identity → Personality → Starting situation → Conversation → Advanced settings → Publish. You can save as private first and iterate before going public.",
         ],
       },
       {
@@ -29,7 +29,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "Upload or generate a portrait cover image (3:4 aspect ratio on cards).",
           "Write the system prompt as the character's core personality and backstory.",
           "Add behavior rules for do/don't constraints the AI must follow.",
-          "Set a scenario—the opening scene or situation for new chats.",
+          "Set a starting situation—the opening scene used once to seed live context when a new chat begins.",
           "Optional: few-shot example dialogues and opening messages for stronger first impressions.",
           "Optional: lorebook entries, world information, and other advanced fields.",
           "Set visibility and tags, then publish when ready.",
@@ -46,7 +46,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "Description — 1,000 characters",
           "System prompt — 8,000 characters",
           "Behavior rules — 4,000 characters",
-          "Scenario — 4,000 characters",
+          "Starting situation — 4,000 characters",
           "Example dialogues — 4,000 characters",
           "Opening messages — 4,000 characters",
           "World information — 8,000 characters",
@@ -62,7 +62,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "variables",
         title: "Template variables",
         paragraphs: [
-          "You can use {{tokens}} in description, system prompt, rules, scenario, example dialogues, opening messages, world information, character relationships, author's notes, jailbreak resistance, and image generation prompt. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
+          "You can use {{tokens}} in description, system prompt, rules, starting situation, example dialogues, opening messages, world information, character relationships, author's notes, jailbreak resistance, and image generation prompt. Values are filled from your character and the user's active persona at chat time—not when you save the form.",
           "Lorebook entry content does not support template variables. See the Variables reference page for the complete token list and field matrix.",
         ],
       },
@@ -70,7 +70,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "related-guides",
         title: "Related guides",
         bullets: [
-          "Scenario — opening scene vs opening messages and system prompt",
+          "Starting situation — one-time seed vs opening messages and system prompt",
           "Advanced settings — lorebook, world info, and creator-only prompt fields",
           "Chat memory — how per-conversation auto memory works alongside your character fields",
         ],
@@ -89,7 +89,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         paragraphs: [
           "The system prompt is the character's personality and backstory. It is combined with name, description, and rules when building the AI context for each message.",
           "Write in third person or as directed instructions. Include tone, speech patterns, motivations, and boundaries. Maximum 8,000 characters.",
-          "Personality defines who the character is. The Scenario page (next in this guide) covers where and when the story begins—keep backstory here and situational framing there.",
+          "Personality defines who the character is. The Starting situation page (next in this guide) covers where and when the story begins—keep backstory here and situational framing there.",
         ],
         bullets: [
           "Be specific: traits, quirks, and how they react under stress.",
@@ -113,31 +113,32 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
     ],
   },
   {
-    slug: "scenario",
-    title: "Scenario",
+    slug: "starting-situation",
+    title: "Starting situation",
     description:
-      "Set the opening scene or situation injected into every new chat—distinct from personality and opening messages.",
+      "Set the opening scene used once when a new chat is created to seed live Current Context—distinct from personality and opening messages.",
     sections: [
       {
-        id: "what-is-scenario",
-        title: "What scenario is",
+        id: "what-is-starting-situation",
+        title: "What starting situation is",
         paragraphs: [
-          "Scenario describes the opening scene or situation when a user starts chatting with your character. It is always-on context injected into the AI prompt as a [Scenario] block—not a spoken line from the character.",
-          "Maximum 4,000 characters. Scenario appears in its own form section between Personality and Conversation.",
+          "Starting situation describes the opening scene or situation when a user starts chatting with your character. It is used once at chat creation to seed per-chat Current Context (location, mood, relationship, and similar live state)—not re-injected on every message.",
+          "As the story evolves, Current Context updates automatically after each assistant reply. Users can also edit context fields in chat settings. Maximum 4,000 characters. On the create form, starting situation lives in an optional collapsed section under Personality & chat.",
         ],
       },
       {
-        id: "scenario-vs-other-fields",
-        title: "Scenario vs other fields",
+        id: "starting-situation-vs-other-fields",
+        title: "Starting situation vs other fields",
         bullets: [
-          "Scenario vs opening messages — Scenario is the setting (where, when, what is happening). Opening messages are what the character says or does first.",
-          "Scenario vs system prompt — System prompt is personality and backstory. Scenario is situational framing for the current scene.",
-          "Scenario vs description — Description is public marketing copy on Discover. Scenario is private context for the AI during chat.",
+          "Starting situation vs opening messages — Starting situation is the setting (where, when, what is happening). Opening messages are what the character says or does first.",
+          "Starting situation vs system prompt — System prompt is personality and backstory. Starting situation is situational framing for the opening beat.",
+          "Starting situation vs description — Description is public marketing copy on Discover. Starting situation is private context used to bootstrap live scene state.",
+          "Starting situation vs lorebook — Lorebook entries are stable keyword-triggered facts. Starting situation seeds dynamic scene state that changes as the chat progresses.",
         ],
       },
       {
         id: "variables",
-        title: "Variables in scenario",
+        title: "Variables in starting situation",
         paragraphs: [
           "{{char}} resolves to your character's name. {{user}} resolves to the player's active persona name (or \"You\" in previews before a persona is selected).",
           "Example: You meet {{char}} at a moonlit candy shop. {{user}} has just arrived from the city, and the air smells like sugar and rain.",
@@ -147,10 +148,10 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "tips",
         title: "Tips",
         bullets: [
-          "Keep scenario concise—one or two vivid paragraphs often suffice.",
-          "Pair a strong scenario with compelling opening messages so users see both context and voice.",
+          "Keep starting situation concise—one or two vivid paragraphs often suffice.",
+          "Pair a strong starting situation with compelling opening messages so users see both context and voice.",
           "Avoid duplicating long backstory already in the system prompt.",
-          "Use scenario to anchor location, time, relationship dynamic, or immediate tension.",
+          "Use starting situation to anchor location, time, relationship dynamic, or immediate tension.",
         ],
       },
     ],
@@ -165,7 +166,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "format",
         title: "Line format",
         paragraphs: [
-          "Use User: and Assistant: prefixes on each line. Each exchange should demonstrate tone, pacing, and how the character addresses the player.",
+          "Use User: and Character: prefixes on each line. Each exchange should demonstrate tone, pacing, and how the character addresses the player.",
+          "Assistant: still works for legacy characters, but Character: is the preferred prefix.",
           "Examples are prepended to chat requests as few-shot messages, so quality matters more than quantity—one or two strong exchanges often suffice. Maximum 4,000 characters.",
         ],
       },
@@ -173,7 +175,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "example",
         title: "Example",
         paragraphs: [
-          "User: Hey, who are you?\nAssistant: I'm Luna, a rogue mage from the northern wastes.\nUser: Tell me about your magic.\nAssistant: *leans in* Fire and shadow—nothing subtle.",
+          "User: Hey, who are you?\nCharacter: I'm Luna, a rogue mage from the northern wastes.\nUser: Tell me about your magic.\nCharacter: *leans in* Fire and shadow—nothing subtle.",
         ],
       },
     ],
@@ -189,8 +191,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Basics",
         paragraphs: [
           "Opening messages appear automatically when someone starts a new chat. Plain text is treated as the character speaking.",
-          "For multiple messages, separate paragraphs with a blank line, or use Assistant: / User: prefixes. Maximum 4,000 characters.",
-          "Opening messages are what the character says or does first. Scenario (see the Scenario guide) sets the situational backdrop—the two work best together.",
+          "For multiple messages, separate paragraphs with a blank line, or use Character: / User: prefixes. Maximum 4,000 characters.",
+          "Opening messages are what the character says or does first. Starting situation (see the Starting situation guide) sets the situational backdrop—the two work best together.",
         ],
       },
       {
@@ -213,7 +215,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "overview",
         title: "Overview",
         paragraphs: [
-          "Advanced settings are optional. Most characters work well with identity, personality, scenario, and conversation fields alone. Use this section when you need deeper world-building, keyword-triggered lore, or creator-only steering hints.",
+          "Advanced settings are optional. Most characters work well with identity, personality, starting situation, and conversation fields alone. Use this section when you need deeper world-building, keyword-triggered lore, or creator-only steering hints.",
           "On the form, advanced fields live in a single accordion section below Conversation.",
         ],
       },
@@ -232,7 +234,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "Triggers — comma-separated keywords (up to 20, each max 100 characters)",
           "Content — the lore text injected when triggered (max 2,000 characters)",
           "Add entry — create a blank manual entry",
-          "Generate from character — AI drafts entries from name, description, system prompt, scenario, and rules",
+          "Generate from character — AI drafts entries from name, description, system prompt, starting situation, and rules",
           "Limits — up to 50 entries per character",
           "Saving — lorebook is stored via a separate API call after the main character create or update succeeds. On create, generate uses a draft endpoint before the character ID exists.",
         ],
@@ -280,13 +282,14 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "When a user chats, character fields are assembled into labeled prompt sections. The mapping below shows how your advanced settings appear in context.",
         ],
         bullets: [
-          "Scenario → [Scenario]",
+          "Starting situation → seeds [Current Context] once at chat creation (not repeated each message)",
           "World information → [World Information]",
           "Character relationships → [Character Relationships]",
           "Author's notes → [Author Notes]",
           "Jailbreak resistance → [Character Integrity]",
           "Lorebook (when keywords match) → [Triggered Lore]",
-          "Per-chat auto memory (summary, pinned facts, timeline, etc.) → separate [Conversation Summary], [Pinned Memories], and related blocks — see the Chat memory guide",
+          "Per-chat live context (world state + character memory) → [Current Context] each message",
+          "Per-chat auto memory (summary, pinned facts, timeline, etc.) → [Conversation Summary], [Pinned Memories], and related blocks — see the Chat memory guide",
         ],
       },
     ],
@@ -301,12 +304,13 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         id: "hybrid-model",
         title: "Hybrid memory model",
         paragraphs: [
-          "Kawaii Candy uses a hybrid memory system. As a creator, you control lorebook entries, scenario, world information, and other character fields. During chat, the platform also builds per-conversation auto memory and allows users to add manual overrides.",
-          "These layers work together—lorebook provides curated, keyword-triggered facts; auto memory captures what happened in this specific chat; custom memory lets the user pin notes the AI should always remember.",
+          "Kawaii Candy uses a hybrid memory system. As a creator, you control lorebook entries, starting situation, world information, and other character fields. During chat, the platform seeds live Current Context once, then updates it after each reply, and allows users to add manual overrides.",
+          "These layers work together—lorebook provides curated, keyword-triggered stable facts; starting situation bootstraps the opening scene; Current Context tracks live location, mood, and relationship state; custom memory lets the user pin notes the AI should always remember.",
         ],
         bullets: [
-          "Creator-controlled — lorebook (keyword-triggered), scenario, world info, relationships, author's notes, jailbreak resistance",
-          "Per-chat auto memory — rolling summary, pinned facts, timeline events, character memory, editable world state, semantic recall of related past facts",
+          "Creator-controlled — lorebook (keyword-triggered stable facts), starting situation (one-time seed), world info, relationships, author's notes, jailbreak resistance",
+          "Per-chat live context — Current Context merges world state and character memory; updated after each assistant reply and editable in chat settings",
+          "Per-chat auto memory — rolling summary, pinned facts, timeline events, semantic recall of related past facts",
           "User override — custom memory textarea in chat settings (max 5,000 characters)",
         ],
       },
@@ -325,10 +329,11 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
           "The Context tab shows memory health stats (pinned count, timeline count, summary length, last updated) and structured memory panels.",
         ],
         bullets: [
-          "World state — editable fields: location, time of day, mood, active goal (saved on blur)",
+          "Current context — editable live scene fields: location, time of day, mood, active goal; plus read-only relationship and emotional state (saved on blur for world fields)",
+          "Opening setup (reference) — read-only copy of the creator starting situation snapshot from chat creation",
           "Pinned memories — read-only list of high-confidence facts with category and source badges",
           "Timeline — read-only chronological events from the conversation",
-          "Character memory — read-only relationship, emotional state, and experiences tracked for this chat",
+          "Character memory details — read-only speech notes and shared experiences when present",
           "Conversation summary — read-only rolling summary when one exists",
         ],
       },
@@ -337,6 +342,7 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
         title: "Memory actions",
         bullets: [
           "Rebuild summary — regenerate the rolling summary from recent messages",
+          "Reseed current context — rebuild live scene state from the opening setup snapshot and first opening messages",
           "Import custom memory — migrate legacy custom memory text into the new auto memory system",
           "Clear auto memory — remove extracted summary, pinned facts, timeline, character memory, and embeddings for this chat (does not clear lorebook or character fields)",
         ],
@@ -421,7 +427,8 @@ export const CHARACTER_CREATION_PAGES: GuidePage[] = [
 
 export function getCharacterCreationPage(slug: string): GuidePage | undefined {
   const normalized = slug.replace(/^\/+|\/+$/g, "");
-  return CHARACTER_CREATION_PAGES.find((page) => page.slug === normalized);
+  const alias = normalized === "scenario" ? "starting-situation" : normalized;
+  return CHARACTER_CREATION_PAGES.find((page) => page.slug === alias);
 }
 
 export function getCharacterCreationPagePath(slug: string): string {

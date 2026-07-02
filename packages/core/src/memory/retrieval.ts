@@ -12,20 +12,22 @@ interface RawRetrievalRow {
   similarity: number;
 }
 
+/** Semantic memory retrieval — vector/meaning-based recall for prompt injection. */
 export async function retrieveRelevantMemories(
   conversationId: string,
-  query: string
+  query: string,
+  maxResults?: number
 ): Promise<RetrievedMemoryChunk[]> {
   const config = await getMemoryPlatformConfig();
+  const topK = maxResults ?? config.memoryRetrievalTopK ?? MEMORY_LIMITS.maxRetrievalTopK;
   const embedding = await createEmbedding(config.memoryEmbeddingModel, query);
 
   if (!embedding || embedding.length === 0) {
-    return keywordFallback(conversationId, query, config.memoryRetrievalTopK);
+    return keywordFallback(conversationId, query, topK);
   }
 
   const vectorLiteral = `[${embedding.join(",")}]`;
   const threshold = config.memoryRetrievalThreshold ?? MEMORY_LIMITS.minRetrievalSimilarity;
-  const topK = config.memoryRetrievalTopK ?? MEMORY_LIMITS.maxRetrievalTopK;
 
   try {
     const rows = await prisma.$queryRawUnsafe<RawRetrievalRow[]>(

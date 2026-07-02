@@ -9,7 +9,7 @@ export const createCharacterSchema = z.object({
   rules: z.string().max(4000).default(""),
   exampleDialogues: z.string().max(4000).default(""),
   firstMessages: z.string().max(4000).default(""),
-  scenario: z.string().max(4000).optional(),
+  startingSituation: z.string().max(4000).optional(),
   worldInformation: z.string().max(8000).optional(),
   characterRelationships: z.string().max(4000).optional(),
   memorySettings: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),

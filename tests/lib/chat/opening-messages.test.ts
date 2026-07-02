@@ -19,9 +19,9 @@ test("parseOpeningMessages splits plain paragraphs into multiple assistant messa
   ]);
 });
 
-test("parseOpeningMessages supports multiple assistant lines", () => {
-  const raw = `Assistant: Hello there.
-Assistant: *smiles* I've been waiting.`;
+test("parseOpeningMessages supports multiple character lines", () => {
+  const raw = `Character: Hello there.
+Character: *smiles* I've been waiting.`;
 
   expect(parseOpeningMessages(raw)).toEqual([
     { role: "assistant", content: "Hello there." },
@@ -29,10 +29,18 @@ Assistant: *smiles* I've been waiting.`;
   ]);
 });
 
+test("parseOpeningMessages still supports legacy Assistant prefix", () => {
+  const raw = `Assistant: Hello there.`;
+
+  expect(parseOpeningMessages(raw)).toEqual([
+    { role: "assistant", content: "Hello there." },
+  ]);
+});
+
 test("parseOpeningMessages caps total messages at ten", () => {
   const lines: string[] = [];
   for (let i = 1; i <= 12; i++) {
-    lines.push(`Assistant: Line ${i}`);
+    lines.push(`Character: Line ${i}`);
   }
 
   expect(parseOpeningMessages(lines.join("\n"))).toHaveLength(10);
@@ -54,7 +62,7 @@ test("buildFirstMessageVariableContext falls back when persona is missing", () =
 });
 
 test("parseOpeningMessagesWithVariables substitutes variables", () => {
-  const raw = `Assistant: Hello {{user}}`;
+  const raw = `Character: Hello {{user}}`;
 
   expect(
     parseOpeningMessagesWithVariables(raw, {

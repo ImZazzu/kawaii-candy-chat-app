@@ -11,7 +11,7 @@ export async function POST(req: Request) {
       name: body.name ?? "",
       description: body.description,
       systemPrompt: body.systemPrompt ?? "",
-      scenario: body.scenario,
+      startingSituation: body.startingSituation,
       rules: body.rules,
     });
     return NextResponse.json({ entries });

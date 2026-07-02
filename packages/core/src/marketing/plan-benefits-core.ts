@@ -3,6 +3,9 @@ export interface PlanMarketingInput {
   name?: string;
   level: number;
   maxContextTokens: number;
+  memoryBudgetTokens?: number;
+  memoryDepthName?: string | null;
+  memoryDepthDescription?: string | null;
   maxMessagesPerDay: number;
   featureBullets?: string[];
 }
@@ -51,13 +54,23 @@ function modelBullets(level: number): string[] {
   return ["Free-tier AI models"];
 }
 
+function memoryDepthBullet(plan: PlanMarketingInput, baselineTokens: number): string {
+  if (plan.memoryDepthName?.trim()) {
+    return plan.memoryDepthDescription?.trim()
+      ? `${plan.memoryDepthName} — ${plan.memoryDepthDescription}`
+      : plan.memoryDepthName;
+  }
+  const envelope = plan.memoryBudgetTokens ?? plan.maxContextTokens;
+  return formatMemoryBenefit(envelope, baselineTokens);
+}
+
 export function getPlanMarketingBullets(
   plan: PlanMarketingInput,
   baselineTokens: number
 ): string[] {
   const bullets: string[] = [
     formatDailyChats(plan.maxMessagesPerDay),
-    formatMemoryBenefit(plan.maxContextTokens, baselineTokens),
+    memoryDepthBullet(plan, baselineTokens),
   ];
   bullets.push(...modelBullets(plan.level));
 

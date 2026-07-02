@@ -2,6 +2,7 @@ import { prisma } from "@kawaii/db";
 import { parseOpeningMessagesWithVariables } from "./parse-example-dialogues";
 import { buildFirstMessageVariableContext } from "./variables";
 import { resolveConversationPersona } from "../persona/service";
+import { seedConversationContext } from "../memory/context-seeder";
 
 export async function createConversation(userId: string, characterId: string, personaId?: string | null) {
   const character = await prisma.character.findUniqueOrThrow({
@@ -13,6 +14,12 @@ export async function createConversation(userId: string, characterId: string, pe
       systemPrompt: true,
       rules: true,
       firstMessages: true,
+      startingSituation: true,
+      worldInformation: true,
+      loreEntries: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      },
     },
   });
 
@@ -22,8 +29,8 @@ export async function createConversation(userId: string, characterId: string, pe
     buildFirstMessageVariableContext(character, persona)
   );
 
-  return prisma.$transaction(async (tx) => {
-    const conversation = await tx.conversation.create({
+  const conversation = await prisma.$transaction(async (tx) => {
+    const created = await tx.conversation.create({
       data: { userId, characterId, personaId: personaId ?? null },
       include: { character: { select: { id: true, name: true } } },
     });
@@ -31,15 +38,44 @@ export async function createConversation(userId: string, characterId: string, pe
     if (openingMessages.length > 0) {
       await tx.message.createMany({
         data: openingMessages.map((message) => ({
-          conversationId: conversation.id,
+          conversationId: created.id,
           role: message.role,
           content: message.content,
         })),
       });
     }
 
-    return conversation;
+    return created;
   });
+
+  const openingMessagesText = openingMessages.map((m) => m.content).join("\n\n");
+
+  const personaInput = persona ?? {
+    name: "You",
+    appearance: "",
+    personality: "",
+    background: null,
+    speakingStyle: null,
+    pronouns: null,
+  };
+
+  await seedConversationContext({
+    conversationId: conversation.id,
+    characterId: character.id,
+    character: {
+      name: character.name,
+      description: character.description,
+      systemPrompt: character.systemPrompt,
+      rules: character.rules,
+      startingSituation: character.startingSituation,
+      worldInformation: character.worldInformation,
+      loreEntries: character.loreEntries,
+    },
+    persona: personaInput,
+    openingMessagesText,
+  });
+
+  return conversation;
 }
 
 export function getConversationById(id: string) {

@@ -8,7 +8,7 @@ const baseCharacter = {
   description: "A rogue mage",
   systemPrompt: "You are Luna, witty and mysterious.",
   rules: "Never break the fourth wall.",
-  exampleDialogues: "User: Hi\nAssistant: Greetings, traveler.",
+  exampleDialogues: "User: Hi\nCharacter: Greetings, traveler.",
 };
 
 test("platform core appears before bot systemPrompt", () => {

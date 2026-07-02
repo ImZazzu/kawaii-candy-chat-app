@@ -52,8 +52,8 @@ export function CharacterCreateShell({
             </h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
               {isEdit
-                ? "Update your character's personality, conversation hooks, and visibility."
-                : "Define identity, personality, and publishing settings. Need help? Read the creation guide."}
+                ? "Update essentials below. Optional fields stay in collapsed sections until you expand them."
+                : "Start with identity, personality, and opening messages. Expand optional sections only when you need them."}
             </p>
           </div>
           <Link

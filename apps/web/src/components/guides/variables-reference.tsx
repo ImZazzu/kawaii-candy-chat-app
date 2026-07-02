@@ -195,7 +195,7 @@ export function VariablesReference() {
           <GlowCard className="p-4">
             <p className="text-xs font-medium text-muted-foreground">Opening message</p>
             <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
-              {`Assistant: *looks up* Oh—hello, {{user}}. I wasn't expecting company.`}
+              {`Character: *looks up* Oh—hello, {{user}}. I wasn't expecting company.`}
             </pre>
           </GlowCard>
           <GlowCard className="p-4">
@@ -205,7 +205,7 @@ export function VariablesReference() {
             </pre>
           </GlowCard>
           <GlowCard className="p-4">
-            <p className="text-xs font-medium text-muted-foreground">Scenario</p>
+            <p className="text-xs font-medium text-muted-foreground">Starting situation</p>
             <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted/20 p-3 font-mono text-xs text-foreground">
               {`You meet {{char}} at a moonlit candy shop. {{user}} has just arrived from the city.`}
             </pre>
@@ -218,8 +218,11 @@ export function VariablesReference() {
           </GlowCard>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
-          <Link href={guideCharacterCreationPath("scenario")} className="text-violet-300 hover:underline">
-            Scenario guide
+          <Link
+            href={guideCharacterCreationPath("starting-situation")}
+            className="text-violet-300 hover:underline"
+          >
+            Starting situation guide
           </Link>
           {" · "}
           <Link href={guideCharacterCreationPath("greetings")} className="text-violet-300 hover:underline">
