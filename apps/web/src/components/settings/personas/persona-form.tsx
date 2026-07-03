@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PersonaPreview } from "./persona-preview";
+import { PersonaImageUpload, uploadPersonaImage } from "@/components/personas/persona-image-upload";
 import { toast, toastApiError } from "@/lib/toast";
+import { PERSONAS_HOME } from "@kawaii/core/navigation/paths";
 import {
   PERSONA_APPEARANCE_MAX,
   PERSONA_BACKGROUND_MAX,
@@ -26,6 +28,7 @@ export interface PersonaFormValues {
   background: string;
   speakingStyle: string;
   pronouns: string;
+  imageUrl?: string | null;
 }
 
 interface PersonaFormProps {
@@ -46,6 +49,7 @@ const emptyValues: PersonaFormValues = {
 export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps) {
   const router = useRouter();
   const [values, setValues] = useState<PersonaFormValues>(initialValues ?? emptyValues);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   function updateField<K extends keyof PersonaFormValues>(field: K, value: string) {
@@ -78,8 +82,13 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
         throw new Error(typeof data.error === "string" ? data.error : "Failed to save persona");
       }
 
+      const savedPersonaId = mode === "create" ? (data.id as string | undefined) : personaId;
+      if (imageFile && savedPersonaId) {
+        await uploadPersonaImage(savedPersonaId, imageFile);
+      }
+
       toast.success(mode === "create" ? "Persona created" : "Persona updated");
-      router.push("/settings/personas");
+      router.push(PERSONAS_HOME);
       router.refresh();
     } catch (err) {
       toastApiError(err, "Failed to save persona");
@@ -91,6 +100,12 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <GlowCard className="space-y-4 p-6">
+        <PersonaImageUpload
+          personaName={values.name}
+          currentImageUrl={initialValues?.imageUrl}
+          onFileChange={setImageFile}
+        />
+
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="persona-name">Name</Label>
@@ -201,7 +216,7 @@ export function PersonaForm({ mode, personaId, initialValues }: PersonaFormProps
           {loading ? "Saving..." : mode === "create" ? "Create persona" : "Save changes"}
         </Button>
         <Button type="button" variant="outline" asChild>
-          <Link href="/settings/personas">Cancel</Link>
+          <Link href={PERSONAS_HOME}>Cancel</Link>
         </Button>
       </div>
     </form>

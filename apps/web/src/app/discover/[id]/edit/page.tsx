@@ -40,6 +40,7 @@ export default async function EditCharacterPage({ params }: { params: Promise<{ 
         jailbreakResistance: character.jailbreakResistance ?? "",
         imageGenPrompt: character.imageGenPrompt ?? "",
         visibility: character.visibility,
+        isNsfw: character.isNsfw,
         tags: character.tags,
         imageUrl: character.imageUrl,
         loreEntries: character.loreEntries.map((e) => ({

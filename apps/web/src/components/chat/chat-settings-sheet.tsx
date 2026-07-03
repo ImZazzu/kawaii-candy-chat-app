@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { PERSONAS_HOME } from "@kawaii/core/navigation/paths";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,20 +39,24 @@ import {
 } from "@kawaii/core/chat/conversation-settings";
 import { toast, toastApiError } from "@/lib/toast";
 import { ChatMemoryPanels } from "@/components/chat/chat-memory-panels";
+import { PersonaAvatar } from "@/components/personas/persona-avatar";
 
-interface PersonaOption {
+export interface ChatPersonaDisplay {
   id: string;
   name: string;
+  imageUrl?: string | null;
 }
+
+interface PersonaOption extends ChatPersonaDisplay {}
 
 interface ChatSettingsSheetProps {
   conversationId: string;
   initialSettings: ConversationSettingsState;
-  initialPersonaName?: string | null;
+  initialPersona?: ChatPersonaDisplay | null;
   memoryDepthName?: string | null;
   memoryBudgetTokens: number;
   messageCount: number;
-  onSaved: (settings: ConversationSettingsState, personaName: string | null) => void;
+  onSaved: (settings: ConversationSettingsState, persona: ChatPersonaDisplay | null) => void;
   disabled?: boolean;
 }
 
@@ -95,7 +100,7 @@ function RangeField({
 export function ChatSettingsSheet({
   conversationId,
   initialSettings,
-  initialPersonaName,
+  initialPersona,
   memoryDepthName,
   memoryBudgetTokens,
   messageCount,
@@ -125,13 +130,13 @@ export function ChatSettingsSheet({
     if (
       personaId &&
       !personas.some((persona) => persona.id === personaId) &&
-      initialPersonaName
+      initialPersona
     ) {
-      items.push({ value: personaId, label: initialPersonaName });
+      items.push({ value: personaId, label: initialPersona.name });
     }
 
     return items;
-  }, [personas, personaId, initialPersonaName]);
+  }, [personas, personaId, initialPersona]);
 
   function resetForm() {
     setTitle(initialSettings.title ?? "");
@@ -161,6 +166,7 @@ export function ChatSettingsSheet({
               ? data.personas.map((persona: PersonaOption) => ({
                   id: persona.id,
                   name: persona.name,
+                  imageUrl: persona.imageUrl ?? null,
                 }))
               : []
           );
@@ -226,13 +232,12 @@ export function ChatSettingsSheet({
         topP: data.topP ?? null,
         personaId: data.personaId ?? null,
       };
-      const personaName =
+      const persona =
         saved.personaId != null
-          ? personas.find((persona) => persona.id === saved.personaId)?.name ??
-            initialPersonaName ??
-            null
+          ? personas.find((item) => item.id === saved.personaId) ??
+            (initialPersona?.id === saved.personaId ? initialPersona : null)
           : null;
-      onSaved(saved, personaName);
+      onSaved(saved, persona);
       toast.success("Chat settings saved");
       setOpen(false);
     } catch (err) {
@@ -296,7 +301,10 @@ export function ChatSettingsSheet({
                   <SelectContent>
                     {personas.map((persona) => (
                       <SelectItem key={persona.id} value={persona.id}>
-                        {persona.name}
+                        <span className="flex items-center gap-2">
+                          <PersonaAvatar name={persona.name} imageUrl={persona.imageUrl} size="xs" />
+                          {persona.name}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -309,7 +317,7 @@ export function ChatSettingsSheet({
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">
-                  <Link href="/settings/personas" className="text-violet-300 hover:underline">
+                  <Link href={PERSONAS_HOME} className="text-violet-300 hover:underline">
                     Manage personas
                   </Link>
                 </p>

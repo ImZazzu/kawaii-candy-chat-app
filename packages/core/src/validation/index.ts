@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PersonaRequiredError } from "../chat/variables";
+import { NsfwCharacterBlockedError } from "../characters/errors";
 import { PinnedMemoryStorageLimitError } from "../memory/repository";
 
 export const idParamSchema = z.string().cuid();
@@ -8,13 +9,17 @@ export function parseRequestBody<T>(schema: z.ZodSchema<T>, raw: unknown): T {
   return schema.parse(raw);
 }
 
-export function handleServiceError(err: unknown): { error: string; status: number } {
+export function handleServiceError(err: unknown): { error: string; status: number; code?: string } {
   if (err instanceof z.ZodError) {
     return { error: err.issues.map((issue: z.ZodIssue) => issue.message).join(", "), status: 400 };
   }
 
   if (err instanceof PersonaRequiredError) {
     return { error: err.message, status: 403 };
+  }
+
+  if (err instanceof NsfwCharacterBlockedError) {
+    return { error: err.message, status: 403, code: err.code };
   }
 
   if (err instanceof PinnedMemoryStorageLimitError) {

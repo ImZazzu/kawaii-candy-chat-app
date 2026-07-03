@@ -14,6 +14,7 @@ import {
   CreditCard,
   User,
   BookOpen,
+  UserCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,14 @@ import {
   DISCOVER_HOME,
   DISCOVER_MINE,
   GUIDES_HOME,
+  PERSONAS_HOME,
 } from "@kawaii/core/navigation/paths";
 
 function buildNavItems(userHandle?: string | null) {
   const items = [
     { href: DISCOVER_HOME, label: "Discover", icon: Compass, match: "exact" as const },
     { href: "/chats", label: "Chats", icon: MessageSquare, match: "prefix" as const },
+    { href: PERSONAS_HOME, label: "Personas", icon: UserCircle, match: "prefix" as const },
     { href: DISCOVER_MINE, label: "My Bots", icon: Bot, match: "prefix" as const },
     { href: DISCOVER_CREATE, label: "Create", icon: PlusCircle, match: "prefix" as const },
     { href: GUIDES_HOME, label: "Guides", icon: BookOpen, match: "prefix" as const },

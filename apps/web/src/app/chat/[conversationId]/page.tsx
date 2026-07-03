@@ -55,7 +55,15 @@ export default async function ChatPage({
             topP: conversation.topP,
             personaId: conversation.personaId,
           }}
-          initialPersonaName={conversation.persona?.name ?? null}
+          initialPersona={
+            conversation.persona
+              ? {
+                  id: conversation.persona.id,
+                  name: conversation.persona.name,
+                  imageUrl: conversation.persona.imageUrl,
+                }
+              : null
+          }
           memoryDepthName={memoryConfig.memoryDepthName}
           memoryBudgetTokens={memoryConfig.memoryBudgetTokens}
           animateOpening={opening === "1" && initialMessages.length > 0}

@@ -34,10 +34,12 @@ import { CharacterCreatorCard } from "@/components/characters/character-creator-
 import { CharacterLikeButton } from "@/components/characters/character-like-button";
 import { CharacterMetaLine, CharacterStatusBadges } from "@/components/characters/character-meta-badges";
 import { CharacterSocialActions } from "@/components/characters/character-social-actions";
+import { NsfwCharacterBlockedDialog } from "@/components/characters/nsfw-character-blocked-dialog";
 import { GradientText } from "@/components/gradient-text";
 import { StatPill } from "@/components/shared/stat-pill";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
 import { splitTagsForDisplay } from "@kawaii/core/characters/card-meta";
+import { getTagsForDisplay } from "@kawaii/core/characters/nsfw";
 import { substituteCharacterDisplayText } from "@kawaii/core/characters/display-text";
 import {
   DISCOVER_HOME,
@@ -54,6 +56,7 @@ export interface CharacterDetailData {
   rules: string;
   exampleDialogues: string;
   visibility: string;
+  isNsfw?: boolean;
   tags: string[];
   createdAt?: string | Date;
   updatedAt?: string | Date;
@@ -101,12 +104,14 @@ export function CharacterDetail({
   const [startingChat, setStartingChat] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [nsfwBlockedOpen, setNsfwBlockedOpen] = useState(false);
 
   const likes = character._count?.likes ?? 0;
   const chats = character._count?.conversations ?? 0;
   const comments = character._count?.comments ?? commentCount;
   const tags = character.tags ?? [];
-  const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, 4);
+  const displayTags = getTagsForDisplay(tags, character.isNsfw ?? false);
+  const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(displayTags, 4);
   const characterForDisplay = {
     name: character.name,
     description: character.description,
@@ -140,6 +145,10 @@ export function CharacterDetail({
 
     if (!res.ok) {
       const data = await res.json();
+      if (data.code === "NSFW_DISABLED") {
+        setNsfwBlockedOpen(true);
+        return;
+      }
       setActionError(data.error || "Failed to start chat");
       return;
     }
@@ -225,6 +234,9 @@ export function CharacterDetail({
               <Badge variant="outline" className="capitalize">
                 {character.visibility}
               </Badge>
+              {character.isNsfw ? (
+                <Badge className="border-red-500/40 bg-red-500/15 text-red-300">NSFW</Badge>
+              ) : null}
               {visibleTags.map((tag) => (
                 <Badge
                   key={tag}
@@ -390,6 +402,8 @@ export function CharacterDetail({
           )}
         </aside>
       </div>
+
+      <NsfwCharacterBlockedDialog open={nsfwBlockedOpen} onClose={() => setNsfwBlockedOpen(false)} />
     </div>
   );
 }

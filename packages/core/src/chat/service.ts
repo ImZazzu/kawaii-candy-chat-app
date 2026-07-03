@@ -1,6 +1,8 @@
 import { generateCharacterResponse } from "../ai-gateway/gateway";
 import { InferenceResult, StreamEvent } from "../ai-gateway/types";
 import { prisma } from "@kawaii/db";
+import { NsfwCharacterBlockedError } from "../characters/errors";
+import { isNsfwEnabled } from "../user/content-preferences";
 import { detectNsfwContent } from "../moderation/nsfw-detector";
 import { normalizeUserTier } from "../subscriptions/plans";
 import { getPlanMemoryConfig } from "../subscriptions/plan-limits";
@@ -52,10 +54,21 @@ function streamErrorFrom(err: unknown): StreamEvent {
 
 export async function startConversation(userId: string, raw: unknown) {
   const { characterId } = createConversationSchema.parse(raw);
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { id: userId },
-    select: { defaultPersonaId: true },
-  });
+
+  const [user, character] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { defaultPersonaId: true, nsfwEnabled: true, age: true },
+    }),
+    prisma.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { isNsfw: true },
+    }),
+  ]);
+
+  if (character.isNsfw && !isNsfwEnabled(user)) {
+    throw new NsfwCharacterBlockedError();
+  }
 
   return await repo.createConversation(userId, characterId, user.defaultPersonaId);
 }

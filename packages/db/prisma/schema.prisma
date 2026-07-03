@@ -70,6 +70,7 @@ model Character {
   customVariables        Json?
   visibility             String   @default("private")
   tags                   String[] @default([])
+  isNsfw                 Boolean  @default(false) @map("is_nsfw")
   isFeatured             Boolean  @default(false)
   creatorId              String
   createdAt              DateTime @default(now())
@@ -126,6 +127,7 @@ model UserPersona {
   background    String?  @db.Text
   speakingStyle String?  @db.Text
   pronouns      String?
+  imageUrl      String?  @map("image_url")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

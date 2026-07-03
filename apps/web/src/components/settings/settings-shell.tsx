@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { User, CreditCard, UserCircle } from "lucide-react";
+import { User, CreditCard } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const navItems = [
   { href: "/settings/profile", label: "Profile", icon: User },
-  { href: "/settings/personas", label: "Personas", icon: UserCircle },
   { href: "/settings/billing", label: "Billing", icon: CreditCard },
 ];
 

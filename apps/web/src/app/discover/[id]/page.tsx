@@ -48,6 +48,7 @@ export default async function CharacterDetailPage({ params }: { params: Promise<
             rules: character.rules,
             exampleDialogues: character.exampleDialogues,
             visibility: character.visibility,
+            isNsfw: character.isNsfw,
             tags: character.tags,
             createdAt: character.createdAt,
             updatedAt: character.updatedAt,

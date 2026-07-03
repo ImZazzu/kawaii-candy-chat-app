@@ -87,7 +87,7 @@ export function getConversationById(id: string) {
           loreEntries: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
         },
       },
-      persona: { select: { id: true, name: true } },
+      persona: { select: { id: true, name: true, imageUrl: true } },
       messages: { orderBy: { createdAt: "asc" } },
     },
   });

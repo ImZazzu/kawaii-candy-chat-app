@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PersonaDeleteDialog } from "./persona-delete-dialog";
 import { toast, toastApiError } from "@/lib/toast";
+import { personaEditPath, personaNewPath } from "@kawaii/core/navigation/paths";
+import { PersonaAvatar } from "@/components/personas/persona-avatar";
 
 interface PersonaListProps {
   personas: UserPersona[];
@@ -77,7 +79,7 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
           automatically in new chats.
         </p>
         <Button asChild className="mt-6">
-          <Link href="/settings/personas/new">Create your first persona</Link>
+          <Link href={personaNewPath()}>Create your first persona</Link>
         </Button>
       </GlowCard>
     );
@@ -92,7 +94,9 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
         return (
           <GlowCard key={persona.id} className="p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-2">
+              <div className="flex min-w-0 gap-3">
+                <PersonaAvatar name={persona.name} imageUrl={persona.imageUrl} size="md" />
+                <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-semibold">{persona.name}</h2>
                   {isDefault ? (
@@ -102,6 +106,7 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
                   ) : null}
                 </div>
                 <p className="line-clamp-2 text-sm text-muted-foreground">{persona.personality}</p>
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -128,7 +133,7 @@ export function PersonaList({ personas, defaultPersonaId }: PersonaListProps) {
                   </Button>
                 )}
                 <Button type="button" size="sm" variant="outline" asChild>
-                  <Link href={`/settings/personas/${persona.id}/edit`}>
+                  <Link href={personaEditPath(persona.id)}>
                     <Pencil className="mr-1.5 h-3.5 w-3.5" />
                     Edit
                   </Link>

@@ -29,6 +29,7 @@ export function CharacterCreateClient({
     firstMessages: initialValues?.firstMessages ?? "",
     visibility: initialValues?.visibility ?? "private",
     tags: initialValues?.tags ?? [],
+    isNsfw: initialValues?.isNsfw ?? false,
     imagePreviewUrl: initialValues?.imageUrl ?? null,
   });
 
@@ -46,6 +47,7 @@ export function CharacterCreateClient({
           firstMessages={preview.firstMessages}
           visibility={preview.visibility}
           tags={preview.tags}
+          isNsfw={preview.isNsfw}
           imagePreviewUrl={preview.imagePreviewUrl}
         />
       }

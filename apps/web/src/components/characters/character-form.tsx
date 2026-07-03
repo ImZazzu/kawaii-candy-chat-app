@@ -28,6 +28,7 @@ import {
   guideCharacterCreationPath,
 } from "@kawaii/core/navigation/paths";
 import { toast, toastApiError } from "@/lib/toast";
+import { NSFW_TAG, normalizeCharacterTags, formatTagLabel } from "@kawaii/core/characters/nsfw";
 import {
   Select,
   SelectContent,
@@ -69,6 +70,7 @@ export interface CharacterFormValues {
   jailbreakResistance: string;
   imageGenPrompt: string;
   visibility: string;
+  isNsfw: boolean;
   tags: string[];
   imageUrl?: string | null;
   loreEntries?: LoreEntryFormValue[];
@@ -86,6 +88,7 @@ interface CharacterFormProps {
     firstMessages: string;
     visibility: string;
     tags: string[];
+    isNsfw: boolean;
     imagePreviewUrl: string | null;
   }) => void;
 }
@@ -159,7 +162,10 @@ export function CharacterForm({
     initialValues?.loreEntries ?? []
   );
   const [visibility, setVisibility] = useState(initialValues?.visibility ?? "private");
-  const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
+  const [isNsfw, setIsNsfw] = useState(initialValues?.isNsfw ?? false);
+  const [tags, setTags] = useState<string[]>(
+    normalizeCharacterTags(initialValues?.tags ?? [], initialValues?.isNsfw ?? false)
+  );
   const [tagInput, setTagInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
@@ -174,6 +180,7 @@ export function CharacterForm({
       firstMessages: string;
       visibility: string;
       tags: string[];
+      isNsfw?: boolean;
       imagePreviewUrl: string | null;
     }> = {}
   ) {
@@ -185,6 +192,7 @@ export function CharacterForm({
       firstMessages,
       visibility,
       tags,
+      isNsfw,
       imagePreviewUrl: imagePreviewUrl ?? initialValues?.imageUrl ?? null,
       ...overrides,
     });
@@ -202,9 +210,16 @@ export function CharacterForm({
     }
   }
 
+  function setContentRating(nsfw: boolean) {
+    setIsNsfw(nsfw);
+    const nextTags = normalizeCharacterTags(tags, nsfw);
+    setTags(nextTags);
+    syncPreview({ tags: nextTags });
+  }
+
   function addTag() {
     const value = tagInput.trim().toLowerCase();
-    if (!value || tags.includes(value) || tags.length >= 10) return;
+    if (!value || value === NSFW_TAG || tags.includes(value) || tags.length >= 10) return;
     const next = [...tags, value];
     setTags(next);
     setTagInput("");
@@ -212,6 +227,7 @@ export function CharacterForm({
   }
 
   function removeTag(tag: string) {
+    if (tag === NSFW_TAG && isNsfw) return;
     const next = tags.filter((t) => t !== tag);
     setTags(next);
     syncPreview({ tags: next });
@@ -235,7 +251,8 @@ export function CharacterForm({
       jailbreakResistance: jailbreakResistance || undefined,
       imageGenPrompt: imageGenPrompt || undefined,
       visibility,
-      tags,
+      isNsfw,
+      tags: normalizeCharacterTags(tags, isNsfw),
     };
 
     const url = isEdit && characterId ? `/api/characters/${characterId}` : "/api/characters";
@@ -651,6 +668,28 @@ export function CharacterForm({
       >
         <div className="space-y-2">
           <FormFieldLabel
+            htmlFor="content-rating"
+            label="Content rating"
+            hint="NSFW characters require users to enable mature content before chatting."
+          />
+          <Select
+            value={isNsfw ? "nsfw" : "sfw"}
+            onValueChange={(value) => {
+              if (value) setContentRating(value === "nsfw");
+            }}
+          >
+            <SelectTrigger id="content-rating" className="w-full">
+              <SelectValue placeholder="Select content rating" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="sfw">Safe for work (SFW)</SelectItem>
+              <SelectItem value="nsfw">Not safe for work (NSFW)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <FormFieldLabel
             htmlFor="visibility"
             label="Visibility"
             hint={CHARACTER_FIELD_HINTS.visibility.hint}
@@ -705,21 +744,32 @@ export function CharacterForm({
           </div>
           {tags.length > 0 ? (
             <div className="flex flex-wrap gap-2 pt-1">
-              {tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="gap-1 pr-1 capitalize">
-                  {tag}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-5 rounded-sm"
-                    onClick={() => removeTag(tag)}
-                    aria-label={`Remove tag ${tag}`}
+              {tags.map((tag) => {
+                const lockedNsfw = tag === NSFW_TAG && isNsfw;
+                return (
+                  <Badge
+                    key={tag}
+                    variant="secondary"
+                    className={`gap-1 pr-1 ${lockedNsfw ? "" : "capitalize"} ${
+                      lockedNsfw ? "border-red-500/40 bg-red-500/15 text-red-300" : ""
+                    }`}
                   >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </Badge>
-              ))}
+                    {formatTagLabel(tag)}
+                    {!lockedNsfw ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-5 rounded-sm"
+                        onClick={() => removeTag(tag)}
+                        aria-label={`Remove tag ${tag}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    ) : null}
+                  </Badge>
+                );
+              })}
             </div>
           ) : null}
         </div>

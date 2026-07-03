@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { ArrowLeft, MessageSquare, Send, CornerDownRight } from "lucide-react";
-import { discoverCharacterPath } from "@kawaii/core/navigation/paths";
+import { discoverCharacterPath, PERSONAS_HOME } from "@kawaii/core/navigation/paths";
 import { CharacterAvatar } from "@/components/shared/character-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,8 @@ import { Separator } from "@/components/ui/separator";
 import { GlowCard } from "@/components/glow-card";
 import { ChatMessageContent } from "@/components/chat/chat-message-content";
 import { ChatErrorBanner } from "@/components/chat/chat-error-banner";
-import { ChatSettingsSheet } from "@/components/chat/chat-settings-sheet";
+import { ChatSettingsSheet, type ChatPersonaDisplay } from "@/components/chat/chat-settings-sheet";
+import { PersonaAvatar } from "@/components/personas/persona-avatar";
 import { NsfwPromptDialog } from "@/components/chat/nsfw-prompt-dialog";
 import {
   MessageScroller,
@@ -51,7 +52,7 @@ interface ChatInterfaceProps {
   initialMessages: ChatMessage[];
   initialModelId?: string | null;
   initialSettings: ConversationSettingsState;
-  initialPersonaName?: string | null;
+  initialPersona?: ChatPersonaDisplay | null;
   memoryDepthName?: string | null;
   memoryBudgetTokens: number;
   animateOpening?: boolean;
@@ -64,7 +65,7 @@ export function ChatInterface({
   initialMessages,
   initialModelId,
   initialSettings,
-  initialPersonaName,
+  initialPersona,
   memoryDepthName,
   memoryBudgetTokens,
   animateOpening = false,
@@ -75,7 +76,7 @@ export function ChatInterface({
     animateOpening && initialMessages.length > 0 ? 0 : initialMessages.length
   );
   const [settings, setSettings] = useState<ConversationSettingsState>(initialSettings);
-  const [activePersonaName, setActivePersonaName] = useState<string | null>(initialPersonaName ?? null);
+  const [activePersona, setActivePersona] = useState<ChatPersonaDisplay | null>(initialPersona ?? null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -307,9 +308,21 @@ export function ChatInterface({
           <div className="min-w-0">
             <p className="truncate font-semibold">{settings.title?.trim() || characterName}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <span>
-                Playing as:{" "}
-                <span className="text-foreground/80">{activePersonaName ?? "No persona"}</span>
+              <span className="inline-flex items-center gap-1.5">
+                Playing as:
+                {activePersona ? (
+                  <>
+                    <PersonaAvatar
+                      name={activePersona.name}
+                      imageUrl={activePersona.imageUrl}
+                      size="xs"
+                      className="inline-flex"
+                    />
+                    <span className="text-foreground/80">{activePersona.name}</span>
+                  </>
+                ) : (
+                  <span className="text-foreground/80">No persona</span>
+                )}
               </span>
               <span className="hidden sm:inline">·</span>
               <Link href={discoverCharacterPath(characterId)} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -328,13 +341,13 @@ export function ChatInterface({
           <ChatSettingsSheet
             conversationId={conversationId}
             initialSettings={settings}
-            initialPersonaName={activePersonaName}
+            initialPersona={activePersona}
             memoryDepthName={memoryDepthName}
             memoryBudgetTokens={memoryBudgetTokens}
             messageCount={messages.length}
-            onSaved={(saved, personaName) => {
+            onSaved={(saved, persona) => {
               setSettings(saved);
-              setActivePersonaName(personaName);
+              setActivePersona(persona);
             }}
             disabled={loading}
           />
@@ -378,7 +391,7 @@ export function ChatInterface({
                     <p>Select a persona in chat settings to start messaging.</p>
                     <p className="mt-1 text-xs text-amber-200/80">
                       Personas define who you are in roleplay—separate from your account profile.{" "}
-                      <Link href="/settings/personas" className="underline hover:text-amber-100">
+                      <Link href={PERSONAS_HOME} className="underline hover:text-amber-100">
                         Manage personas
                       </Link>
                     </p>
@@ -438,31 +451,47 @@ export function ChatInterface({
                       messageId={message.id}
                       scrollAnchor={isUser}
                     >
-                      <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                      <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
                         <div
-                          className={`max-w-[85%] px-4 py-2.5 sm:max-w-[75%] ${
-                            isUser
-                              ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
-                              : "rounded-2xl rounded-bl-md bg-muted"
+                          className={`flex max-w-[85%] items-end gap-2 sm:max-w-[75%] ${
+                            isUser ? "flex-row-reverse" : "flex-row"
                           }`}
                         >
-                          <ChatMessageContent
-                            content={message.content}
-                            variant={isUser ? "user" : "assistant"}
-                          />
+                          {isUser && activePersona ? (
+                            <PersonaAvatar
+                              name={activePersona.name}
+                              imageUrl={activePersona.imageUrl}
+                              size="sm"
+                              className="mb-0.5 shrink-0"
+                            />
+                          ) : null}
+                          <div className="flex flex-col gap-1">
+                            <div
+                              className={`px-4 py-2.5 ${
+                                isUser
+                                  ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
+                                  : "rounded-2xl rounded-bl-md bg-muted"
+                              }`}
+                            >
+                              <ChatMessageContent
+                                content={message.content}
+                                variant={isUser ? "user" : "assistant"}
+                              />
+                            </div>
+                            {isLastAssistant && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                onClick={() => handleContinue(message)}
+                              >
+                                <CornerDownRight className="h-3 w-3" />
+                                Continue
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                        {isLastAssistant && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="mt-1 h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                            onClick={() => handleContinue(message)}
-                          >
-                            <CornerDownRight className="h-3 w-3" />
-                            Continue
-                          </Button>
-                        )}
                       </div>
                     </MessageScrollerItem>
                   );

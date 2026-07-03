@@ -9,6 +9,7 @@ import { StatPill } from "@/components/shared/stat-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getVisibleTagCount, splitTagsForDisplay } from "@kawaii/core/characters/card-meta";
+import { getTagsForDisplay } from "@kawaii/core/characters/nsfw";
 import { substituteCharacterDisplayText } from "@kawaii/core/characters/display-text";
 import { discoverCharacterPath } from "@kawaii/core/navigation/paths";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ export interface CharacterCardData {
   description?: string | null;
   imageUrl?: string | null;
   visibility?: string;
+  isNsfw?: boolean;
   tags?: string[];
   createdAt?: string | Date;
   updatedAt?: string | Date;
@@ -52,7 +54,11 @@ export function CharacterCard({
   const tags = character.tags ?? [];
   const characterHref = discoverCharacterPath(character.id);
   const maxVisibleTags = getVisibleTagCount(isCompact);
-  const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(tags, maxVisibleTags);
+  const displayTags = getTagsForDisplay(tags, character.isNsfw ?? false);
+  const { visible: visibleTags, overflow: tagOverflow } = splitTagsForDisplay(
+    displayTags,
+    maxVisibleTags
+  );
   const displayDescription = substituteCharacterDisplayText(character.description, {
     name: character.name,
     description: character.description,
@@ -116,6 +122,9 @@ export function CharacterCard({
                 {character.visibility}
               </Badge>
             )}
+            {character.isNsfw ? (
+              <Badge className="border-red-500/40 bg-red-500/15 text-[10px] text-red-300">NSFW</Badge>
+            ) : null}
             {visibleTags.map((tag) => (
               <Badge
                 key={tag}

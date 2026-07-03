@@ -16,6 +16,7 @@ interface CharacterFormPreviewProps {
   firstMessages: string;
   visibility: string;
   tags: string[];
+  isNsfw?: boolean;
   imagePreviewUrl?: string | null;
   className?: string;
 }
@@ -28,6 +29,7 @@ export function CharacterFormPreview({
   firstMessages,
   visibility,
   tags,
+  isNsfw,
   imagePreviewUrl,
   className,
 }: CharacterFormPreviewProps) {
@@ -84,6 +86,7 @@ export function CharacterFormPreview({
           imageUrl: imagePreviewUrl,
           visibility,
           tags,
+          isNsfw,
         }}
         showChatButton={false}
         showCreator={false}

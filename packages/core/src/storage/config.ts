@@ -13,6 +13,9 @@ const MEDIA_OBJECT_PATTERN = /^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 /** Current object prefix in S3 / local uploads. */
 export const CHARACTER_MEDIA_PREFIX = "characters/";
 
+/** Persona avatar prefix in S3 / local uploads. */
+export const PERSONA_MEDIA_PREFIX = "personas/";
+
 /** Legacy prefix from before Bot → Character rename (read + delete only). */
 export const LEGACY_BOT_MEDIA_PREFIX = "bots/";
 
@@ -54,6 +57,31 @@ export function characterPublicUrl(characterId: string, ext: string): string {
   return `/uploads/characters/${characterId}.${ext}`;
 }
 
+export function personaObjectKey(personaId: string, ext: string): string {
+  return `${PERSONA_MEDIA_PREFIX}${personaId}.${ext}`;
+}
+
+export function personaPublicUrl(personaId: string, ext: string): string {
+  if (isS3StorageEnabled()) {
+    return `/api/media/personas/${personaId}.${ext}`;
+  }
+  return `/uploads/personas/${personaId}.${ext}`;
+}
+
+export function isAllowedPersonaMediaKey(key: string): boolean {
+  if (!key.startsWith(PERSONA_MEDIA_PREFIX)) return false;
+  const rest = key.slice(PERSONA_MEDIA_PREFIX.length);
+  return MEDIA_OBJECT_PATTERN.test(rest);
+}
+
+export function isAllowedMediaKey(key: string): boolean {
+  return isAllowedCharacterMediaKey(key) || isAllowedPersonaMediaKey(key);
+}
+
+export function personaMediaKeysForDelete(personaId: string, ext: string): string[] {
+  return [`${PERSONA_MEDIA_PREFIX}${personaId}.${ext}`];
+}
+
 /** Accepts current `characters/…` keys and legacy `bots/…` keys (pre-rename uploads). */
 export function isAllowedCharacterMediaKey(key: string): boolean {
   for (const prefix of [CHARACTER_MEDIA_PREFIX, LEGACY_BOT_MEDIA_PREFIX]) {
@@ -70,7 +98,7 @@ export function joinMediaPath(segments: string[]): string | null {
     return null;
   }
   const key = segments.join("/");
-  return isAllowedCharacterMediaKey(key) ? key : null;
+  return isAllowedMediaKey(key) ? key : null;
 }
 
 /** Keys to try when reading (new path first, then legacy S3 prefix). */
@@ -99,4 +127,9 @@ export function normalizeCharacterImageUrl(imageUrl: string | null | undefined):
   return imageUrl
     .replace("/api/media/bots/", "/api/media/characters/")
     .replace("/uploads/bots/", "/uploads/characters/");
+}
+
+export function normalizePersonaImageUrl(imageUrl: string | null | undefined): string | null {
+  if (!imageUrl) return null;
+  return imageUrl;
 }
