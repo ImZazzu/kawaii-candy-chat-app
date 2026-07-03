@@ -23,7 +23,11 @@ Rules:
 - Promises require explicit commitment language
 - Boundaries require explicit statements about limits
 - When characters move to a new place, update worldStatePatch.location immediately
-- When scene mood or tension shifts, update mood and plotThreads
+- When scene atmosphere or tension shifts, update worldStatePatch.mood (short phrase, e.g. "tense", "playful")
+- When a character states or pursues a new intention, plan, or objective, update worldStatePatch.activeGoal
+- When the scene time changes, update worldStatePatch.timeOfDay
+- Put the character's felt emotion in characterMemoryPatch.emotionalState; put overall scene tone in worldStatePatch.mood
+- Include worldStatePatch on most turns when mood, goal, location, time, or present characters change
 - Prefer patching world state over adding pinned memories for transient scene details
 - Do not overwrite existing pinned memory IDs unless correcting auto-extracted entries listed`;
 

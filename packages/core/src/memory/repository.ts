@@ -2,6 +2,7 @@ import { prisma } from "@kawaii/db";
 import { Prisma } from "@prisma/client";
 import type { MemoryCategory } from "./types";
 import type { WorldState } from "./types";
+import { normalizeWorldStatePatch } from "./world-state";
 import { MEMORY_LIMITS } from "./types";
 import type { MemoryExtractionResult } from "./schema";
 
@@ -108,20 +109,28 @@ export async function applyExtractionResult(
     });
   }
 
-  if (result.worldStatePatch && Object.keys(result.worldStatePatch).length > 0) {
-    const current = await ensureMemoryState(conversationId);
-    const merged = {
-      ...((current.worldState as WorldState | null) ?? {}),
-      ...result.worldStatePatch,
-    };
-    await prisma.conversationMemoryState.update({
-      where: { conversationId },
-      data: {
-        worldState: merged as Prisma.InputJsonValue,
-        lastExtractedAt: new Date(),
-        version: { increment: 1 },
-      },
-    });
+  if (result.worldStatePatch) {
+    const patch = normalizeWorldStatePatch(result.worldStatePatch);
+    if (Object.keys(patch).length > 0) {
+      const current = await ensureMemoryState(conversationId);
+      const merged = {
+        ...((current.worldState as WorldState | null) ?? {}),
+        ...patch,
+      };
+      await prisma.conversationMemoryState.update({
+        where: { conversationId },
+        data: {
+          worldState: merged as Prisma.InputJsonValue,
+          lastExtractedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+    } else {
+      await prisma.conversationMemoryState.updateMany({
+        where: { conversationId },
+        data: { lastExtractedAt: new Date(), version: { increment: 1 } },
+      });
+    }
   } else {
     await prisma.conversationMemoryState.updateMany({
       where: { conversationId },

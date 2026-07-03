@@ -90,6 +90,7 @@ interface MemoryData {
 interface ChatMemoryPanelsProps {
   conversationId: string;
   open: boolean;
+  messageCount?: number;
 }
 
 function formatRelativeTime(iso: string | null): string {
@@ -103,28 +104,56 @@ function formatRelativeTime(iso: string | null): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps) {
+export function ChatMemoryPanels({ conversationId, open, messageCount }: ChatMemoryPanelsProps) {
   const [memory, setMemory] = useState<MemoryData | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [worldDraft, setWorldDraft] = useState<WorldState>({});
 
-  const loadMemory = useCallback(async () => {
-    setLoading(true);
+  const loadMemory = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setLoading(true);
+    }
     try {
       const res = await fetch(`/api/chats/${conversationId}/memory`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load memory");
       setMemory(data);
     } catch (err) {
-      toastApiError(err, "Failed to load memory");
+      if (!options?.silent) {
+        toastApiError(err, "Failed to load memory");
+      }
     } finally {
-      setLoading(false);
+      if (!options?.silent) {
+        setLoading(false);
+      }
     }
   }, [conversationId]);
 
   useEffect(() => {
-    if (open) void loadMemory();
+    if (!open) return;
+    void loadMemory();
   }, [open, loadMemory]);
+
+  useEffect(() => {
+    if (!open || messageCount === undefined) return;
+    const timeoutId = window.setTimeout(() => {
+      void loadMemory({ silent: true });
+    }, 2500);
+    return () => window.clearTimeout(timeoutId);
+  }, [messageCount, open, loadMemory]);
+
+  useEffect(() => {
+    if (!open) return;
+    const intervalId = window.setInterval(() => {
+      void loadMemory({ silent: true });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [open, loadMemory]);
+
+  useEffect(() => {
+    setWorldDraft(memory?.memoryState?.worldState ?? {});
+  }, [memory?.memoryState?.worldState, memory?.health?.lastExtractedAt]);
 
   async function handleRebuild(
     action: "rebuild" | "reset" | "migrate_custom" | "reseed_context"
@@ -180,12 +209,6 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
     return buildFirstMessageVariableContext(character, persona);
   }, [memory?.substitutionContext]);
 
-  const displayStartingSituation = useMemo(() => {
-    if (!memory?.startingSituationSnapshot) return null;
-    if (!variableContext) return memory.startingSituationSnapshot;
-    return substituteCreatorText(memory.startingSituationSnapshot, variableContext);
-  }, [memory?.startingSituationSnapshot, variableContext]);
-
   function displayPinnedContent(content: string): string {
     if (!variableContext) return content;
     return substituteCreatorText(content, variableContext);
@@ -197,7 +220,6 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
 
   if (!memory) return null;
 
-  const world = memory.memoryState?.worldState ?? {};
   const charMem = memory.characterMemory;
 
   return (
@@ -266,30 +288,45 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
               <div className="space-y-1">
                 <Label>Location</Label>
                 <Input
-                  defaultValue={world.location ?? ""}
+                  value={worldDraft.location ?? ""}
                   id="mem-location"
-                  onBlur={(e) => saveWorldState({ ...world, location: e.target.value || null })}
+                  onChange={(e) =>
+                    setWorldDraft((prev) => ({ ...prev, location: e.target.value || null }))
+                  }
+                  onBlur={() => saveWorldState(worldDraft)}
                 />
               </div>
               <div className="space-y-1">
                 <Label>Time of day</Label>
                 <Input
-                  defaultValue={world.timeOfDay ?? ""}
-                  onBlur={(e) => saveWorldState({ ...world, timeOfDay: e.target.value || null })}
+                  value={worldDraft.timeOfDay ?? ""}
+                  id="mem-time"
+                  onChange={(e) =>
+                    setWorldDraft((prev) => ({ ...prev, timeOfDay: e.target.value || null }))
+                  }
+                  onBlur={() => saveWorldState(worldDraft)}
                 />
               </div>
               <div className="space-y-1">
                 <Label>Mood</Label>
                 <Input
-                  defaultValue={world.mood ?? ""}
-                  onBlur={(e) => saveWorldState({ ...world, mood: e.target.value || null })}
+                  value={worldDraft.mood ?? ""}
+                  id="mem-mood"
+                  onChange={(e) =>
+                    setWorldDraft((prev) => ({ ...prev, mood: e.target.value || null }))
+                  }
+                  onBlur={() => saveWorldState(worldDraft)}
                 />
               </div>
               <div className="space-y-1">
                 <Label>Active goal</Label>
                 <Input
-                  defaultValue={world.activeGoal ?? ""}
-                  onBlur={(e) => saveWorldState({ ...world, activeGoal: e.target.value || null })}
+                  value={worldDraft.activeGoal ?? ""}
+                  id="mem-goal"
+                  onChange={(e) =>
+                    setWorldDraft((prev) => ({ ...prev, activeGoal: e.target.value || null }))
+                  }
+                  onBlur={() => saveWorldState(worldDraft)}
                 />
               </div>
             </div>
@@ -311,25 +348,6 @@ export function ChatMemoryPanels({ conversationId, open }: ChatMemoryPanelsProps
             ) : null}
           </AccordionContent>
         </AccordionItem>
-
-        {displayStartingSituation ? (
-          <AccordionItem value="opening-setup" className="border-none">
-            <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">
-              Opening setup (reference)
-            </AccordionTrigger>
-            <AccordionContent className="pb-4">
-              <Textarea
-                readOnly
-                value={displayStartingSituation}
-                rows={4}
-                className="text-sm text-muted-foreground"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                Opening scene used when this chat was created. Not re-injected each message.
-              </p>
-            </AccordionContent>
-          </AccordionItem>
-        ) : null}
 
         <AccordionItem value="pinned" className="border-none">
           <AccordionTrigger className="py-3 text-sm font-medium hover:no-underline">

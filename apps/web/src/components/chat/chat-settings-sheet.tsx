@@ -397,7 +397,7 @@ export function ChatSettingsSheet({
               </p>
             </div>
 
-            <ChatMemoryPanels conversationId={conversationId} open={open} />
+            <ChatMemoryPanels conversationId={conversationId} open={open} messageCount={messageCount} />
 
             <Accordion className="rounded-lg border border-border/50 px-4">
               <AccordionItem value="custom-memory" className="border-none">
