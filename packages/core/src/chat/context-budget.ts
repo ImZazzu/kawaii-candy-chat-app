@@ -20,7 +20,7 @@ import type { AllocatedMemoryPrompt } from "../memory/types";
 import { degradeMemoryPrompt, estimateAllocatedMemoryTokens } from "../memory/allocator";
 
 export const CONTEXT_BUDGET_EXCEEDED =
-  "Your custom memory and settings exceed your plan's context limit. Shorten custom memory in chat settings or upgrade your plan.";
+  "This message cannot fit in the available context. Try lowering max reply tokens in chat settings, shortening custom memory, or choosing a model with a larger context window in admin.";
 
 export class ContextBudgetExceededError extends Error {
   readonly code = "CONTEXT_BUDGET_EXCEEDED" as const;
@@ -97,8 +97,7 @@ function totalReserved(
   return (
     estimateTokens(systemPrompt) +
     estimateMessagesTokens(input.examples) +
-    estimateMessageTokens({ role: "user", content: input.userMessage }) +
-    input.responseReserveTokens
+    estimateMessageTokens({ role: "user", content: input.userMessage })
   );
 }
 

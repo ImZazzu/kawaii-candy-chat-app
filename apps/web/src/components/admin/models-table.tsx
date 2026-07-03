@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 import { GlowCard } from "@/components/glow-card";
 import { AdminEntityCard } from "@/components/admin/admin-entity-card";
 import { AdminSelect } from "@/components/admin/admin-select";
@@ -54,9 +55,57 @@ export function ModelsTable({
   const [models, setModels] = useState(initialModels);
   const [form, setForm] = useState(defaultForm);
   const [loading, setLoading] = useState(false);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncingModelId, setSyncingModelId] = useState<string | null>(null);
 
   const chatModels = models.filter((model) => model.modelKind === "chat");
   const imageModels = models.filter((model) => model.modelKind === "image");
+
+  async function syncAllContextWindows() {
+    setSyncingAll(true);
+    try {
+      const res = await fetch("/api/admin/models/sync-context-windows", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to sync context windows");
+
+      const modelsRes = await fetch("/api/admin/models");
+      const modelsData = await modelsRes.json();
+      if (modelsRes.ok && Array.isArray(modelsData)) {
+        setModels(modelsData);
+      }
+
+      toast.success(
+        `Synced ${data.updated} model${data.updated === 1 ? "" : "s"} from OpenRouter` +
+          (data.skipped ? ` (${data.skipped} unchanged or missing)` : "")
+      );
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to sync context windows");
+    } finally {
+      setSyncingAll(false);
+    }
+  }
+
+  async function syncModelContextWindow(id: string) {
+    setSyncingModelId(id);
+    try {
+      const res = await fetch(`/api/admin/models/${id}/sync-context-window`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to sync context window");
+      setModels((prev) => prev.map((m) => (m.id === id ? data : m)));
+      toast.success("Context window updated from OpenRouter");
+      router.refresh();
+    } catch (err) {
+      toastApiError(err, "Failed to sync context window");
+    } finally {
+      setSyncingModelId(null);
+    }
+  }
+
+  function formatContextWindow(tokens: number | null) {
+    if (!tokens) return "Pending sync";
+    return `${tokens.toLocaleString()} (OpenRouter)`;
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -71,7 +120,11 @@ export function ModelsTable({
       if (!res.ok) throw new Error(data.error || "Failed to add model");
       setModels((prev) => [...prev, data]);
       setForm({ ...defaultForm, modelKind: form.modelKind });
-      toast.success("Model added");
+      toast.success(
+        data.contextWindowTokens
+          ? `Model added (${data.contextWindowTokens.toLocaleString()} token context from OpenRouter)`
+          : "Model added (context window will sync from OpenRouter on first chat)"
+      );
       router.refresh();
     } catch (err) {
       toastApiError(err, "Failed to add model");
@@ -139,9 +192,7 @@ export function ModelsTable({
             ? [
                 {
                   label: "Context window",
-                  value: model.contextWindowTokens
-                    ? model.contextWindowTokens.toLocaleString()
-                    : "Default (8k)",
+                  value: formatContextWindow(model.contextWindowTokens),
                 },
               ]
             : []),
@@ -158,21 +209,15 @@ export function ModelsTable({
               triggerClassName="min-w-[6rem] text-xs"
             />
             {model.modelKind === "chat" ? (
-              <Input
-                type="number"
-                min={1}
-                placeholder="8k default"
-                value={model.contextWindowTokens ?? ""}
-                onChange={(e) =>
-                  updateModel(model.id, {
-                    contextWindowTokens: e.target.value
-                      ? parseInt(e.target.value, 10) || null
-                      : null,
-                  })
-                }
-                className="h-8 w-28 text-xs"
-                aria-label="Context window tokens"
-              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => syncModelContextWindow(model.id)}
+                disabled={syncingModelId === model.id}
+                aria-label="Sync context window from OpenRouter"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingModelId === model.id ? "animate-spin" : ""}`} />
+              </Button>
             ) : null}
             {model.modelKind === "image" ? (
               <Input
@@ -236,10 +281,15 @@ export function ModelsTable({
               placeholder={
                 form.modelKind === "image"
                   ? "black-forest-labs/flux.2-pro"
-                  : "openai/gpt-4o-mini"
+                  : "x-ai/grok-4.3"
               }
               required
             />
+            {form.modelKind === "chat" ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Context window is pulled from OpenRouter automatically when you add the model.
+              </p>
+            ) : null}
           </div>
           <div>
             <Label htmlFor="name">Display Name</Label>
@@ -294,9 +344,23 @@ export function ModelsTable({
       </GlowCard>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Chat models</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Chat models</h2>
+          {chatModels.length > 0 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={syncAllContextWindows}
+              disabled={syncingAll}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${syncingAll ? "animate-spin" : ""}`} />
+              {syncingAll ? "Syncing..." : "Sync all context windows"}
+            </Button>
+          ) : null}
+        </div>
         <p className="text-sm text-muted-foreground">
-          Used in conversations. Image models never appear in the chat model picker.
+          Used in conversations. Context window is fetched automatically from OpenRouter when you
+          add a model or on first chat use.
         </p>
         {chatModels.length === 0 ? (
           <p className="text-sm text-muted-foreground">No chat models yet.</p>

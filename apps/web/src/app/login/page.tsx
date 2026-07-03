@@ -25,8 +25,8 @@ export default function LoginPage() {
           <div className="flex flex-col items-center">
             <Suspense fallback={null}>
               <LoginAuthToasts />
+              <LoginForm />
             </Suspense>
-            <LoginForm />
             <p className="mt-6 text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
               <Link href="/register" className="font-medium text-violet-400 hover:text-violet-300">

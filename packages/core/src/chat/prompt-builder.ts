@@ -69,10 +69,10 @@ export function buildSystemPromptText({
     : character.description?.trim() || "—";
   const personality = variableContext
     ? substituteCreatorText(character.systemPrompt, variableContext).trim()
-    : character.systemPrompt.trim();
+    : character.systemPrompt?.trim() ?? "";
   const rules = variableContext
     ? substituteCreatorText(character.rules, variableContext).trim()
-    : character.rules.trim();
+    : character.rules?.trim() ?? "";
   const memory = variableContext
     ? substituteCreatorOptionalText(customMemory, variableContext)?.trim()
     : customMemory?.trim();

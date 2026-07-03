@@ -12,7 +12,7 @@ export default async function AdminModelsPage() {
       <AdminPageHeader
         title="AI"
         titleAccent="Models"
-        description="Add OpenRouter models and lock them behind subscription plans."
+        description="Add OpenRouter models and lock them behind subscription plans. Context windows sync from OpenRouter automatically."
       />
       <ModelsTable models={models} planOptions={planOptions} />
     </div>

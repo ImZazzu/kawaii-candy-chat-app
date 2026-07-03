@@ -10,9 +10,9 @@ import {
   getPlanEnvelopeAfterSafety,
   PROMPT_SAFETY_BUFFER_TOKENS,
   resolveEffectivePromptBudget,
-  resolveModelContextWindowTokens,
 } from "../subscriptions/plan-memory";
 import { resolveModelForUser } from "../admin/models/repository";
+import { ensureModelContextWindow } from "../admin/models/context-window";
 import { assertWithinDailyLimit, DailyMessageLimitError } from "../subscriptions/daily-message-limit";
 import { CONTINUE_NUDGE, resolveConversationAiSettings } from "./conversation-settings";
 import { getPlatformCorePrompt, getSfwGuardrailPrompt } from "./platform-prompt";
@@ -176,7 +176,7 @@ export async function* sendMessageStream(
     const promptUserMessage = reinforceSfw ? `${userMessage}\n\n${SFW_REINFORCEMENT}` : userMessage;
 
     const resolvedModel = await resolveModelForUser(tier, modelId);
-    const modelContextWindow = resolveModelContextWindowTokens(resolvedModel.contextWindowTokens);
+    const modelContextWindow = await ensureModelContextWindow(resolvedModel);
     const effectiveBudget = resolveEffectivePromptBudget({
       plan: memoryConfig,
       modelContextWindowTokens: modelContextWindow,

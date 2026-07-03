@@ -14,8 +14,8 @@ export function formatPersonaForPrompt(persona: UserPersonaPromptInput): string 
   const lines = [
     "[USER PERSONA]",
     `Name: ${persona.name.trim()}`,
-    `Appearance: ${persona.appearance.trim()}`,
-    `Personality: ${persona.personality.trim()}`,
+    `Appearance: ${persona.appearance?.trim() ?? ""}`,
+    `Personality: ${persona.personality?.trim() ?? ""}`,
   ];
 
   if (persona.background?.trim()) {
@@ -64,7 +64,7 @@ export function truncatePersonaForBudget(
     if (keepBudget >= tokens) return;
 
     if (keepBudget <= 0) {
-      next = { ...next, [field]: null };
+      next = { ...next, [field]: "" };
       overflow -= tokens;
       return;
     }

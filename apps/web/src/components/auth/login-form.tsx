@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,17 @@ import { Label } from "@/components/ui/label";
 import { GlowCard } from "@/components/glow-card";
 import { toastApiError } from "@/lib/toast";
 
+function getSafeCallbackUrl(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/discover";
+  }
+  return raw;
+}
+
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -32,7 +41,7 @@ export function LoginForm() {
       return;
     }
 
-    router.push("/discover");
+    router.push(callbackUrl);
     router.refresh();
   }
 

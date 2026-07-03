@@ -355,6 +355,12 @@ export function ChatSettingsSheet({
                 displayValue={String(maxTokens)}
                 onChange={setMaxTokens}
               />
+              <p className="text-xs text-muted-foreground">
+                Max reply length per message. Higher values reserve more of the model context window
+                for the AI reply, leaving less room for chat history and memory. Your plan allows up
+                to {memoryBudgetTokens.toLocaleString()} prompt tokens; the selected model may
+                limit this further.
+              </p>
               <RangeField
                 label="Top P"
                 value={topP}

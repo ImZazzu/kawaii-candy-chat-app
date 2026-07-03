@@ -35,6 +35,7 @@ import { CharacterLikeButton } from "@/components/characters/character-like-butt
 import { CharacterMetaLine, CharacterStatusBadges } from "@/components/characters/character-meta-badges";
 import { CharacterSocialActions } from "@/components/characters/character-social-actions";
 import { NsfwCharacterBlockedDialog } from "@/components/characters/nsfw-character-blocked-dialog";
+import { SignInPromptDialog } from "@/components/auth/sign-in-prompt-dialog";
 import { GradientText } from "@/components/gradient-text";
 import { StatPill } from "@/components/shared/stat-pill";
 import { UserProfileLink } from "@/components/shared/user-profile-link";
@@ -45,6 +46,7 @@ import {
   DISCOVER_HOME,
   DISCOVER_MINE,
   discoverCharacterEditPath,
+  discoverCharacterPath,
 } from "@kawaii/core/navigation/paths";
 
 export interface CharacterDetailData {
@@ -105,6 +107,7 @@ export function CharacterDetail({
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [nsfwBlockedOpen, setNsfwBlockedOpen] = useState(false);
+  const [signInPromptOpen, setSignInPromptOpen] = useState(false);
 
   const likes = character._count?.likes ?? 0;
   const chats = character._count?.conversations ?? 0;
@@ -132,6 +135,11 @@ export function CharacterDetail({
   );
 
   async function startChat() {
+    if (!isLoggedIn) {
+      setSignInPromptOpen(true);
+      return;
+    }
+
     setStartingChat(true);
     setActionError(null);
 
@@ -145,6 +153,10 @@ export function CharacterDetail({
 
     if (!res.ok) {
       const data = await res.json();
+      if (res.status === 401) {
+        setSignInPromptOpen(true);
+        return;
+      }
       if (data.code === "NSFW_DISABLED") {
         setNsfwBlockedOpen(true);
         return;
@@ -404,6 +416,12 @@ export function CharacterDetail({
       </div>
 
       <NsfwCharacterBlockedDialog open={nsfwBlockedOpen} onClose={() => setNsfwBlockedOpen(false)} />
+      <SignInPromptDialog
+        open={signInPromptOpen}
+        onClose={() => setSignInPromptOpen(false)}
+        characterName={character.name}
+        returnUrl={discoverCharacterPath(character.id)}
+      />
     </div>
   );
 }

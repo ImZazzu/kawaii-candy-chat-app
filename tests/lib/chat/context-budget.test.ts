@@ -1,6 +1,11 @@
 import { test, expect } from "vitest";
 import { buildContextWithinBudget, ContextBudgetExceededError } from "@kawaii/core/chat/context-budget";
 import { buildVariableContext } from "@kawaii/core/chat/variables";
+import {
+  resolveEffectivePromptBudget,
+  PROMPT_SAFETY_BUFFER_TOKENS,
+  type PlanMemoryConfig,
+} from "@kawaii/core/subscriptions/plan-memory";
 
 const character = {
   name: "Test Bot",
@@ -101,4 +106,44 @@ test("buildContextWithinBudget caps history to recentMessageTokenBudget", () => 
 
   expect(result.history.length).toBeLessThan(history.length);
   expect(result.degradedSections).toEqual([]);
+});
+
+const premiumPlan: PlanMemoryConfig = {
+  memoryBudgetTokens: 32000,
+  recentMessageTokenBudget: 12000,
+  summaryTokenBudget: 3000,
+  lorebookTokenBudget: 3000,
+  retrievedMemoryTokenBudget: 4000,
+  pinnedMemoryTokenBudget: 2000,
+  currentContextTokenBudget: 1500,
+  maxLorebookEntriesInjected: 5,
+  maxRetrievedMemories: 8,
+  maxPinnedMemoriesStored: 100,
+  maxPinnedMemoriesInjected: 15,
+  autoMemoryExtractionLevel: "advanced",
+  memoryDepthName: "Long Memory",
+  memoryDepthDescription: null,
+};
+
+test("buildContextWithinBudget allows 4k reply reserve on 8k model window", () => {
+  const effectiveBudget = resolveEffectivePromptBudget({
+    plan: premiumPlan,
+    modelContextWindowTokens: 8192,
+    responseReserveTokens: 4096,
+    safetyBufferTokens: PROMPT_SAFETY_BUFFER_TOKENS,
+  });
+
+  expect(effectiveBudget).toBe(8192 - 4096 - PROMPT_SAFETY_BUFFER_TOKENS);
+
+  const result = withContext({
+    character,
+    history: [],
+    userMessage: "Hello",
+    corePrompt: "Core platform prompt",
+    responseReserveTokens: 4096,
+    effectiveBudget,
+    recentMessageTokenBudget: premiumPlan.recentMessageTokenBudget,
+  });
+
+  expect(result.degradationStage).toBe(1);
 });

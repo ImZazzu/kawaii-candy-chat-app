@@ -49,6 +49,7 @@ interface ChatInterfaceProps {
   conversationId: string;
   characterId: string;
   characterName: string;
+  characterImageUrl?: string | null;
   initialMessages: ChatMessage[];
   initialModelId?: string | null;
   initialSettings: ConversationSettingsState;
@@ -62,6 +63,7 @@ export function ChatInterface({
   conversationId,
   characterId,
   characterName,
+  characterImageUrl,
   initialMessages,
   initialModelId,
   initialSettings,
@@ -304,7 +306,7 @@ export function ChatInterface({
     >
       <div className="flex shrink-0 items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <CharacterAvatar name={characterName} size="sm" />
+          <CharacterAvatar name={characterName} imageUrl={characterImageUrl} size="sm" />
           <div className="min-w-0">
             <p className="truncate font-semibold">{settings.title?.trim() || characterName}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -422,12 +424,20 @@ export function ChatInterface({
                         scrollAnchor={false}
                       >
                         <div className="flex justify-start">
-                          <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-3">
-                            <span className="inline-flex gap-1">
+                          <div className="flex max-w-[85%] items-end gap-2 sm:max-w-[75%]">
+                            <CharacterAvatar
+                              name={characterName}
+                              imageUrl={characterImageUrl}
+                              size="sm"
+                              className="mb-0.5 shrink-0"
+                            />
+                            <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-3">
+                              <span className="inline-flex gap-1">
                               <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60" />
                               <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:150ms]" />
                               <span className="h-2 w-2 animate-pulse rounded-full bg-muted-foreground/60 [animation-delay:300ms]" />
                             </span>
+                            </div>
                           </div>
                         </div>
                       </MessageScrollerItem>
@@ -453,19 +463,30 @@ export function ChatInterface({
                     >
                       <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
                         <div
-                          className={`flex max-w-[85%] items-end gap-2 sm:max-w-[75%] ${
-                            isUser ? "flex-row-reverse" : "flex-row"
+                          className={`flex max-w-[85%] flex-col gap-1 sm:max-w-[75%] ${
+                            isUser ? "items-end" : "items-start"
                           }`}
                         >
-                          {isUser && activePersona ? (
-                            <PersonaAvatar
-                              name={activePersona.name}
-                              imageUrl={activePersona.imageUrl}
-                              size="sm"
-                              className="mb-0.5 shrink-0"
-                            />
-                          ) : null}
-                          <div className="flex flex-col gap-1">
+                          <div
+                            className={`flex items-end gap-2 ${
+                              isUser ? "flex-row-reverse" : "flex-row"
+                            }`}
+                          >
+                            {isUser && activePersona ? (
+                              <PersonaAvatar
+                                name={activePersona.name}
+                                imageUrl={activePersona.imageUrl}
+                                size="sm"
+                                className="mb-0.5 shrink-0"
+                              />
+                            ) : !isUser ? (
+                              <CharacterAvatar
+                                name={characterName}
+                                imageUrl={characterImageUrl}
+                                size="sm"
+                                className="mb-0.5 shrink-0"
+                              />
+                            ) : null}
                             <div
                               className={`px-4 py-2.5 ${
                                 isUser
@@ -478,19 +499,19 @@ export function ChatInterface({
                                 variant={isUser ? "user" : "assistant"}
                               />
                             </div>
-                            {isLastAssistant && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                onClick={() => handleContinue(message)}
-                              >
-                                <CornerDownRight className="h-3 w-3" />
-                                Continue
-                              </Button>
-                            )}
                           </div>
+                          {isLastAssistant && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="ml-10 h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              onClick={() => handleContinue(message)}
+                            >
+                              <CornerDownRight className="h-3 w-3" />
+                              Continue
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </MessageScrollerItem>

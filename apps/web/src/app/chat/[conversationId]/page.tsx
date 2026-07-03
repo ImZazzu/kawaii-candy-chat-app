@@ -44,6 +44,7 @@ export default async function ChatPage({
           conversationId={conversation.id}
           characterId={conversation.character.id}
           characterName={conversation.character.name}
+          characterImageUrl={conversation.character.imageUrl}
           initialMessages={initialMessages}
           initialModelId={conversation.selectedModelId}
           initialSettings={{

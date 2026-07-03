@@ -7,7 +7,8 @@ interface ChatErrorBannerProps {
 }
 
 function shouldShowUpgrade(message: string, code?: string | null) {
-  if (code === "DAILY_LIMIT_REACHED" || code === "CONTEXT_BUDGET_EXCEEDED") return true;
+  if (code === "DAILY_LIMIT_REACHED") return true;
+  if (code === "CONTEXT_BUDGET_EXCEEDED") return false;
   return message.toLowerCase().includes("higher subscription") || message.toLowerCase().includes("upgrade");
 }
 

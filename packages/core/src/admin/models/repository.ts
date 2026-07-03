@@ -58,6 +58,10 @@ export function getModelByOpenRouterId(openRouterId: string) {
   return prisma.aiModel.findUnique({ where: { openRouterId } });
 }
 
+export function getModelById(id: string) {
+  return prisma.aiModel.findUnique({ where: { id } });
+}
+
 async function resolveModelForUserByKind(
   userTier: string,
   modelKind: AiModelKind,
