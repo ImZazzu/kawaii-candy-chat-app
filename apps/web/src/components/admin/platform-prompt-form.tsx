@@ -75,7 +75,6 @@ export function PlatformPromptForm() {
             value={corePrompt}
             onChange={(e) => setCorePrompt(e.target.value)}
             rows={12}
-            maxLength={8000}
             required
             className="font-mono text-sm"
           />
@@ -97,7 +96,6 @@ export function PlatformPromptForm() {
             value={sfwGuardrailPrompt}
             onChange={(e) => setSfwGuardrailPrompt(e.target.value)}
             rows={10}
-            maxLength={8000}
             required
             className="font-mono text-sm"
           />

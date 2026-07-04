@@ -2,8 +2,8 @@ import { z } from "zod";
 import * as repo from "./repository";
 
 const platformPromptSchema = z.object({
-  corePrompt: z.string().min(1).max(8000),
-  sfwGuardrailPrompt: z.string().min(1).max(8000),
+  corePrompt: z.string().min(1),
+  sfwGuardrailPrompt: z.string().min(1),
 });
 
 export const getConfig = repo.getConfig;
